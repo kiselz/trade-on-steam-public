@@ -1,0 +1,630 @@
+import requests
+import os
+from ...config import get_config
+from ...browser.browser import Browser
+from urllib.parse import urlencode
+from playwright.sync_api._generated import Route
+from playwright.sync_api._generated import Request
+from playwright.sync_api._generated import Response
+from playwright._impl._api_types import Error
+from asyncio.exceptions import CancelledError
+from typing import Literal
+from waiting import wait
+from requests.exceptions import ProxyError
+from ...googledocs.googledocs import get_buy_prices_trading
+
+import copy
+import time
+
+
+CSGO_API_URL = 'https://market.csgo.com/api/'
+CSGO_MARKET_URL = 'https://market.csgo.com/en/'
+DOTA2_API_URL = 'https://market.dota2.net/api/'
+DOTA2_MARKET_URL = 'https://market.dota2.net/'
+
+VERIFICATION_DIV_SELECTOR = 'div.cf-browser-verification'
+SITE_ICON_SELECTOR = 'mat-icon.mat-icon'
+SEARCH_INPUT_SELECTOR = 'input[placeholder="Quick search"]'
+SEARCH_BUTTON_SELECTOR = 'div.input-button.ng-star-inserted.is-background'
+
+
+class TmMarketApi():
+    def __init__(self, browser: Browser = None):
+        self.browser = browser
+        self.api_key = get_config()['csgo-tm']['api_key']
+    
+    def make_request(self, *options, **kwargs):
+        """
+        General function for requests. It just adds api-key to query
+        """
+
+        additional_params = {
+            'key': self.api_key,
+        }
+        if kwargs.get('params', None):
+            kwargs['params'].update(additional_params)
+        else:
+            kwargs['params'] = additional_params
+        
+        debug_enabled = {
+            'proxies': {
+                "http": "http://127.0.0.1:8080/",
+                "https": "https://127.0.0.1:8080/",
+            },
+            'verify': False,
+        }
+        # kwargs.update(debug_enabled)
+
+        while True:
+            try:
+                r = requests.request(*options, **kwargs)
+                if r.status_code == 200:
+                    return r.json()
+                else:
+                    time.sleep(3)
+            except ProxyError and Exception:
+                time.sleep(3)
+        
+    def get_api_url(self, game: str, ending: str = 'v2') -> str:
+        """
+        Get api url for given game
+
+        Params:
+            `game (str)`: name of the platform (csgo, dota2, tf2, rust) \n
+            `ending (str)`: end of the api url (https://market.csgo.com/api/{ending}) \n
+        
+        Returns:
+            `api_url (str)`: api url for given game
+        """
+        if game == 'csgo':
+            return CSGO_API_URL + ending
+        elif game == 'dota2':
+            return DOTA2_API_URL + ending
+    
+    @staticmethod
+    def get_market_url(game: Literal['csgo', 'dota2'], item_name: str = None) -> str:
+        """
+        Get market url for given game
+
+        Params:
+            `game (str)`: name of the platform (csgo, dota2, tf2, rust) \n
+            `item_name (str)`: name of the item
+        
+        Returns:
+            `market_url (str)`: market url for given game
+        """
+
+        base_url = None
+        if game == 'csgo':
+            base_url = CSGO_MARKET_URL
+        elif game == 'dota2':
+            base_url = DOTA2_MARKET_URL
+        
+        url = base_url + '?' + urlencode({'search': item_name})
+        return url
+
+    def get_operation_history(self, start_date: int, end_date: int, game: str):
+        """
+        Get operational history (withdrawal, buying, selling, deposit) \n
+        See here https://market.csgo.com/en/api/content/sell_buy#operation-history for more info
+
+        Params:
+            `start_date (int)`: unix timestamp of start date \n
+            `end_date (int)`: unix timestamp of end date \n
+            `game (str)`: name of the platform (csgo, dota2, ...) \n
+        
+        Returns:
+            js (dict): operational history
+        """
+
+        URL = f'{self.get_api_url(game)}/operation-history'
+        
+        params = {
+            'date': start_date,
+            'date_end': end_date,
+        }
+
+        js = self.make_request(method='get', url=URL, params=params)
+        return js
+    
+    def get_sale_stat(self, start_date: int, end_date: int, game: str):
+        """
+        Get only sale statistics for time between start_date and end_date
+        Params:
+            `start_date (int)`: unix timestamp of start date \n
+            `end_date (int)`: unix timestamp of end date \n
+            `game (str)`: name of the platform (csgo, dota2, ...) \n
+        
+        Returns:
+            sale_stat (dict): sale statistics for the given period
+        """
+
+        history = self.get_operation_history(start_date, end_date, game)['data']
+        
+        sale_stat = {
+            'total_cost': 0,
+            'total_revenue': 0,
+            'total_profit': 0,
+            'roi': 0,
+            'items': {},
+        }
+        buy_prices = get_buy_prices_trading()
+
+        for operation in history:
+            if not operation.get('market_hash_name'):
+                continue
+            
+            market_hash_name = operation['market_hash_name']
+            if operation['event'] == 'sell' and operation['stage'] == "2":
+                sale_stat['total_revenue'] += int(operation['received'])
+
+                if not buy_prices.get(market_hash_name):
+                    print(f'No buy price for {market_hash_name}')
+                    # buy_price = int(operation['received'])
+                    continue
+                else:
+                    buy_price = buy_prices[market_hash_name]
+                
+                if not sale_stat['items'].get(market_hash_name):
+                    sale_stat['items'][market_hash_name] = {}
+                    sale_stat['items'][market_hash_name]['buy_price'] = buy_price
+                    sale_stat['items'][market_hash_name]['total_sell_revenue'] = int(operation['received'])
+                    sale_stat['items'][market_hash_name]['total_amount'] = 1
+                else:
+                    sale_stat['items'][market_hash_name]['total_sell_revenue'] += int(operation['received'])
+                    sale_stat['items'][market_hash_name]['total_amount'] += 1
+        
+        for key in sale_stat['items']:
+            item = sale_stat['items'][key]
+            item['total_sell_profit'] = item['total_sell_revenue'] - item['buy_price'] * item['total_amount']
+            item['roi'] = (item['total_sell_profit'] / (item['buy_price'] * item['total_amount'])) * 100
+
+            sale_stat['total_profit'] += item['total_sell_profit']
+            sale_stat['total_cost'] += item['buy_price'] * item['total_amount']
+        
+        sale_stat['roi'] = (sale_stat['total_profit'] / sale_stat['total_cost']) * 100
+        return sale_stat
+
+
+    def get_price_list(self, game: str, currency: str):
+        """
+        Get price list for all items
+
+        Params:
+            `game (str)`: name of the platform (csgo, dota2, ...) \n
+            `currency (str)`: currency to display prices (RUB, USD, EUR)
+        """
+
+        URL = f'{self.get_api_url(game)}/prices/{currency.upper()}.json'
+
+        r = requests.get(url=URL).text
+        dir = os.path.dirname(os.path.abspath(__file__))
+        with open(f'{dir}/{currency.upper()}.json', 'w') as file:
+            file.write(r)
+    
+    def get_item_sale_info_browser(self, game: str, market_hash_name: str):
+        """
+        Get buy and sell orders with sales history by market hash name \n
+        Attention: method requires browser
+
+        Params:
+            `game (str)`: name of the game \n
+            `market_hash_name (str): name of the item \n
+        
+        Returns:
+
+        """
+
+        if self.browser:
+            context = self.browser.context
+            page = context.new_page()
+
+            URL = TmMarketApi.get_market_url(game, market_hash_name)
+            bid_ask_data = []
+            history_data = []
+            """Func for intercepting responses"""
+            def response_interceptor(response: Response):
+                try:
+                    js = response.json()
+                    if js['data'].get('bidAsk', None):
+                        bid_ask_data.append(js)
+                    elif js['data'].get('history', None):
+                        history_data.append(js)
+                except Exception:
+                    pass
+                except CancelledError:
+                    # happens when parsing json (js = response.json())
+                    print(f'item name: {market_hash_name}')
+                    print(f'page url: {page.url}')
+                    pass
+            
+            while True:
+                to_break = False
+                try:
+                    page.goto(URL, timeout=60000)
+                    to_break = True
+                except Exception:
+                    pass
+
+                if to_break:
+                    break
+
+            
+            try:
+                page.locator(VERIFICATION_DIV_SELECTOR).wait_for(timeout=5000)
+            except Exception:
+                pass
+
+
+            page.locator(f'a[title="{market_hash_name}"]').first.wait_for()
+            page.locator(f'a[title="{market_hash_name}"]').first.click()
+
+            page.on('response', response_interceptor)
+
+            # wait for title
+            page.locator('h1.name.clickable').first.wait_for()
+
+            # loading
+            page.locator('div.progress').first.wait_for()
+            page.locator('app-chart-loading').first.wait_for(state='hidden', timeout=60000)
+            # loading is done
+            page.locator('div.bar-info').first.wait_for()
+
+            js_scroll_func = '\
+            async() => { \
+                const delay = ms => new Promise(resolve => setTimeout(resolve, ms)); \
+                for (let i = 0; i <= document.body.scrollHeight; i += 100) { \
+                    window.scrollTo(0, i); \
+                    await delay(100); \
+                }\
+            }'
+
+            # scroll to bottom
+            page.evaluate(js_scroll_func)
+            
+            # i need to fix it somehow
+            if len(bid_ask_data) == 0:
+                prices = page.locator('div.center').all_text_contents()
+
+                sell_orders_total = len(page.locator('div.right > span').all())
+                lowest_sell_order_amount = page.locator('div.right > span').last.text_content()
+                lowest_sell_order_price = prices[sell_orders_total-1][1:]
+
+
+                lowest_buy_order_price = prices[sell_orders_total][1:]
+                lowest_buy_order_amount = page.locator('div.left > span').first.text_content()
+
+                bid_ask_data.append({
+                    'data': {
+                        'bidAsk': {
+                            'ask': [
+                                {
+                                    'price': float(lowest_sell_order_price),
+                                    'total': int(lowest_sell_order_amount)
+                                }
+                            ],
+                            'bid': [
+                                {
+                                    'price': float(lowest_buy_order_price),
+                                    'total': int(lowest_buy_order_amount),
+                                }
+                            ],
+                        }
+                    }
+                })
+
+        page.locator('g.highcharts-markers > path').first.wait_for(timeout=5000)
+
+        # wait(lambda: len(history_data) > 0, timeout_seconds=20)
+        while len(history_data) == 0:
+            time.sleep(10)
+            page.reload(timeout=60000)
+            page.locator('g.highcharts-markers > path').first.wait_for(timeout=0)
+            page.evaluate(js_scroll_func)
+
+        sale_data = {
+            'bidAsk': bid_ask_data[0],
+            'history': history_data[0]
+        }
+        
+        page.close()
+        return sale_data
+    
+    def get_sales_per_day(self, history_data: list):
+        """
+        Get average amount of sales per day last week \n
+
+        Params:
+            `history_data (list)`: last week history data (list of objects with at least "time" key)
+        """
+
+        return len(history_data) / 7
+    
+    def get_avg_price(self, history_data: list) -> int:
+        """
+        Get average price of sales last week
+
+        Params:
+            `history_data (list)`: last week history data (list of objects with at least "price" and "count" keys)
+        """
+        total_price = total_count = 0
+        for entry in history_data:
+            total_price += int(entry['price'] * 100) * entry['count']
+            total_count += entry['count']
+        return int(total_price / total_count)
+
+    def filter_history(self, history_data: list, filter_type: Literal['week', 'month', 'year', 'timestamp'],
+                       start_ts: int = None, end_ts: int = None):
+        """
+        Filter history data to show only data for last week, month or year \n
+
+        Params:
+            `history_data (list)`: history data (list of objects with at least "time" key) \n
+            `filter_type (str)`: filter for last week, month or year \n
+            `start_ts (int)`: start timestamp for filtering (only if filter_type is 'timestamp') UPPER BOUND \n
+            `end_ts (int)`: end timestamp for filtering (only if filter_type is 'timestamp') BOTTOM BOUND \n
+        """
+
+        current_ts = int(time.time())
+        
+        # seconds in a day
+        delta = 24 * 60 * 60
+        if filter_type == 'week':
+            delta *= 7
+        elif filter_type == 'month':
+            delta *= 30
+        elif filter_type == 'year':
+            delta *= 365
+        elif filter_type == 'timestamp':
+            current_ts = start_ts
+            delta = start_ts - end_ts
+        
+        # print(f'current ts = {current_ts}, minimum ts = {current_ts - delta}')
+
+        filtered_history_data = list(filter(
+            lambda history: (history['time'] >= current_ts - delta) and (history['time'] <= current_ts),
+            history_data
+        ))
+        return filtered_history_data
+        # print(f'last timestamp: {history_data["data"]["history"][-1]}')
+
+        # print(f'len in func = {len(history_data["data"]["history"])}')
+    
+    def get_outbidded_items_on_sale(self, game: str):
+        """
+        Get items on sale that are not 1st in sell orders
+
+        Params:
+            `game (str)`: name of the platform (csgo, dota2, tf2, rust) \n
+        """
+
+        items_on_sale = self.get_items_on_sale(game)['items']
+        outbidded_items = []
+        for item in items_on_sale:
+            market_hash_name = item['market_hash_name']
+            if item['status'] == "1" and market_hash_name not in outbidded_items:
+                sell_orders = self.get_item_sell_orders(market_hash_name)
+                
+                lowest_price = sell_orders[0]['price']
+                my_price = int(item['price'] * 100)
+
+                if my_price > lowest_price:
+                    print(f'{market_hash_name}: My price = {my_price}, current price = {lowest_price}')
+                    outbidded_items.append(market_hash_name)
+        return outbidded_items
+
+
+    def get_items_on_sale(self, game: str):
+        """
+        Get items that were put up on sale
+
+        Params:
+            `game (str)`: name of the platform (csgo, dota2, tf2, rust) \n
+        """
+
+        url = self.get_api_url(game) + '/items'
+
+        r = self.make_request(method='get', url=url)
+        return r
+    
+    def get_sellable_items(self, game: str):
+        """
+        Get items that were not put up for sale \n
+
+        Params:
+            `game (str)`: name of the platform (csgo, dota2, tf2, rust) \n
+        """
+
+        url = self.get_api_url(game) + '/my-inventory'
+
+        r = self.make_request(method='get', url=url)
+        return r
+    
+    def sell_item(self, game: str, item_id: str, price: int, currency: str):
+        """
+        Sell item
+
+        Params:
+            `game (str)`: name of the platform (csgo, dota2, tf2, rust) \n
+            item_id (str): steam item id (possible to get through `self.get_sellable_items`) \n
+            price (int): price in kopeiki, and 1/10 cents in case of usd or eur \n
+            currency (str): RUB, USD, EUR
+        """
+        url = self.get_api_url(game) + '/add-to-sale'
+
+        params = {
+            'price': price,
+            'id': item_id,
+            'cur': currency,
+        }
+
+        r = self.make_request(method='get', url=url, params=params)
+        return r
+    
+    def ping(self, game: str):
+        url = self.get_api_url(game) + '/ping'
+
+        r = self.make_request(method='get', url=url)
+        return r
+
+
+    def set_price(self, game: str, item_id: str, price: int, currency: str):
+        """
+        Change price of an item that is already on sale
+
+        Params:
+            `game (str)`: name of the platform (csgo, dota2, tf2, rust) \n
+            item_id (str): steam item id (possible to get through `self.get_sellable_items`) \n
+            price (int): price in kopeiki, and 1/10 cents in case of usd or eur \n
+            currency (str): RUB, USD, EUR
+        """
+        url = self.get_api_url(game) + '/set-price'
+
+        params = {
+            'price': price,
+            'item_id': item_id,
+            'cur': currency,
+        }
+
+        r = self.make_request(method='get', url=url, params=params)
+        return r
+    
+    def get_item_latest_sales(self, game: str, market_hash_name: str):
+        """
+        Get item's sell history (graphql request)
+
+        Params:
+            `game (str)`: name of the platform (csgo, dota2, tf2, rust) \n
+            `market_hash_name (str)`: item name
+        """
+        url = self.get_api_url(game, 'graphql')
+
+        query = """
+        query history($market_hash_name: String!, $phase: String) {
+            history(market_hash_name: $market_hash_name, phase: $phase) {
+                price
+                time
+                count
+                currency
+                __typename
+            }
+        }
+        """
+        json = {
+            'query': query,
+            'variables': {
+                'market_hash_name': market_hash_name,
+                'phase': "",
+            }
+        }
+
+        item_url = TmMarketApi.get_market_url(game, market_hash_name)
+        item_sell_orders = self.get_item_sell_orders(game, market_hash_name, False)
+        if len(item_sell_orders['data']) == 0:
+            return []
+        item_id = item_sell_orders['data'][market_hash_name][0]['id']
+        item_url += f'?id={item_id}'
+
+        headers = {
+            'app-settings': 'lang=ru; currency=RUB',
+            'Referer': item_url
+        }
+
+        r = self.make_request(method='post', url=url, headers=headers, json=json)
+        return r['data']['history']
+
+    def get_item_bid_ask(self, game: str, market_hash_name: str):
+        """
+        Get item's sell and buy orders
+
+        Params:
+            `game (str)`: name of the platform (csgo, dota2, tf2, rust) \n
+            `market_hash_name (str)`: item name
+        """
+        
+        url = self.get_api_url(game, 'graphql')
+
+        query = """
+        query bidAsk($market_hash_name: String!, $phase: String) {
+            bidAsk(market_hash_name: $market_hash_name, phase: $phase) {
+                bid {
+                    price
+                    state
+                    date
+                    total
+                    __typename
+                }
+                ask {
+                    price
+                    total
+                    __typename
+                }
+                currency
+                __typename
+            }
+        }
+        """
+        json = {
+            'query': query,
+            'variables': {
+                'market_hash_name': market_hash_name,
+            }
+        }
+        
+        item_url = TmMarketApi.get_market_url(game, market_hash_name)
+        item_sell_orders = self.get_item_sell_orders(game, market_hash_name, False)
+        # no active sell orders
+        if len(item_sell_orders['data']) == 0:
+            return {'ask': []}
+        item_id = item_sell_orders['data'][market_hash_name][0]['id']
+        item_url += f'?id={item_id}'
+        
+        headers = {
+            'app-settings': 'lang=ru; currency=RUB',
+            'Referer': item_url
+        }
+
+        r = self.make_request(method='post', url=url, headers=headers, json=json)
+        return r['data']['bidAsk']
+
+    
+    def get_item_sell_orders(self, game: str, market_hash_name: str, format_output: bool = True):
+        """
+        Get item's first 500 sell orders (prices are in kopeiki) \n
+        I'm using it only for getting item id for graphql requests
+
+        Params:
+            `game (str)`: name of the platform (csgo, dota2, tf2, rust) \n
+            `market_hash_name (str)`: item name \n
+            `format_output (bool)`: output list of objects with only "price" and "amount" keys
+        """
+        url = self.get_api_url(game) + '/search-list-items-by-hash-name-all'
+
+        query = {
+            'list_hash_name[]': market_hash_name,
+            'extended': 1,
+        }
+
+        r = self.make_request(method='get', url=url, params=query)
+
+        if format_output:
+            sell_orders = []
+            last_price = 0
+            if len(r['data']) == 0:
+                return [{
+                    'price': 0,
+                    'is_tradable_amount': 0
+                }]
+            for order in r['data'][market_hash_name]:
+                if last_price != int(order['price']):
+                    sell_orders.append({
+                        'price': int(order['price']),
+                        'is_tradable_amount': 1
+                    })
+                    last_price = int(order['price'])
+                else:
+                    sell_orders[-1]['is_tradable_amount'] += 1
+            
+            return sell_orders
+        else:
+            return r

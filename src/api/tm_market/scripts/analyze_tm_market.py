@@ -1,0 +1,222 @@
+from ..tm_market_api import TmMarketApi
+from ....db.db import Database
+from ....browser.browser import Browser
+from datetime import datetime
+from ....utils import open_json, save_json
+import sys
+import time
+
+
+def calculate_supply(old_sell_orders: list, sale_history: list, current_sell_orders: list):
+    """
+    Calculate approximately how much new items were put on sale in time between old_sell_orders and current_sell_orders were made
+
+    Params:
+        old_sell_orders (list): past sell orders (for example 24h ago) \n FROM LOWEST PRICE TO HIGHEST
+        sale_history (list): sale history during new and old sell orders were made (for example history for 24 hours) \n FROM EARLIEST TO LATEST
+        current_sell_orders (list): current sell orders \n FROM LOWEST PRICE TO HIGHEST
+    
+    Expected type of params:
+        sell_orders = [
+            {
+                'price': 5.5,
+                'total': 2
+            },
+            ...
+        ]
+        sale_history = [
+            {
+                'price': 5.5
+                'count': 1,
+            },
+            ...
+        ]
+    
+    Returns:
+        supply (int): how much items were put on sale
+    """
+
+    def make_price_total_dict(data: list, total_keyname: str = 'total'):
+        """
+        Take a list of format described above and turn it into a dictionary
+        with a price as a key
+        """
+        data_dict = {}
+        for entry in data:
+            price = int(entry['price'] * 100)
+            if price not in data_dict:
+                data_dict[price] = entry[total_keyname]
+            else:
+                data_dict[price] += entry[total_keyname]
+        return data_dict
+
+    # price -> total
+    old_orders_dict = make_price_total_dict(old_sell_orders,)
+    
+    # price -> total
+    history_dict = make_price_total_dict(sale_history, 'count')
+    
+    if len(sale_history) == 0:
+        max_sell_price = sys.maxsize
+    else:
+        max_sell_price = max(sale_history, key=lambda entry: int(entry['price'] * 100))
+        # it's dict, i need int
+        max_sell_price = int(max_sell_price['price'] * 100)
+    
+    # price -> total
+    curr_orders_dict = make_price_total_dict(current_sell_orders,)
+
+    for price in history_dict:
+        if price in old_orders_dict:
+            old_orders_dict[price] -= history_dict[price]
+        else:
+            old_orders_dict[price] = -(history_dict[price])
+    
+    supply = 0
+    for price in old_orders_dict:
+        if price > max_sell_price:
+            continue
+
+        if price in curr_orders_dict:
+            total_1 = old_orders_dict[price]
+            total_2 = curr_orders_dict[price]
+
+            if total_1 <= total_2:
+                supply += total_2 - total_1
+            else:
+                # i guess someone just stopped selling
+                pass
+        else:
+            if old_orders_dict[price] < 0:
+                # if it's negative it means that this negative amount was set up for sale and sold
+                supply -= old_orders_dict[price]
+            else:
+                # not in curr_orders_dict and non-negative... do nothing
+                pass
+    
+    for price in curr_orders_dict:
+        if price > max_sell_price:
+            continue
+    
+        if price not in old_orders_dict:
+            supply += curr_orders_dict[price]
+    
+    return supply
+
+def collect_info():
+    """
+    Add to db sale info (avg price, sale rate, history, orders, url) of skins on tm market
+    """
+    
+    start_time = datetime.now()
+    tm_market = TmMarketApi()
+    db = Database()
+
+    START_INDEX = 1006
+    hash_names = db.get_hash_names()[START_INDEX:]
+
+    for index, hash_name in enumerate(hash_names):
+        history = tm_market.get_item_latest_sales('csgo', hash_name)
+        last_week_history = tm_market.filter_history(history, 'week')
+        if len(last_week_history) == 0:
+            daily_sale_rate = tm_market_price = 0
+        else:
+            daily_sale_rate = tm_market.get_sales_per_day(last_week_history)
+            tm_market_price = tm_market.get_avg_price(last_week_history)
+        
+        tm_market_url = TmMarketApi.get_market_url('csgo', hash_name)
+
+        sell_orders = tm_market.get_item_bid_ask('csgo', hash_name)['ask']
+
+        ts = int(time.time())
+        db.add_tm_market_info(
+            hash_name,
+            daily_sale_rate,
+            tm_market_price,
+            ts,
+            tm_market_url,
+            history
+        )
+        db.add_tm_market_sell_orders(hash_name, sell_orders, ts)
+        print(f'[{index+START_INDEX}] Added info about {hash_name} to db')
+    
+    end_time = datetime.now()
+    work_time_seconds = (end_time - start_time).total_seconds()
+    work_time_hours = int(work_time_seconds / 3600) 
+    work_time_minutes = int((work_time_seconds % 3600) / 60)
+    work_time_seconds =  (work_time_seconds % 3600) % 60
+    print(f'Method worked for {work_time_hours} hours {work_time_minutes} mins and {work_time_seconds} seconds')
+
+def get_market_supply_demand():
+    """
+    Get for all skins on tm market their supply and demand
+    """
+
+    db = Database()
+    hash_names = db.get_hash_names()
+    tm = TmMarketApi()
+
+    supply_demand_info = []
+    for index, hash_name in enumerate(hash_names):
+        url = TmMarketApi.get_market_url('csgo', hash_name)
+
+        history = db.get_tm_sell_history(hash_name)
+        sell_orders = db.get_tm_sell_orders(hash_name)
+
+        if len(history) == 0:
+            print(f'[{index}] No sale history available: [{hash_name}]')
+            continue
+
+        if len(sell_orders) == 0:
+            print(f'[{index}] No sell orders available: [{hash_name}]')
+            continue
+
+        old_ts = sell_orders[0]['ts']
+        old_sell_orders = sell_orders[0]['sell_orders']
+        new_ts = sell_orders[-1]['ts']
+        new_sell_orders = sell_orders[-1]['sell_orders']
+
+        if old_ts == new_ts:
+            print(f'[{index}] Only 1 sell order is available: [{hash_name}]')
+            continue
+
+        filtered_history = tm.filter_history(history, 'timestamp', new_ts, old_ts)
+        
+        supply = calculate_supply(old_sell_orders, filtered_history, new_sell_orders)
+        demand = len(filtered_history)
+        diff = supply - demand
+
+        start_date = datetime.fromtimestamp(old_ts)
+        end_date = datetime.fromtimestamp(new_ts)
+
+        date_str = '{day:0>2}/{month:0>2}/{year} {hours:0>2}:{min:0>2}'
+
+        info = {
+            'market_hash_name': hash_name,
+            'url': url,
+            'supply': supply,
+            'demand': demand,
+            'diff': diff,
+            'start': date_str.format(day=start_date.day, 
+                                     month=start_date.month, 
+                                     year=start_date.year,
+                                     hours=start_date.hour,
+                                     min=start_date.minute),
+            'end': date_str.format(day=end_date.day, 
+                                     month=end_date.month, 
+                                     year=end_date.year,
+                                     hours=end_date.hour,
+                                     min=end_date.minute),
+        }
+        print(f'[{index}] Added supply demand info: [{hash_name}]')
+        
+        supply_demand_info.append(info)
+        save_json(supply_demand_info, 'api/tm_market/info/supply_demand.json')
+
+    supply_demand_info.sort(key=lambda info: info['diff'])
+    save_json(supply_demand_info, 'api/tm_market/info/supply_demand.json')
+
+
+if __name__ == "__main__":
+    # collect_info()
+    get_market_supply_demand()

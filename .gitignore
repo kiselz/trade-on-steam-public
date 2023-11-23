@@ -1,0 +1,4 @@
+.vscode/
+tradeback_data_dir/
+.DS_Store
+venv/
