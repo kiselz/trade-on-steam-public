@@ -12,6 +12,9 @@ python3 -m venv venv
 # activating the virtual environment
 source venv/bin/activate
 
+# installing packages
+pip3 install -r requirements.txt
+
 # running different scripts
 python3 -m src.main
 python3 -m src.api.tm_market.scripts.auto_selling
