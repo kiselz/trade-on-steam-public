@@ -33,7 +33,7 @@ def buy_list_steam_to_tm(balance: int, game: str):
     # collect info from both steam and tm market
     start_time = datetime.now()
     
-    # get_items_from_steam_to_tm_market(game)
+    get_items_from_steam_to_tm_market(game)
 
     end_time = datetime.now()
     work_time_seconds = (end_time - start_time).total_seconds()

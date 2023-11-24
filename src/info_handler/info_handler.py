@@ -29,7 +29,7 @@ def get_items_from_steam_to_tm_market(game: str):
     items_info = []
     game_app_id = SteamApi.get_app_id(game)
     
-    supply_demand_list = open_json('api/tm_market/supply_demand.json')
+    supply_demand_list = open_json('../api/tm_market/info/supply_demand.json')
     supply_demand_dict = {}
     for entry in supply_demand_list:
         hash_name = entry['market_hash_name']

@@ -390,6 +390,149 @@ class TmMarketApi():
 
         # print(f'len in func = {len(history_data["data"]["history"])}')
     
+    def search_items_most_profit(self, game: str, min_price: float, max_price: float, page_number: int):
+        """
+        Search for items that has most profit (according to the site)
+
+        Params:
+            `game (str)`: name of the platform (csgo, dota2, tf2, rust) \n
+            `min_price (float)`: min price of items in rubles \n
+            `max_price (float)`: max price of items in rubles \n
+            `page_number (float)`: page number (from zero) \n
+        """
+        url = self.get_api_url(game, 'graphql')
+
+        query = """
+        query items($count: Int, $filters: [FilterInputType], $page: Int, $order: OrderInputType!) {
+            items(count: $count, filters: $filters, page: $page, order: $order) {
+                paginatorInfo {
+                    count
+                    currentPage
+                    hasMorePages
+                    lastPage
+                    perPage
+                    total
+                    __typename
+                }
+                filters {
+                    id
+                    items {
+                        color
+                        enabled
+                        id
+                        name
+                        value
+                        image
+                        __typename
+                    }
+                    max
+                    min
+                    name
+                    order
+                    type
+                    value
+                    __typename
+                }
+                meta {
+                    title
+                    description
+                    __typename
+                }
+                data {
+                    color
+                    id
+                    currency
+                    stattrak
+                    slot
+                    popularity
+                    features
+                    rarity
+                    rarity_ext {
+                        id
+                        name
+                        __typename
+                    }
+                    ctp
+                    quality
+                    phase
+                    descriptions {
+                        type
+                        value
+                        __typename
+                    }
+                    type
+                    tags {
+                        category
+                        category_name
+                        localized_category_name
+                        localized_tag_name
+                        internal_name
+                        name
+                        value {
+                        name
+                        link
+                        __typename
+                        }
+                        __typename
+                    }
+                    image_512
+                    image_100
+                    image_150
+                    image_300
+                    seo {
+                        category
+                        type
+                        __typename
+                    }
+                    market_hash_name
+                    market_name
+                    price
+                    stickers {
+                        image
+                        name
+                        __typename
+                    }
+                    __typename
+                }
+                paginatorInfo {
+                    count
+                    currentPage
+                    hasMorePages
+                    lastPage
+                    perPage
+                    total
+                    __typename
+                }
+                __typename
+            }
+        }
+        """
+        js = {
+            "query": query,
+            "variables": {
+                "filters": [
+                    {
+                    "id": "price",
+                    "min": f"{min_price}",
+                    "max": f"{max_price}"
+                    }
+                ],
+                "order": {
+                    "id": "profit",
+                    "direction": "desc"
+                },
+                "page": page_number,
+                "count": 400
+            }
+        }
+        headers = {
+            'Referer': CSGO_MARKET_URL,
+            'app-settings': 'lang=en; currency=RUB'
+        }
+        r = self.make_request(method='post', url=url, headers=headers, json=js)
+        return r
+
+
     def get_outbidded_items_on_sale(self, game: str):
         """
         Get items on sale that are not 1st in sell orders
@@ -518,16 +661,9 @@ class TmMarketApi():
             }
         }
 
-        item_url = TmMarketApi.get_market_url(game, market_hash_name)
-        item_sell_orders = self.get_item_sell_orders(game, market_hash_name, False)
-        if len(item_sell_orders['data']) == 0:
-            return []
-        item_id = item_sell_orders['data'][market_hash_name][0]['id']
-        item_url += f'?id={item_id}'
-
         headers = {
             'app-settings': 'lang=ru; currency=RUB',
-            'Referer': item_url
+            'Referer': CSGO_MARKET_URL
         }
 
         r = self.make_request(method='post', url=url, headers=headers, json=json)
@@ -570,18 +706,9 @@ class TmMarketApi():
                 'market_hash_name': market_hash_name,
             }
         }
-        
-        item_url = TmMarketApi.get_market_url(game, market_hash_name)
-        item_sell_orders = self.get_item_sell_orders(game, market_hash_name, False)
-        # no active sell orders
-        if len(item_sell_orders['data']) == 0:
-            return {'ask': []}
-        item_id = item_sell_orders['data'][market_hash_name][0]['id']
-        item_url += f'?id={item_id}'
-        
         headers = {
             'app-settings': 'lang=ru; currency=RUB',
-            'Referer': item_url
+            'Referer': CSGO_MARKET_URL
         }
 
         r = self.make_request(method='post', url=url, headers=headers, json=json)

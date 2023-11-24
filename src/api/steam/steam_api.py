@@ -152,8 +152,6 @@ class SteamApi:
         current_date = datetime.now()
         week_ago_date = current_date - timedelta(days=7)
 
-        print(current_sell_price)
-        
         # filter to get only last week sales
         last_week_sales = list(filter(
             lambda sale: 
@@ -165,7 +163,7 @@ class SteamApi:
         for sale in last_week_sales:
             week_sale_info[0] += int(sale[2])
             week_sale_info[1] += int(sale[1] * 100) * int(sale[2])
-        week_sale_info[2] = week_sale_info[1] / week_sale_info[0]
+        week_sale_info[2] = 0 if week_sale_info[0] == 0 else week_sale_info[1] / week_sale_info[0]
         return week_sale_info
 
 
