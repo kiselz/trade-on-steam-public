@@ -33,7 +33,7 @@ def buy_list_steam_to_tm(balance: int, game: str):
     # collect info from both steam and tm market
     start_time = datetime.now()
     
-    get_items_from_steam_to_tm_market(game)
+    # get_items_from_steam_to_tm_market(game)
 
     end_time = datetime.now()
     work_time_seconds = (end_time - start_time).total_seconds()
@@ -45,11 +45,14 @@ def buy_list_steam_to_tm(balance: int, game: str):
 
     steam_to_tm = open_json(f'info_handler/{game}_steam_to_tm.json')
     filter_items_info(steam_to_tm,
-                      False, 30, 999, 100, 100000, f'filtered_{game}_steam_to_tm.json', 10)
+                      False, 0, 999, 300, 100000, f'filtered_{game}_steam_to_tm.json', 10)
     
     filtered_gamerpay_to_tm = open_json(f'info_handler/filtered_{game}_steam_to_tm.json')
     choose_skins_for_buying(balance, f'filtered_{game}_steam_to_tm.json', 
                             [
+                                # "MP9 | Slide (Well-Worn)",
+                                # "PP-Bizon | Urban Dashed (Well-Worn)",
+                                # "R8 Revolver | Bone Mask (Factory New)",
                             ])
     calculate_overall_info()
 

@@ -101,7 +101,54 @@ class Database:
                 VALUES (\'{hash_name}\', \'{sell_history}\', {last_updated}, {daily_sell_rate}, {sell_price}, \'{url}\')'
             )
     
+    def add_steam_market_info(self, hash_name: str, last_week_avg_price: int, last_week_sale_amount: int,
+                              url: str, last_updated: int):
+        """
+        Add (or update) steam market info to db
 
+        Params:
+            `hash_name (str)`: market hash name \n
+            `last_week_avg_price (int)`: last week average price \n
+            `last_week_sale_amount (int)`: last week sale amount \n
+            `url (str)`: url to the item \n
+            `last_updated (int)`: timestamp \n
+        """
+        hash_name = Database.escape_hash_name(hash_name)
+
+        if self.is_hash_name_in_table(hash_name, 'steam_market'):
+            self.cur.execute(
+                f'UPDATE steam_market \
+                SET last_week_avg_price = {last_week_avg_price}, \
+                last_week_sale_amount = {last_week_sale_amount}, \
+                url = \'{url}\', \
+                last_updated = {last_updated} \
+                WHERE market_hash_name = \'{hash_name}\' \
+                '
+            )
+        else:
+            self.cur.execute(
+                f'INSERT INTO steam_market( \
+                market_hash_name, last_week_avg_price, last_week_sale_amount, url, last_updated) \
+                VALUES (\'{hash_name}\', {last_week_avg_price}, {last_week_sale_amount}, \'{url}\', {last_updated})'
+            )
+        
+    def get_steam_market_info(self, hash_name: str):
+        """
+        Get steam market info
+
+        Params:
+            `hash_name (str)`: market hash name
+        
+        Returns:
+            `row (tuple)`: row from steam market table
+        """
+        hash_name = Database.escape_hash_name(hash_name)
+
+        self.cur.execute(
+            f'SELECT * FROM steam_market WHERE market_hash_name = \'{hash_name}\''
+        )
+        row = self.cur.fetchone()
+        return row
 
     def add_tm_market_sell_orders(self, hash_name: str, sell_orders: dict, ts: int):
         """
@@ -137,6 +184,21 @@ class Database:
         rows = self.cur.fetchall()
         sell_orders = [{"sell_orders": row[0], "ts": row[1]} for row in rows]
         return sell_orders
+    
+    def get_tm_avg_price(self, hash_name: str) -> int:
+        """
+        Get last week avg sell price
+
+        Params: 
+            `hash_name (str)`: hash name of the skin
+        """
+        hash_name = Database.escape_hash_name(hash_name)
+
+        self.cur.execute(
+            f'SELECT sell_price FROM tm_market WHERE market_hash_name = \'{hash_name}\''
+        )
+        row = self.cur.fetchone()
+        return row[0]
     
     def get_tm_sell_history(self, hash_name: str) -> dict:
         """

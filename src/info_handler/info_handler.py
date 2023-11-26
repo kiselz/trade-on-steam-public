@@ -53,8 +53,6 @@ def get_items_from_steam_to_tm_market(game: str):
             tm_daily_sale_rate = tm_market.get_sales_per_day(last_week_history)
             tm_market_price = tm_market.get_avg_price(last_week_history)
 
-        tm_sell_orders = tm_market.get_item_bid_ask('csgo', market_hash_name)['ask']
-
         steam_market_url = SteamApi.get_market_url(game_app_id, market_hash_name)
         tm_market_url = TmMarketApi.get_market_url(game, market_hash_name)
 
@@ -514,5 +512,5 @@ def filter_items_info(items_info, remove_stickers_and_graffiti: bool,
             items_info_copy.append(item)
         
         del item['item_listings']
-
+    
     save_json(items_info_copy, output_filename)

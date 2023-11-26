@@ -1,7 +1,7 @@
 from ..tm_market_api import TmMarketApi
 from ...steam.steam_api import SteamApi
+from ....db.db import Database
 from ....utils import *
-from playsound import playsound
 import time
 
 
@@ -18,6 +18,7 @@ def buy_profit_items(min_price: float, max_price: float, min_roi: int, min_last_
     
     steam = SteamApi()
     tm = TmMarketApi()
+    db = Database()
 
     r = tm.search_items_most_profit('csgo', min_price, max_price, 0)
     last_page = r['data']['items']['paginatorInfo']['lastPage']
@@ -27,14 +28,16 @@ def buy_profit_items(min_price: float, max_price: float, min_roi: int, min_last_
         for data in r['data']['items']['data']:
             hash_name = data['market_hash_name']
 
-            last_week_sale_info = steam.get_last_week_sale_info(730, hash_name, 10 ** 6, None)
-            if last_week_sale_info[0] < min_last_week_sales:
-                print(f'[{hash_name}]: Only {last_week_sale_info[0]} sales last week    ')
-                time.sleep(10)
+            steam_info = db.get_steam_market_info(hash_name)
+            if steam_info is None:
+                print(f'[{hash_name}]: No steam info')
+                continue
+            
+            last_week_sales, steam_avg_price, steam_url = steam_info[1], steam_info[2], steam_info[3]
+            if last_week_sales < min_last_week_sales:
+                print(f'[{hash_name}]: Only {last_week_sales} sales last ')
                 continue
 
-            steam_avg_price = SteamApi.get_seller_receive_price(last_week_sale_info[2])
-            steam_url = SteamApi.get_market_url(730, hash_name)
             tm_url = TmMarketApi.get_market_url('csgo', hash_name)
             
             good_sell_orders = []
@@ -59,10 +62,8 @@ def buy_profit_items(min_price: float, max_price: float, min_roi: int, min_last_
                 save_json(buy_info, 'api/tm_market/info/buy_info.json')
                 os.system('mpg123 src/api/tm_market/scripts/coin.mp3')
                 print(f'[{hash_name}]: Perfect')
-
-            time.sleep(10)
         page_number += 1
 
 if __name__ == "__main__":
     os.system('mpg123 src/api/tm_market/scripts/coin.mp3')
-    buy_profit_items(100, 1000, 30, 700)
+    buy_profit_items(50, 700, 30, 120)

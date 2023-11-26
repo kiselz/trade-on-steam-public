@@ -5,9 +5,11 @@ from datetime import datetime
 from ....utils import open_json, save_json
 import sys
 import time
+import concurrent.futures
 
 
-def calculate_supply(old_sell_orders: list, sale_history: list, current_sell_orders: list):
+def calculate_supply(old_sell_orders: list, sale_history: list, current_sell_orders: list,
+                     max_sell_price: int) -> int:
     """
     Calculate approximately how much new items were put on sale in time between old_sell_orders and current_sell_orders were made
 
@@ -15,6 +17,7 @@ def calculate_supply(old_sell_orders: list, sale_history: list, current_sell_ord
         old_sell_orders (list): past sell orders (for example 24h ago) \n FROM LOWEST PRICE TO HIGHEST
         sale_history (list): sale history during new and old sell orders were made (for example history for 24 hours) \n FROM EARLIEST TO LATEST
         current_sell_orders (list): current sell orders \n FROM LOWEST PRICE TO HIGHEST
+        max_sell_price (int): upper bound of a price when a sell order is still accounted \n
     
     Expected type of params:
         sell_orders = [
@@ -56,12 +59,8 @@ def calculate_supply(old_sell_orders: list, sale_history: list, current_sell_ord
     # price -> total
     history_dict = make_price_total_dict(sale_history, 'count')
     
-    if len(sale_history) == 0:
+    if max_sell_price == 0:
         max_sell_price = sys.maxsize
-    else:
-        max_sell_price = max(sale_history, key=lambda entry: int(entry['price'] * 100))
-        # it's dict, i need int
-        max_sell_price = int(max_sell_price['price'] * 100)
     
     # price -> total
     curr_orders_dict = make_price_total_dict(current_sell_orders,)
@@ -112,10 +111,11 @@ def collect_info():
     tm_market = TmMarketApi()
     db = Database()
 
-    START_INDEX = 1006
+    START_INDEX = 0
     hash_names = db.get_hash_names()[START_INDEX:]
 
-    for index, hash_name in enumerate(hash_names):
+    """"""
+    def process_item(hash_name, index):
         history = tm_market.get_item_latest_sales('csgo', hash_name)
         last_week_history = tm_market.filter_history(history, 'week')
         if len(last_week_history) == 0:
@@ -139,6 +139,13 @@ def collect_info():
         )
         db.add_tm_market_sell_orders(hash_name, sell_orders, ts)
         print(f'[{index+START_INDEX}] Added info about {hash_name} to db')
+    """"""
+    
+    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as executor:
+        futures = []
+        for index, hash_name in enumerate(hash_names):
+            futures.append(executor.submit(process_item, hash_name, index))
+        
     
     end_time = datetime.now()
     work_time_seconds = (end_time - start_time).total_seconds()
@@ -158,10 +165,14 @@ def get_market_supply_demand():
 
     supply_demand_info = []
     for index, hash_name in enumerate(hash_names):
+        # if hash_name != 'P250 | Valence (Field-Tested)':
+            # continue
+        
         url = TmMarketApi.get_market_url('csgo', hash_name)
 
         history = db.get_tm_sell_history(hash_name)
         sell_orders = db.get_tm_sell_orders(hash_name)
+        tm_avg_price = db.get_tm_avg_price(hash_name)
 
         if len(history) == 0:
             print(f'[{index}] No sale history available: [{hash_name}]')
@@ -170,19 +181,18 @@ def get_market_supply_demand():
         if len(sell_orders) == 0:
             print(f'[{index}] No sell orders available: [{hash_name}]')
             continue
+        elif len(sell_orders) == 1:
+            print(f'[{index}] Only 1 sell order is available: [{hash_name}]')
+            continue
 
         old_ts = sell_orders[0]['ts']
         old_sell_orders = sell_orders[0]['sell_orders']
         new_ts = sell_orders[-1]['ts']
         new_sell_orders = sell_orders[-1]['sell_orders']
-
-        if old_ts == new_ts:
-            print(f'[{index}] Only 1 sell order is available: [{hash_name}]')
-            continue
-
+        
         filtered_history = tm.filter_history(history, 'timestamp', new_ts, old_ts)
         
-        supply = calculate_supply(old_sell_orders, filtered_history, new_sell_orders)
+        supply = calculate_supply(old_sell_orders, filtered_history, new_sell_orders, tm_avg_price)
         demand = len(filtered_history)
         diff = supply - demand
 
