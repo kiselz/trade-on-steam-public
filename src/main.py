@@ -5,6 +5,7 @@ from .info_handler.info_handler import scrape_hash_names
 from .api.steam.steam_api import SteamApi
 from .api.tm_market.tm_market_api import TmMarketApi
 from .googledocs.googledocs import get_sell_prices_trading
+from .db.db import Database
 import json
 import os
 import asyncio
@@ -37,7 +38,7 @@ def save_json(object, filename):
 
 # buy_list_gamerpay_to_tm(100000)
 
-buy_list_steam_to_tm(120000, 'csgo')
+# buy_list_steam_to_tm(27000, 'csgo')
 # buy_list_tm_to_steam(10000)
 
 
@@ -55,10 +56,13 @@ buy_list_steam_to_tm(120000, 'csgo')
 
 
 """statistics for day"""
-# start_ts = 1700780400
-# end_ts = 1700866800  
-# tm_market = TmMarketApi()
-# sale_stat = tm_market.get_sale_stat(start_ts, end_ts, 'csgo')
-# save_json(sale_stat, 'sale_stat.json')
+start_ts = 1700694000
+end_ts = 1701298800  
+tm_market = TmMarketApi()
+sale_stat = tm_market.get_sale_stat(start_ts, end_ts, 'csgo')
+save_json(sale_stat, 'sale_stat.json')
 
 # scrape_hash_names()
+
+# db = Database()
+# print(len(db.get_hash_names()))

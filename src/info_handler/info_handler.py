@@ -147,7 +147,7 @@ def get_items_from_steam_to_tm_market(game: str):
 def scrape_hash_names():
     steam_api = SteamApi()
     db = Database()
-    for start in range(0, 30001, 100):
+    for start in range(10000, 30001, 100):
         steam_listings = steam_api.search_biggest_supply_items('', start, 100, 730, 5)
         for listing in steam_listings['results']:
             hash_name = listing['hash_name']

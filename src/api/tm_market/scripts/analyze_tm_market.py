@@ -6,6 +6,7 @@ from ....utils import open_json, save_json
 import sys
 import time
 import concurrent.futures
+import copy
 
 
 def calculate_supply(old_sell_orders: list, sale_history: list, current_sell_orders: list,
@@ -185,7 +186,7 @@ def get_market_supply_demand():
             print(f'[{index}] Only 1 sell order is available: [{hash_name}]')
             continue
 
-        old_ts = sell_orders[0]['ts']
+        old_ts = sell_orders[-2]['ts']
         old_sell_orders = sell_orders[0]['sell_orders']
         new_ts = sell_orders[-1]['ts']
         new_sell_orders = sell_orders[-1]['sell_orders']
@@ -218,15 +219,80 @@ def get_market_supply_demand():
                                      hours=end_date.hour,
                                      min=end_date.minute),
         }
-        print(f'[{index}] Added supply demand info: [{hash_name}]')
+        # print(f'[{index}] Added supply demand info: [{hash_name}]')
         
         supply_demand_info.append(info)
+        supply_demand_info.sort(key=lambda info: info['diff'])
         save_json(supply_demand_info, 'api/tm_market/info/supply_demand.json')
 
-    supply_demand_info.sort(key=lambda info: info['diff'])
-    save_json(supply_demand_info, 'api/tm_market/info/supply_demand.json')
+    # save_json(supply_demand_info, 'api/tm_market/info/supply_demand.json')
 
+def get_price_changes():
+    """
+    Based on diff between supply and demand of items get the price in the future
+
+    Attention: I expect diff happened in 1 day
+    """
+    supply_demand = open_json('api/tm_market/info/supply_demand.json')
+
+    supply_demand = list(filter(lambda entry: entry['diff'] < 0, supply_demand))
+
+    price_changes = []
+    db = Database()
+    for entry in supply_demand:
+        sell_orders = db.get_tm_sell_orders(entry['market_hash_name'])
+        last_sell_orders = sell_orders[-1]['sell_orders']
+        if len(last_sell_orders) == 0:
+            continue
+
+        sell_orders_24h = buy_from_sell_orders(last_sell_orders, -entry['diff'])
+        if len(sell_orders_24h) == 0:
+            price_change_24h = -1
+        else:
+            price_change_24h = last_sell_orders[0]['price'] - sell_orders_24h[0]['price']
+        
+        sell_orders_72h = buy_from_sell_orders(last_sell_orders, -entry['diff'] * 3)
+        if len(sell_orders_72h) == 0:
+            price_change_72h = -1
+        else:
+            price_change_72h = last_sell_orders[0]['price'] - sell_orders_72h[0]['price']
+
+        sell_orders_7d = buy_from_sell_orders(last_sell_orders, -entry['diff'] * 7)
+        if len(sell_orders_7d) == 0:
+            price_change_7d = -1
+        else:
+            price_change_7d = last_sell_orders[0]['price'] - sell_orders_7d[0]['price']
+
+        price_changes.append(entry)
+        price_changes[-1]['price_change_24h'] = price_change_24h
+        price_changes[-1]['price_change_72h'] = price_change_72h
+        price_changes[-1]['price_change_7d'] = price_change_7d
+        save_json(price_changes, 'api/tm_market/info/price_changes.json')
+
+
+
+def buy_from_sell_orders(sell_orders: list, buy_amount: int) -> list:
+    """
+    'Buy' from the given sell_orders and get the result
+    """
+    lindex = 0
+
+    new_sell_orders = copy.deepcopy(sell_orders)
+
+    while buy_amount > 0:
+        if lindex == len(new_sell_orders):
+            break
+        
+        if new_sell_orders[lindex]['total'] <= buy_amount:
+            buy_amount -= new_sell_orders[lindex]['total']
+            lindex += 1
+        else:
+            new_sell_orders[lindex]['total'] -= buy_amount
+            buy_amount = 0
+    
+    return new_sell_orders[lindex:]
 
 if __name__ == "__main__":
     # collect_info()
-    get_market_supply_demand()
+    # get_market_supply_demand()
+    get_price_changes()

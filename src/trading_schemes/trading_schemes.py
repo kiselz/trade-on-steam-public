@@ -43,16 +43,23 @@ def buy_list_steam_to_tm(balance: int, game: str):
     print(f'Method worked for {work_time_hours} hours {work_time_minutes} mins and {work_time_seconds} seconds')
 
 
-    steam_to_tm = open_json(f'info_handler/{game}_steam_to_tm.json')
-    filter_items_info(steam_to_tm,
-                      False, 0, 999, 300, 100000, f'filtered_{game}_steam_to_tm.json', 10)
+    # steam_to_tm = open_json(f'info_handler/{game}_steam_to_tm.json')
+    # filter_items_info(steam_to_tm,
+    #                   False, 0, 999, 500, 100000, f'filtered_{game}_steam_to_tm.json', 10)
     
     filtered_gamerpay_to_tm = open_json(f'info_handler/filtered_{game}_steam_to_tm.json')
     choose_skins_for_buying(balance, f'filtered_{game}_steam_to_tm.json', 
                             [
                                 # "MP9 | Slide (Well-Worn)",
                                 # "PP-Bizon | Urban Dashed (Well-Worn)",
-                                # "R8 Revolver | Bone Mask (Factory New)",
+                                "R8 Revolver | Bone Mask (Factory New)",
+                                "Souvenir Five-SeveN | Withered Vine (Field-Tested)",
+                                "P250 | Valence (Field-Tested)",
+                                "M4A4 | Poly Mag (Well-Worn)",
+                                "Sealed Graffiti | 1G (Dust Brown)",
+                                "Tec-9 | Ice Cap (Field-Tested)",
+                                "CZ75-Auto | Imprint (Battle-Scarred)",
+                                "R8 Revolver | Crimson Web (Field-Tested)",
                             ])
     calculate_overall_info()
 

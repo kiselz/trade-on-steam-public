@@ -25,6 +25,7 @@ def refresh_info():
         if 'pуб' not in steam_listing['sell_price_text']:
             print('Refresh cookie for steam')
             break
+        
         steam_price = steam_listing['sell_price']
         sale_info = steam.get_last_week_sale_info(730, hash_name, steam_price, None)
         avg_price = sale_info[2]

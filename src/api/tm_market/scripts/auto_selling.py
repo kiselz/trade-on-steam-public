@@ -122,9 +122,3 @@ if __name__ == "__main__":
     
     t1.start()
     t2.start()
-
-    # while True:
-    #     auto_selling()
-
-    #     print('Sleep for 10 minutes')
-    #     time.sleep(10 * 60)
