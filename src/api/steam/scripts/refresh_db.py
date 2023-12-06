@@ -10,7 +10,7 @@ def refresh_info():
     db = Database()
     steam = SteamApi()
 
-    START_INDEX = 5000
+    START_INDEX = 0
 
     hash_names = db.get_hash_names()[START_INDEX:]
     names_count = len(hash_names) + START_INDEX
@@ -38,7 +38,7 @@ def refresh_info():
         db.add_steam_market_info(hash_name, avg_price, total_amount, url, ts)
         print(f'[{index+START_INDEX}/{names_count-1}] Added info about {hash_name} to db')
 
-        time.sleep(5)
+        time.sleep(2)
 
 if __name__ == "__main__":
     refresh_info()

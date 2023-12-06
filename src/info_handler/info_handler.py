@@ -45,9 +45,16 @@ def get_items_from_steam_to_tm_market(game: str):
         """
         market_hash_name = steam_listing['hash_name']
 
-        history = tm_market.get_item_latest_sales(game, market_hash_name)
+
+        # use it for older version of market (dota2, rust, tf2)
+        print(f'current item = {market_hash_name}')
+        history = tm_market.get_item_sale_history_old(game, market_hash_name)
+
+        # use it for csgo
+        # history = tm_market.get_item_latest_sales(game, market_hash_name)
         last_week_history = tm_market.filter_history(history, 'week')
         if len(last_week_history) == 0:
+            print(f'No history data for {market_hash_name}')
             tm_daily_sale_rate = tm_market_price = 0
         else:
             tm_daily_sale_rate = tm_market.get_sales_per_day(last_week_history)
@@ -127,7 +134,7 @@ def get_items_from_steam_to_tm_market(game: str):
     """"""
     page_filtered_itms_cnt = {}
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as executor:
-        for start in range(0, 30001, 100):
+        for start in range(0, 3900, 100):
             steam_listings = steam_api.search_biggest_supply_items('', start, 100, game_app_id, 5)
         
             if 'pуб' not in steam_listings['results'][0]['sell_price_text']:

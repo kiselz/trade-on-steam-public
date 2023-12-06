@@ -60,8 +60,14 @@ def calculate_supply(old_sell_orders: list, sale_history: list, current_sell_ord
     # price -> total
     history_dict = make_price_total_dict(sale_history, 'count')
     
-    if max_sell_price == 0:
+    if len(sale_history) == 0:
         max_sell_price = sys.maxsize
+    else:
+        max_sell_price = max(sale_history, key=lambda entry: entry['price'])
+        max_sell_price = int(max_sell_price['price'] * 100)
+
+    # if max_sell_price == 0:
+        # max_sell_price = sys.maxsize
     
     # price -> total
     curr_orders_dict = make_price_total_dict(current_sell_orders,)
@@ -166,7 +172,7 @@ def get_market_supply_demand():
 
     supply_demand_info = []
     for index, hash_name in enumerate(hash_names):
-        # if hash_name != 'P250 | Valence (Field-Tested)':
+        # if hash_name != 'P250 | Cartel (Battle-Scarred)':
             # continue
         
         url = TmMarketApi.get_market_url('csgo', hash_name)
@@ -186,7 +192,7 @@ def get_market_supply_demand():
             print(f'[{index}] Only 1 sell order is available: [{hash_name}]')
             continue
 
-        old_ts = sell_orders[-2]['ts']
+        old_ts = sell_orders[-3]['ts']
         old_sell_orders = sell_orders[0]['sell_orders']
         new_ts = sell_orders[-1]['ts']
         new_sell_orders = sell_orders[-1]['sell_orders']
@@ -249,25 +255,26 @@ def get_price_changes():
         if len(sell_orders_24h) == 0:
             price_change_24h = -1
         else:
-            price_change_24h = last_sell_orders[0]['price'] - sell_orders_24h[0]['price']
+            price_change_24h = sell_orders_24h[0]['price'] - last_sell_orders[0]['price']
         
         sell_orders_72h = buy_from_sell_orders(last_sell_orders, -entry['diff'] * 3)
         if len(sell_orders_72h) == 0:
             price_change_72h = -1
         else:
-            price_change_72h = last_sell_orders[0]['price'] - sell_orders_72h[0]['price']
+            price_change_72h = sell_orders_72h[0]['price'] - last_sell_orders[0]['price']
 
         sell_orders_7d = buy_from_sell_orders(last_sell_orders, -entry['diff'] * 7)
         if len(sell_orders_7d) == 0:
             price_change_7d = -1
         else:
-            price_change_7d = last_sell_orders[0]['price'] - sell_orders_7d[0]['price']
+            price_change_7d = sell_orders_7d[0]['price'] - last_sell_orders[0]['price']
 
         price_changes.append(entry)
         price_changes[-1]['price_change_24h'] = price_change_24h
         price_changes[-1]['price_change_72h'] = price_change_72h
         price_changes[-1]['price_change_7d'] = price_change_7d
-        save_json(price_changes, 'api/tm_market/info/price_changes.json')
+    price_changes.sort(key=lambda entry: entry['price_change_24h'], reverse=True)
+    save_json(price_changes, 'api/tm_market/info/price_changes.json')
 
 
 
@@ -293,6 +300,6 @@ def buy_from_sell_orders(sell_orders: list, buy_amount: int) -> list:
     return new_sell_orders[lindex:]
 
 if __name__ == "__main__":
-    # collect_info()
+    collect_info()
     # get_market_supply_demand()
-    get_price_changes()
+    # get_price_changes()

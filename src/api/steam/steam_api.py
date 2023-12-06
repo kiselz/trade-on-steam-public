@@ -5,6 +5,7 @@ import concurrent.futures
 import time
 import os
 import json
+from requests.exceptions import ConnectionError
 from datetime import datetime, timedelta
 from bs4 import BeautifulSoup as bs
 from urllib.parse import quote
@@ -23,6 +24,9 @@ STEAM_INVENTORY_BASE_URL = STEAM_BASE_URL + 'inventory/'
 
 ERROR_MSG_SELECTOR = '.market_listing_table_message'
 LISTING_IMG_SELECTOR = '.market_listing_largeimage'
+
+CSFLOAT_INSPECT_HOST = 'localhost'
+CSFLOAT_INSPECT_PORT = '80'
 
 
 class SteamApi:
@@ -64,12 +68,18 @@ class SteamApi:
             kwargs.update(additional_pararms)
         
         # kwargs.update(debug_enabled)
-        
-        r = requests.request(*options, **kwargs)
-        while r.status_code == 429:
+                
+        while True:
+            try:
+                r = requests.request(*options, **kwargs)
+            except ConnectionError:
+                time.sleep(3)
+                continue
+            
+            if r.status_code == 200:
+                break
             time.sleep(3)
-            r = requests.request(*options, **kwargs)
-
+        
         if get_json:
             return r.json()
         else:
@@ -90,6 +100,8 @@ class SteamApi:
             return 730
         elif game == 'dota2':
             return 570
+        elif game == 'rust':
+            return 252490
         else:
             return -1
 
@@ -179,6 +191,7 @@ class SteamApi:
             `price (int)`: price which buyer pays in kopeki or cents (i.e. with fees)
         """
         url = STEAM_MARKET_BASE_URL + 'sellitem/'
+
         data = {
             'sessionid': self.session_id,
             'appid': app_id,
@@ -193,6 +206,59 @@ class SteamApi:
         }
         r = self.make_request(method='post', url=url, data=data, headers=headers)
         print(r)
+    
+    def buy_item(self, app_id: int, hash_name: str, listing_id: str, 
+                 price_without_fee: int, fee: int, currency: int):
+        """
+        Buy an item from market. Session id is needed for the method.
+
+        Params:
+            `hash_name (str)`: market hash name
+            `listing_id (str)`: listing id (can be found with the method `self.search_item_listings`) \n
+            `price_without_fee: (int)`: price without fee (in kopecks, cents) \n
+            `fee (int)`: fee (in kopecks, cents) \n
+            `currency (int)`: id of the currency (see here: https://stackoverflow.com/a/65653682) \n
+        """
+        url = STEAM_MARKET_BASE_URL + f'buylisting/{listing_id}'
+
+        data = {
+            'sessionid': self.session_id,
+            'currency': currency,
+            'subtotal': price_without_fee,
+            'fee': fee,
+            'total': price_without_fee + fee,
+            'quantity': 1,
+            'billing_state': '',  # ??
+            'save_my_address': 0, # ??
+        }
+
+        item_market_url = SteamApi.get_market_url(app_id, hash_name)
+        headers = {
+            'Origin': 'https://steamcommunity.com',
+            'Referer': item_market_url,
+        }
+        r = self.make_request(method='post', url=url, data=data, headers=headers)
+        return r
+
+    def get_item_float(self, inspect_link: str):
+        """
+        Get item's float. This method uses csfloat inspect server
+
+        Params:
+            `inspect_link (str)`: link for inspecting an item
+        """
+        CSFLOAT_INSPECT_URL = f'http://{CSFLOAT_INSPECT_HOST}:{CSFLOAT_INSPECT_PORT}'
+        try:
+            r = requests.get(url=CSFLOAT_INSPECT_URL)
+        except ConnectionError as e:
+            print('Start csfloat inspect server.')
+            return
+        
+        params = {
+            'url': inspect_link,
+        }
+        r = requests.get(url=CSFLOAT_INSPECT_URL, params=params).json()
+        return r['iteminfo']['floatvalue']
     
     def get_user_inventory(self, steam_user_id: str, app_id: int):
         """
@@ -269,6 +335,32 @@ class SteamApi:
         r = self.make_request(method='get', url=URL, params=params)
         return r
     
+    def search_item_listings(self, hash_name: str, query: str, start: int, count: int,
+                             country: str, currency: int):
+        """
+        Search in the item's listings
+
+        Params:
+            hash_name (str): market hash name \n
+            query (str): ?? leave it blank \n
+            start (int): from which item's number to start \n
+            count: (int): how many to show (max is 100) \n
+            country: (str): country ('RU', ???) \n
+            currency (int): id of the currency (see here: https://stackoverflow.com/a/65653682)
+        """
+        url = SteamApi.get_market_url(730, hash_name) + '/render/'
+
+        params = {
+            'query': query,
+            'start': start,
+            'count': count,
+            'country': country,
+            'currency': currency,
+        }
+
+        r = self.make_request(method='get', url=url, params=params)
+        return r
+
     def search(self, query: str, start: int, count: int, app_id: int, currency: int):
         """
         Search for items with biggest supply (in descending order, from biggest supply to lowest)

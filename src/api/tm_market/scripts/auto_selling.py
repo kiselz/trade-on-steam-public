@@ -25,6 +25,8 @@ def clear(items_status):
 
 def refresh(items_status):
     """
+    TODO: MAKE IT WORK FOR MULTIPLE GAMES AT ONCE
+
     Refresh item ids sellable and item ids on sale
     """
     clear(items_status)
@@ -48,6 +50,8 @@ def refresh(items_status):
 
 def check(items_status):
     """
+    TODO: MAKE IT WORK FOR MULTIPLE GAMES AT ONCE
+    
     1) If item is not yet on sale, start selling
     2) If item is on sale, set items to lowest price (but greater than the price in google docs)
     """

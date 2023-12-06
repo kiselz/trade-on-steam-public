@@ -1,5 +1,6 @@
 import requests
 import os
+import re
 from ...config import get_config
 from ...browser.browser import Browser
 from urllib.parse import urlencode
@@ -10,6 +11,7 @@ from playwright._impl._api_types import Error
 from asyncio.exceptions import CancelledError
 from typing import Literal
 from waiting import wait
+from urllib.parse import quote
 from requests.exceptions import ProxyError
 from ...googledocs.googledocs import get_buy_prices_trading
 
@@ -21,6 +23,8 @@ CSGO_API_URL = 'https://market.csgo.com/api/'
 CSGO_MARKET_URL = 'https://market.csgo.com/en/'
 DOTA2_API_URL = 'https://market.dota2.net/api/'
 DOTA2_MARKET_URL = 'https://market.dota2.net/'
+RUST_API_URL = 'https://rust.tm/api/'
+RUST_MARKET_URL = 'https://rust.tm/'
 
 VERIFICATION_DIV_SELECTOR = 'div.cf-browser-verification'
 SITE_ICON_SELECTOR = 'mat-icon.mat-icon'
@@ -33,7 +37,7 @@ class TmMarketApi():
         self.browser = browser
         self.api_key = get_config()['csgo-tm']['api_key']
     
-    def make_request(self, *options, **kwargs):
+    def make_request(self, get_json=True, put_api_key=True, *options, **kwargs):
         """
         General function for requests. It just adds api-key to query
         """
@@ -41,10 +45,11 @@ class TmMarketApi():
         additional_params = {
             'key': self.api_key,
         }
-        if kwargs.get('params', None):
-            kwargs['params'].update(additional_params)
-        else:
-            kwargs['params'] = additional_params
+        if put_api_key:
+            if kwargs.get('params', None):
+                kwargs['params'].update(additional_params)
+            else:
+                kwargs['params'] = additional_params
         
         debug_enabled = {
             'proxies': {
@@ -59,11 +64,15 @@ class TmMarketApi():
             try:
                 r = requests.request(*options, **kwargs)
                 if r.status_code == 200:
-                    return r.json()
+                    break
                 else:
                     time.sleep(3)
             except ProxyError and Exception:
                 time.sleep(3)
+        if get_json:
+            return r.json()
+        else:
+            return r.text
         
     def get_api_url(self, game: str, ending: str = 'v2') -> str:
         """
@@ -80,9 +89,11 @@ class TmMarketApi():
             return CSGO_API_URL + ending
         elif game == 'dota2':
             return DOTA2_API_URL + ending
+        elif game == 'rust':
+            return RUST_API_URL + ending
     
     @staticmethod
-    def get_market_url(game: Literal['csgo', 'dota2'], item_name: str = None) -> str:
+    def get_market_url(game: Literal['csgo', 'dota2', 'rust'], item_name: str = None) -> str:
         """
         Get market url for given game
 
@@ -99,9 +110,14 @@ class TmMarketApi():
             base_url = CSGO_MARKET_URL
         elif game == 'dota2':
             base_url = DOTA2_MARKET_URL
+        elif game == 'rust':
+            base_url = RUST_MARKET_URL
         
-        url = base_url + '?' + urlencode({'search': item_name})
-        return url
+        if item_name is None:
+            return base_url
+        else:
+            url = base_url + '?' + urlencode({'search': item_name})
+            return url
 
     def get_operation_history(self, start_date: int, end_date: int, game: str):
         """
@@ -583,6 +599,53 @@ class TmMarketApi():
         r = self.make_request(method='get', url=url)
         return r
     
+    def buy_item(self, game: str, hash_name: str, price: int, item_id: int = None,
+                 custom_id: str = None):
+        """
+        Buy item
+        
+        Params:
+            `game (str)`: name of the platform (csgo, dota2, tf2, rust) \n
+            `hash_name (str)`: market hash name \n
+            `price (int)`: price in kopeiki, and 1/10 cents in case of usd or eur \n
+            `item_id (int)`: item id to buy \n
+            `custom_id (str)`: id to track buy information. Max number of characters is 50.
+        
+        If item_id is not set, the most cheapest item will be bought (but with the price not greater than given)
+        Otherwise the price should be equal to the price in the order with this item_id
+        """
+        url = self.get_api_url(game) + '/buy'
+        
+        params = {
+            'hash_name': hash_name,
+            'price': price,
+        }
+        
+        if item_id is not None:
+            params['id'] = item_id
+        if custom_id is not None:
+            params['custom_id'] = custom_id
+
+        r = self.make_request(method='get', url=url, params=params)
+        return r
+    
+    def get_buy_info_by_custom_id(self, game: str, custom_id: str):
+        """
+        Get buy info by custom id
+
+        Params:
+            `game (str)`: name of the platform (csgo, dota2, tf2, rust) \n
+            `custom_id (str)`: id that was given in `self.buy_item` method
+        """
+        url = self.get_api_url(game) + '/get-buy-info-by-custom-id'
+
+        params = {
+            'custom_id': custom_id
+        }
+
+        r = self.make_request(method='get', url=url, params=params)
+        return r
+    
     def sell_item(self, game: str, item_id: str, price: int, currency: str):
         """
         Sell item
@@ -632,6 +695,50 @@ class TmMarketApi():
         r = self.make_request(method='get', url=url, params=params)
         return r
     
+    def get_item_sale_history_old(self, game: str, hash_name: str):
+        """
+        Get sale history for an item on old version of market \n
+        The prices in return result are in RUBLES \n
+        The times are in ascending order (from lowest int to highest)
+
+        Params:
+            `game (str)`: name of the game \n
+            `hash_name (str)`: market hash name
+        """
+        sell_orders = self.get_item_sell_orders('rust', hash_name, False)
+        if type(sell_orders['data']) is list and len(sell_orders['data']) == 0:
+            return []
+        else:
+            # the length should be not zero and the type is dict
+            first_sell_order = sell_orders['data'][hash_name][0]
+            
+            class_id = first_sell_order['class']
+
+            market_url = self.get_market_url('rust') + f'item/{class_id}-0-{quote(hash_name)}'
+            r = self.make_request(method='get', url=market_url, get_json=False, put_api_key=False)
+
+            history_data_pattern = r"(\[[^\[]+\, [^\]]+\],)+"
+            m = re.search(history_data_pattern, r)
+            
+            sale_history_str = m.group(0)
+            sale_history = []
+            for entry in sale_history_str.split('],'):
+                if entry == '' or ',' not in entry or 'div' in entry:
+                    print(f'No history data for {hash_name}')
+                    continue
+                ts, price = entry.split(',')
+                ts = ts[1:]
+
+                # time given in milliseconds, i need just seconds
+                ts = int(ts) / 1000
+                price = float(price)
+                sale_history.append({
+                    'price': price,
+                    'time': ts,
+                    'count': 1,
+                })
+            return sale_history
+
     def get_item_latest_sales(self, game: str, market_hash_name: str):
         """
         Get item's sell history (graphql request)

@@ -38,7 +38,7 @@ def save_json(object, filename):
 
 # buy_list_gamerpay_to_tm(100000)
 
-# buy_list_steam_to_tm(27000, 'csgo')
+# buy_list_steam_to_tm(120000, 'rust')
 # buy_list_tm_to_steam(10000)
 
 
@@ -56,8 +56,8 @@ def save_json(object, filename):
 
 
 """statistics for day"""
-start_ts = 1700694000
-end_ts = 1701298800  
+start_ts = 1701730800
+end_ts = 1701903600
 tm_market = TmMarketApi()
 sale_stat = tm_market.get_sale_stat(start_ts, end_ts, 'csgo')
 save_json(sale_stat, 'sale_stat.json')
@@ -66,3 +66,7 @@ save_json(sale_stat, 'sale_stat.json')
 
 # db = Database()
 # print(len(db.get_hash_names()))
+
+# tm = TmMarketApi()
+# sale_history = tm.get_item_sale_history_old('rust', 'Ghillie Suit Jacket')
+# print(sale_history)
