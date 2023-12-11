@@ -1,11 +1,14 @@
 from .trading_schemes.trading_schemes import buy_list_gamerpay_to_tm
 from .trading_schemes.trading_schemes import buy_list_steam_to_tm
 from .trading_schemes.trading_schemes import buy_list_tm_to_steam
+from .trading_schemes.trading_schemes import buy_list_skinport_to_tm
+from .trading_schemes.trading_schemes import buy_list_skinport_to_steam
 from .info_handler.info_handler import scrape_hash_names
 from .api.steam.steam_api import SteamApi
 from .api.tm_market.tm_market_api import TmMarketApi
 from .googledocs.googledocs import get_sell_prices_trading
 from .db.db import Database
+from .api.skinport.skinport import Skinport
 import json
 import os
 import asyncio
@@ -36,37 +39,42 @@ def save_json(object, filename):
     # gamerpay.get_items_with_most_discount_browser(100)
 
 
-# buy_list_gamerpay_to_tm(100000)
+# buy_list_gamerpay_to_tm(150000, 'csgo')
+buy_list_skinport_to_tm(100000, 'csgo', False)
+# buy_list_skinport_to_steam(100000, 'csgo', False)
 
-# buy_list_steam_to_tm(120000, 'rust')
+# buy_list_steam_to_tm(530000, 'csgo')
 # buy_list_tm_to_steam(10000)
 
 
-# tm_market.get_outbidded_items_on_sale('csgo')
-
-"""outbid outbidded items"""
-# tm_market = TmMarketApi()
-# r = tm_market.get_items_on_sale('csgo')
-# items = r['items']
-# for item in items:
-#     if item['market_hash_name'] == 'PP-Bizon | Urban Dashed (Well-Worn)' and item['status'] == '1':
-#         item_id = item['item_id']
-#         tm_market.set_price('csgo', item_id, 627, 'RUB')
-#         time.sleep(1)
-
-
 """statistics for day"""
-start_ts = 1701730800
-end_ts = 1701903600
-tm_market = TmMarketApi()
-sale_stat = tm_market.get_sale_stat(start_ts, end_ts, 'csgo')
-save_json(sale_stat, 'sale_stat.json')
+# start_ts = 1701990000
+# end_ts = 1702162800
+# tm_market = TmMarketApi()
+# sale_stat = tm_market.get_sale_stat(start_ts, end_ts, 'csgo')
+# save_json(sale_stat, 'sale_stat.json')
 
 # scrape_hash_names()
 
 # db = Database()
 # print(len(db.get_hash_names()))
 
-# tm = TmMarketApi()
 # sale_history = tm.get_item_sale_history_old('rust', 'Ghillie Suit Jacket')
 # print(sale_history)
+
+
+
+# tm = TmMarketApi()
+# _, history = tm.get_item_last_50_sales('csgo', 'MAC-10 | Ensnared (Minimal Wear)')
+# history = tm.filter_history(history, 'week')
+# tm.get_sales_per_day(history)
+
+
+# skinport = Skinport()
+# # skinport.get_items(730, 'EUR', True, False)
+# # items = skinport.get_items_out_of_stock(730, 'EUR')
+# history = skinport.get_sale_history(730, 'EUR', False)
+# print(history)
+
+# skinport = Skinport()
+# skinport.search(730, 'glock', 1)

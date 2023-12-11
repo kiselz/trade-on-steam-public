@@ -198,6 +198,9 @@ class Database:
             f'SELECT sell_price FROM tm_market WHERE market_hash_name = \'{hash_name}\''
         )
         row = self.cur.fetchone()
+        if row is None:
+            return 0
+        
         return row[0]
     
     def get_tm_sell_history(self, hash_name: str) -> dict:

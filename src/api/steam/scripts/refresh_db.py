@@ -10,33 +10,33 @@ def refresh_info():
     db = Database()
     steam = SteamApi()
 
-    START_INDEX = 0
+    START_PAGE = 500
+    TOTAL_PAGES = 32000
 
-    hash_names = db.get_hash_names()[START_INDEX:]
-    names_count = len(hash_names) + START_INDEX
-    for index, hash_name in enumerate(hash_names):
-        while True:
-            steam_search = steam.search(hash_name, 0, 100, 730, 5)
-            if steam_search['total_count'] > 0:
-                break
-            time.sleep(3)
-
-        steam_listing = steam_search['results'][0]
-        if 'pуб' not in steam_listing['sell_price_text']:
-            print('Refresh cookie for steam')
-            break
+    hash_names = db.get_hash_names()
+    for start in range(START_PAGE, TOTAL_PAGES, 100):
+        steam_listings = steam.search_biggest_supply_items('', start, 100, 730, 5)
         
-        steam_price = steam_listing['sell_price']
-        sale_info = steam.get_last_week_sale_info(730, hash_name, steam_price, None)
-        avg_price = sale_info[2]
-        total_amount = sale_info[0]
-        
-        url = SteamApi.get_market_url(730, hash_name)
+        if 'pуб' not in steam_listings['results'][0]['sell_price_text']:
+            print('Refresh cookie for steam!')
+            return
 
-        ts = int(time.time())
+        for listing in steam_listings['results']:
+            hash_name = listing['hash_name']
 
-        db.add_steam_market_info(hash_name, avg_price, total_amount, url, ts)
-        print(f'[{index+START_INDEX}/{names_count-1}] Added info about {hash_name} to db')
+            if hash_name not in hash_names:
+                continue
+
+            steam_price = listing['sell_price']
+            sale_info = steam.get_last_week_sale_info(730, hash_name, steam_price, None)
+            avg_price = sale_info[2]
+            total_amount = sale_info[0]
+            url = SteamApi.get_market_url(730, hash_name)
+
+            ts = int(time.time())
+
+            db.add_steam_market_info(hash_name, avg_price, total_amount, url, ts)
+            print(f'[{start}/{TOTAL_PAGES}] Added info about {hash_name} to db')
 
         time.sleep(2)
 

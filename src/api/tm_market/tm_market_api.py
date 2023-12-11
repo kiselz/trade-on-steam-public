@@ -14,7 +14,7 @@ from waiting import wait
 from urllib.parse import quote
 from requests.exceptions import ProxyError
 from ...googledocs.googledocs import get_buy_prices_trading
-
+from datetime import datetime, timedelta
 import copy
 import time
 
@@ -25,6 +25,8 @@ DOTA2_API_URL = 'https://market.dota2.net/api/'
 DOTA2_MARKET_URL = 'https://market.dota2.net/'
 RUST_API_URL = 'https://rust.tm/api/'
 RUST_MARKET_URL = 'https://rust.tm/'
+TF2_API_URL = 'https://tf2.tm/api/'
+TF2_MARKET_URL = 'https://tf2.tm/'
 
 VERIFICATION_DIV_SELECTOR = 'div.cf-browser-verification'
 SITE_ICON_SELECTOR = 'mat-icon.mat-icon'
@@ -65,6 +67,9 @@ class TmMarketApi():
                 r = requests.request(*options, **kwargs)
                 if r.status_code == 200:
                     break
+                elif r.status_code == 404:
+                    # no item was found on old market design
+                    return None
                 else:
                     time.sleep(3)
             except ProxyError and Exception:
@@ -91,9 +96,11 @@ class TmMarketApi():
             return DOTA2_API_URL + ending
         elif game == 'rust':
             return RUST_API_URL + ending
+        elif game == 'tf2':
+            return TF2_API_URL + ending
     
     @staticmethod
-    def get_market_url(game: Literal['csgo', 'dota2', 'rust'], item_name: str = None) -> str:
+    def get_market_url(game: Literal['csgo', 'dota2', 'rust', 'tf2'], item_name: str = None) -> str:
         """
         Get market url for given game
 
@@ -112,6 +119,8 @@ class TmMarketApi():
             base_url = DOTA2_MARKET_URL
         elif game == 'rust':
             base_url = RUST_MARKET_URL
+        elif game == 'tf2':
+            base_url = TF2_MARKET_URL
         
         if item_name is None:
             return base_url
@@ -353,7 +362,6 @@ class TmMarketApi():
         Params:
             `history_data (list)`: last week history data (list of objects with at least "time" key)
         """
-
         return len(history_data) / 7
     
     def get_avg_price(self, history_data: list) -> int:
@@ -702,10 +710,11 @@ class TmMarketApi():
         The times are in ascending order (from lowest int to highest)
 
         Params:
-            `game (str)`: name of the game \n
+            `game (str)`: name of the game (dota2, tf2, rust) \n
             `hash_name (str)`: market hash name
         """
-        sell_orders = self.get_item_sell_orders('rust', hash_name, False)
+        sell_orders = self.get_item_sell_orders(game, hash_name, False)
+        print(f'sell orders = {sell_orders}')
         if type(sell_orders['data']) is list and len(sell_orders['data']) == 0:
             return []
         else:
@@ -713,11 +722,15 @@ class TmMarketApi():
             first_sell_order = sell_orders['data'][hash_name][0]
             
             class_id = first_sell_order['class']
+            instance_id = first_sell_order['instance']
 
-            market_url = self.get_market_url('rust') + f'item/{class_id}-0-{quote(hash_name)}'
+            market_url = self.get_market_url(game) + f'item/{class_id}-{instance_id}-{quote(hash_name)}'
             r = self.make_request(method='get', url=market_url, get_json=False, put_api_key=False)
+            if r is None:
+                # item was not found
+                return []
 
-            history_data_pattern = r"(\[[^\[]+\, [^\]]+\],)+"
+            history_data_pattern = r"(\[[^\[\]]+\, [^\]\[]+\],)+"
             m = re.search(history_data_pattern, r)
             
             sale_history_str = m.group(0)
@@ -726,8 +739,12 @@ class TmMarketApi():
                 if entry == '' or ',' not in entry or 'div' in entry:
                     print(f'No history data for {hash_name}')
                     continue
-                ts, price = entry.split(',')
-                ts = ts[1:]
+                try:
+                    ts, price = entry.split(',')
+                    ts = ts[1:]
+                except Exception as e:
+                    print(f"ERROR: {hash_name}")
+                    return []
 
                 # time given in milliseconds, i need just seconds
                 ts = int(ts) / 1000
@@ -738,6 +755,33 @@ class TmMarketApi():
                     'count': 1,
                 })
             return sale_history
+
+    def get_item_last_50_sales(self, game: str, hash_name: str):
+        """
+        Get item's last 50 sales and avg price
+
+        Params:
+            `game (str)`: name of the platform (csgo, dota2, tf2, rust) \n
+            `hash_name (str)`: item name
+        """
+        url = self.get_api_url(game) + '/get-list-items-info'
+
+        params = {
+            'list_hash_name[]': hash_name
+        }
+        
+        r = self.make_request(method='get', url=url, params=params)
+        history = []
+        if type(r['data']) is list and len(r['data']) == 0:
+            return 0, history
+        
+        for entry in r['data'][hash_name]['history']:
+            history.append({
+                'price': entry[1],
+                'time': entry[0],
+                'count': 1,
+            })
+        return r['data'][hash_name]['average'], history
 
     def get_item_latest_sales(self, game: str, market_hash_name: str):
         """

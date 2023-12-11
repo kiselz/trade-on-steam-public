@@ -9,109 +9,10 @@ import concurrent.futures
 import copy
 
 
-def calculate_supply(old_sell_orders: list, sale_history: list, current_sell_orders: list,
-                     max_sell_price: int) -> int:
-    """
-    Calculate approximately how much new items were put on sale in time between old_sell_orders and current_sell_orders were made
-
-    Params:
-        old_sell_orders (list): past sell orders (for example 24h ago) \n FROM LOWEST PRICE TO HIGHEST
-        sale_history (list): sale history during new and old sell orders were made (for example history for 24 hours) \n FROM EARLIEST TO LATEST
-        current_sell_orders (list): current sell orders \n FROM LOWEST PRICE TO HIGHEST
-        max_sell_price (int): upper bound of a price when a sell order is still accounted \n
-    
-    Expected type of params:
-        sell_orders = [
-            {
-                'price': 5.5,
-                'total': 2
-            },
-            ...
-        ]
-        sale_history = [
-            {
-                'price': 5.5
-                'count': 1,
-            },
-            ...
-        ]
-    
-    Returns:
-        supply (int): how much items were put on sale
-    """
-
-    def make_price_total_dict(data: list, total_keyname: str = 'total'):
-        """
-        Take a list of format described above and turn it into a dictionary
-        with a price as a key
-        """
-        data_dict = {}
-        for entry in data:
-            price = int(entry['price'] * 100)
-            if price not in data_dict:
-                data_dict[price] = entry[total_keyname]
-            else:
-                data_dict[price] += entry[total_keyname]
-        return data_dict
-
-    # price -> total
-    old_orders_dict = make_price_total_dict(old_sell_orders,)
-    
-    # price -> total
-    history_dict = make_price_total_dict(sale_history, 'count')
-    
-    if len(sale_history) == 0:
-        max_sell_price = sys.maxsize
-    else:
-        max_sell_price = max(sale_history, key=lambda entry: entry['price'])
-        max_sell_price = int(max_sell_price['price'] * 100)
-
-    # if max_sell_price == 0:
-        # max_sell_price = sys.maxsize
-    
-    # price -> total
-    curr_orders_dict = make_price_total_dict(current_sell_orders,)
-
-    for price in history_dict:
-        if price in old_orders_dict:
-            old_orders_dict[price] -= history_dict[price]
-        else:
-            old_orders_dict[price] = -(history_dict[price])
-    
-    supply = 0
-    for price in old_orders_dict:
-        if price > max_sell_price:
-            continue
-
-        if price in curr_orders_dict:
-            total_1 = old_orders_dict[price]
-            total_2 = curr_orders_dict[price]
-
-            if total_1 <= total_2:
-                supply += total_2 - total_1
-            else:
-                # i guess someone just stopped selling
-                pass
-        else:
-            if old_orders_dict[price] < 0:
-                # if it's negative it means that this negative amount was set up for sale and sold
-                supply -= old_orders_dict[price]
-            else:
-                # not in curr_orders_dict and non-negative... do nothing
-                pass
-    
-    for price in curr_orders_dict:
-        if price > max_sell_price:
-            continue
-    
-        if price not in old_orders_dict:
-            supply += curr_orders_dict[price]
-    
-    return supply
-
 def collect_info():
     """
     Add to db sale info (avg price, sale rate, history, orders, url) of skins on tm market
+    Sell orders are saved with asset ids to ensure the correctness of supply's calculation
     """
     
     start_time = datetime.now()
@@ -133,7 +34,14 @@ def collect_info():
         
         tm_market_url = TmMarketApi.get_market_url('csgo', hash_name)
 
-        sell_orders = tm_market.get_item_bid_ask('csgo', hash_name)['ask']
+        # just prices and totals (older version)
+        # sell_orders = tm_market.get_item_bid_ask('csgo', hash_name)['ask']
+        # with asset ids
+        sell_orders = tm_market.get_item_sell_orders('csgo', hash_name, False)
+        if type(sell_orders['data']) is list and len(sell_orders['data']) == 0:
+            sell_orders = []
+        else:
+            sell_orders = sell_orders['data'][hash_name]
 
         ts = int(time.time())
         db.add_tm_market_info(
@@ -161,6 +69,121 @@ def collect_info():
     work_time_seconds =  (work_time_seconds % 3600) % 60
     print(f'Method worked for {work_time_hours} hours {work_time_minutes} mins and {work_time_seconds} seconds')
 
+def calculate_supply(old_sell_orders: list, sale_history: list, current_sell_orders: list,
+                     max_sell_price: int) -> int:
+    """
+    Calculate approximately how much new items were put on sale in time between old_sell_orders and current_sell_orders were made
+
+    Params:
+        old_sell_orders (list): past sell orders (for example 24h ago) \n FROM LOWEST PRICE TO HIGHEST
+        sale_history (list): sale history during new and old sell orders were made (for example history for 24 hours) \n FROM EARLIEST TO LATEST
+        current_sell_orders (list): current sell orders \n FROM LOWEST PRICE TO HIGHEST
+        max_sell_price (int): upper bound of a price when a sell order is still accounted \n
+    
+    Expected type of params:
+        sell_orders = [
+            {
+                'price': '4667',
+                'extra': {
+                    'asset': '33414304485',
+                    'volume': 1,
+                }
+            },
+            ...
+        ]
+        sale_history = [
+            {
+                'price': 5.5
+                'count': 1,
+            },
+            ...
+        ]
+    
+    Returns:
+        supply (int): how much items were put on sale
+    """
+
+    def make_asset_price_dict(data: list):
+        """
+        Take a list of format described above and turn it into a dictionary
+        with an asset id as a key
+        """
+        data_dict = {}
+        for entry in data:
+            price = int(entry['price'])
+            asset_id = entry['extra']['asset']
+            volume = entry['extra']['volume']
+            
+            if asset_id not in data_dict:
+                data_dict[asset_id] = {
+                    'price': price,
+                    'count': volume,
+                }
+            else:
+                print(f'wtf asset ids are not unique')
+        return data_dict
+
+    # asset -> price + count
+    old_orders_dict = make_asset_price_dict(old_sell_orders)
+    # these key should contain price & count entries for asset_ids
+    # that were not found based on the sale history
+    old_orders_dict['unknown'] = {}
+    curr_orders_dict = make_asset_price_dict(current_sell_orders)
+
+    # price -> total
+    history_dict = {}
+    for entry in sale_history:
+        price = int(entry['price'] * 100)
+        if price not in history_dict:
+            history_dict[price] = entry['count']
+        else:
+            history_dict[price] += entry['count']
+    
+    
+    for price in history_dict:
+        found_asset_id = None
+        for asset_id, entry in old_orders_dict.values():
+            if entry['price'] == price:
+                entry['volume'] -= 1
+                found_asset_id = asset_id
+                break
+        if found_asset_id is not None:
+            if old_orders_dict[found_asset_id]['volume'] == 0:
+                del old_orders_dict[found_asset_id]
+        else:
+            # corresponding asset id to that price was not found
+            # but some item with some asset id was sold at this price
+            if price in old_orders_dict['unknown']:
+                old_orders_dict['unknown'][price] += 1
+            else:
+                old_orders_dict['unknown'][price] = 1
+    
+    supply = sum(old_orders_dict['unknown'].values())
+    for asset_id, entry in old_orders_dict.items():
+        if asset_id in curr_orders_dict:
+            # general case, usually volume equals 1
+            total_1 = old_orders_dict[asset_id]['volume']
+            total_2 = curr_orders_dict[asset_id]['volume']
+
+            if total_1 <= total_2:
+                supply += total_2 - total_1
+            else:
+                # i guess someone just stopped selling
+                pass
+        else:
+            # this case is counted in old_orders_dict['unknown']
+            pass
+    
+    for asset_id, entry in curr_orders_dict.items():
+        if asset_id not in old_orders_dict:
+            supply += entry['volume']
+        else:
+            # this case is already counted in the above for
+            pass
+    
+    return supply
+
+
 def get_market_supply_demand():
     """
     Get for all skins on tm market their supply and demand
@@ -172,8 +195,8 @@ def get_market_supply_demand():
 
     supply_demand_info = []
     for index, hash_name in enumerate(hash_names):
-        # if hash_name != 'P250 | Cartel (Battle-Scarred)':
-            # continue
+        if hash_name != 'Glock-18 | Ironwork (Well-Worn)':
+            continue
         
         url = TmMarketApi.get_market_url('csgo', hash_name)
 
@@ -192,7 +215,7 @@ def get_market_supply_demand():
             print(f'[{index}] Only 1 sell order is available: [{hash_name}]')
             continue
 
-        old_ts = sell_orders[-3]['ts']
+        old_ts = sell_orders[-2]['ts']
         old_sell_orders = sell_orders[0]['sell_orders']
         new_ts = sell_orders[-1]['ts']
         new_sell_orders = sell_orders[-1]['sell_orders']
@@ -229,7 +252,7 @@ def get_market_supply_demand():
         
         supply_demand_info.append(info)
         supply_demand_info.sort(key=lambda info: info['diff'])
-        save_json(supply_demand_info, 'api/tm_market/info/supply_demand.json')
+        save_json(supply_demand_info, 'api/tm_market/info/supply_demand_da.json')
 
     # save_json(supply_demand_info, 'api/tm_market/info/supply_demand.json')
 
@@ -240,7 +263,7 @@ def get_price_changes():
     Attention: I expect diff happened in 1 day
     """
     supply_demand = open_json('api/tm_market/info/supply_demand.json')
-
+ 
     supply_demand = list(filter(lambda entry: entry['diff'] < 0, supply_demand))
 
     price_changes = []
@@ -275,7 +298,6 @@ def get_price_changes():
         price_changes[-1]['price_change_7d'] = price_change_7d
     price_changes.sort(key=lambda entry: entry['price_change_24h'], reverse=True)
     save_json(price_changes, 'api/tm_market/info/price_changes.json')
-
 
 
 def buy_from_sell_orders(sell_orders: list, buy_amount: int) -> list:

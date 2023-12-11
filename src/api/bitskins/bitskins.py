@@ -48,7 +48,7 @@ class Bitskins():
             },
             "verify": False,
         }
-        kwargs.update(debug_enabled)
+        # kwargs.update(debug_enabled)
 
         while True:
             r = requests.request(*options, **kwargs)

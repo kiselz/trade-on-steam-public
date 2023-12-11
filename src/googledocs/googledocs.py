@@ -17,7 +17,7 @@ def get_buy_prices_trading():
     sh = GC.open('steam investment')
     wh = sh.worksheet('trading')
 
-    wh_items = wh.get(f'A2:C100')
+    wh_items = wh.get(f'A2:D100')
 
     buy_prices = {}
     for row in wh_items:
@@ -25,7 +25,7 @@ def get_buy_prices_trading():
             continue
         
         if not buy_prices.get(row[0]):
-            buy_price = row[2].split()[0]
+            buy_price = row[3].split()[0]
             buy_price = int(float(buy_price) * 100)
             buy_prices[row[0]] = buy_price
         else:
@@ -45,7 +45,7 @@ def get_sell_prices_trading():
     sh = GC.open('steam investment')
     wh = sh.worksheet('trading')
 
-    wh_items = wh.get(f'A2:F100')
+    wh_items = wh.get(f'A2:G100')
 
     sell_prices = {}
     for row in wh_items:
@@ -53,9 +53,12 @@ def get_sell_prices_trading():
             continue
 
         if not sell_prices.get(row[0]):
-            sell_price = row[5].split()[0]
+            sell_price = row[6].split()[0]
             sell_price = int(float(sell_price) * 100)
-            sell_prices[row[0]] = sell_price
+            sell_prices[row[0]] = {
+                'price': sell_price,
+                'platform': row[2],
+            }
         else:
             print(f'Duplicate in worksheet: {row[0]}')
 

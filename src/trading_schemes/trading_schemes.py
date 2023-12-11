@@ -1,10 +1,12 @@
-from ..info_handler.info_handler import set_tm_market_info
+from ..info_handler.info_handler import set_tm_market_info, set_steam_info
 from ..info_handler.info_handler import filter_items_info
 from ..info_handler.info_handler import choose_skins_for_buying
 from ..info_handler.info_handler import calculate_overall_info
 from ..info_handler.info_handler import get_items_from_steam_to_tm_market
 from ..info_handler.info_handler import get_items_from_tm_to_steam
 from ..utils import open_json, save_json, get_last_modification_date
+from ..api.skinport.skinport import Skinport
+from ..api.steam.steam_api import SteamApi
 from datetime import datetime
 import os
 
@@ -13,17 +15,18 @@ def buy_list_gamerpay_to_tm(balance: int, game: str):
     """
     Get list of skins to buy on gamerpay to sale on tm    
     """
-    items_info = open_json('api/gamerpay/items_info.json')
-    last_modif_date = get_last_modification_date('src/api/gamerpay/items_info.json')
+    items_info = open_json('api/gamerpay/info/items_info.json')
+    last_modif_date = get_last_modification_date('src/api/gamerpay/info/items_info.json')
 
     print(f'Last update of items_info: {last_modif_date}')
-    set_tm_market_info(items_info, game, 'gamerpay_to_tm.json')
+    # set_tm_market_info(items_info, game, 'gamerpay_to_tm.json')
 
     gamerpay_to_tm = open_json('info_handler/gamerpay_to_tm.json')
-    filter_items_info(gamerpay_to_tm, False, 50, 999, 1, 10000, 'filtered_gamerpay_to_tm.json')
+    filter_items_info(gamerpay_to_tm, True, 50, 999, 2000, 150000, 'filtered_gamerpay_to_tm.json', 10)
 
     filtered_gamerpay_to_tm = open_json('info_handler/filtered_gamerpay_to_tm.json')
-    choose_skins_for_buying(balance, 'filtered_gamerpay_to_tm.json', [])
+    choose_skins_for_buying(balance, 'filtered_gamerpay_to_tm.json', [
+    ])
     calculate_overall_info()
 
 def buy_list_steam_to_tm(balance: int, game: str):
@@ -45,22 +48,56 @@ def buy_list_steam_to_tm(balance: int, game: str):
 
     steam_to_tm = open_json(f'info_handler/{game}_steam_to_tm.json')
     filter_items_info(steam_to_tm,
-                      False, 0, 999, 500, 100000, f'filtered_{game}_steam_to_tm.json', 10)
+                      False, 30, 999, 1000, 100000, f'filtered_{game}_steam_to_tm.json', 0)
     
     filtered_gamerpay_to_tm = open_json(f'info_handler/filtered_{game}_steam_to_tm.json')
     choose_skins_for_buying(balance, f'filtered_{game}_steam_to_tm.json', 
                             [
-                                # "MP9 | Slide (Well-Worn)",
-                                # "PP-Bizon | Urban Dashed (Well-Worn)",
-                                "R8 Revolver | Bone Mask (Factory New)",
-                                "Souvenir Five-SeveN | Withered Vine (Field-Tested)",
-                                "P250 | Valence (Field-Tested)",
-                                "M4A4 | Poly Mag (Well-Worn)",
-                                "Sealed Graffiti | 1G (Dust Brown)",
-                                "Tec-9 | Ice Cap (Field-Tested)",
-                                "CZ75-Auto | Imprint (Battle-Scarred)",
-                                "R8 Revolver | Crimson Web (Field-Tested)",
+                                'StatTrak™ SCAR-20 | Poultrygeist (Field-Tested)',
+                                'Tec-9 | Ice Cap (Field-Tested)',
+                                'Souvenir P90 | Sand Spray (Field-Tested)'
                             ])
+    calculate_overall_info()
+
+def buy_list_skinport_to_tm(balance: int, game: str, use_cached_info: bool = False):
+    """
+    Get list of skins to buy on steam to sale on tm
+    """
+
+    items_info = open_json('api/skinport/info/items_info.json')
+    last_modif_date = get_last_modification_date('src/api/skinport/info/items_info.json')
+
+    set_tm_market_info(items_info, game, f'{game}_skinport_to_tm.json')
+
+    skinport_to_tm = open_json(f'info_handler/{game}_skinport_to_tm.json')
+    filter_items_info(skinport_to_tm, True, 10, 999, 1000, 150000, f'filtered_{game}_skinport_to_tm.json', 5)
+
+    filtered_skinport_to_tm = open_json(f'info_handler/filtered_{game}_skinport_to_tm.json')
+    choose_skins_for_buying(balance, f'filtered_{game}_skinport_to_tm.json', [
+
+    ])
+    calculate_overall_info()
+
+def buy_list_skinport_to_steam(balance: int, game: str, use_cached_info: bool = False):
+    """
+    Get list of skins to buy on steam to sale on tm
+    """
+
+    items_info = open_json('api/skinport/info/items_info.json')
+    last_modif_date = get_last_modification_date('src/api/skinport/info/items_info.json')
+    print(f'Last update of items_info: {last_modif_date}')
+
+    app_id = SteamApi.get_app_id(game)
+
+    set_steam_info(items_info, app_id, f'{game}_skinport_to_steam.json')
+
+    skinport_to_steam = open_json(f'info_handler/{game}_skinport_to_steam.json')
+    filter_items_info(skinport_to_steam, False, 0, 999, 100, 1500000, f'filtered_{game}_skinport_to_steam.json', 1)
+
+    filtered_skinport_to_steam = open_json(f'info_handler/filtered_{game}_skinport_to_steam.json')
+    choose_skins_for_buying(balance, f'filtered_{game}_skinport_to_steam.json', [
+
+    ])
     calculate_overall_info()
 
 def buy_list_tm_to_steam(balance: int, game: str):

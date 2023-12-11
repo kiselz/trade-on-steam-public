@@ -19,19 +19,32 @@ def clear(items_status):
     Clear item ids sellable and item ids on sale
     """
     for hash_name in items_status:
+        # set of platforms
+        if hash_name == 'platforms':
+            continue
+        
         items_status[hash_name]['item_ids_sellable'].clear()
         items_status[hash_name]['item_ids_on_sale'].clear()
         items_status[hash_name]['status'] = 1
 
 def refresh(items_status):
     """
-    TODO: MAKE IT WORK FOR MULTIPLE GAMES AT ONCE
-
     Refresh item ids sellable and item ids on sale
     """
     clear(items_status)
     
-    sellable_items = tm_market.get_sellable_items('csgo')['items']
+    sellable_items = []
+    items_on_sale = []
+    for platform in items_status['platforms']:
+        # when no such items, the list is empty
+        inventory_items = tm_market.get_sellable_items(platform)['items']
+        sellable_items.extend(inventory_items)
+
+        # when no such items, the site returns null
+        sale_items = tm_market.get_items_on_sale(platform)['items']
+        if sale_items is not None:
+            items_on_sale.extend(sale_items)
+
     for item in sellable_items:
         hash_name = item['market_hash_name']
         if hash_name in items_status.keys():
@@ -40,7 +53,6 @@ def refresh(items_status):
         else:
             print(f'{hash_name}: not in google docs')
 
-    items_on_sale = tm_market.get_items_on_sale('csgo')['items']
     for item in items_on_sale:
         hash_name = item['market_hash_name']
         if hash_name in items_status.keys():
@@ -56,12 +68,17 @@ def check(items_status):
     2) If item is on sale, set items to lowest price (but greater than the price in google docs)
     """
     for hash_name in items_status:
+        # set of platforms
+        if hash_name == 'platforms':
+            continue
+        
         # not sellable
         if items_status[hash_name]['status'] == 1:
             print(f'Cant start selling {hash_name}: trade ban')
             continue
         
-        sell_orders = tm_market.get_item_sell_orders('csgo', hash_name)
+        platform = items_status[hash_name]['platform']
+        sell_orders = tm_market.get_item_sell_orders(platform, hash_name)
         lowest_price = sell_orders[0]['price']
         min_sell_price = items_status[hash_name]['min_sell_price']
 
@@ -70,7 +87,7 @@ def check(items_status):
             if lowest_price - 1 >= min_sell_price:
                 # put only 5 items on sale
                 for item_id in items_status[hash_name]['item_ids_sellable'][:5]:
-                    tm_market.sell_item('csgo', item_id, lowest_price-1, 'RUB')
+                    tm_market.sell_item(platform, item_id, lowest_price-1, 'RUB')
                     time.sleep(1)
                 print(f'Started selling {hash_name} (5x): price = {lowest_price-1}')
             else:
@@ -80,7 +97,7 @@ def check(items_status):
             if lowest_price < items_status[hash_name]['curr_price']:
                 if lowest_price - 1 >= min_sell_price:
                     for item_id in items_status[hash_name]['item_ids_on_sale']:
-                        tm_market.set_price('csgo', item_id, lowest_price-1, 'RUB')
+                        tm_market.set_price(platform, item_id, lowest_price-1, 'RUB')
                         time.sleep(1)
                     print(f'Relisted {hash_name}: curr price = {lowest_price-1}')
                 else:
@@ -94,15 +111,17 @@ def initialize():
     """
     
     sell_prices = get_sell_prices_trading()
-    items_status = {}
+    items_status = {'platforms': set(),}
     for hash_name in sell_prices:
         items_status[hash_name] = {
-            'min_sell_price': sell_prices[hash_name],
+            'min_sell_price': sell_prices[hash_name]['price'],
+            'platform': sell_prices[hash_name]['platform'],
             'item_ids_sellable': [],
             'item_ids_on_sale': [],
             'curr_price': 0,
             'status': 1
         }
+        items_status['platforms'].add(sell_prices[hash_name]['platform'])
     return items_status
 
 def auto_selling():
@@ -115,6 +134,7 @@ def auto_selling():
 
 def ping():
     while True:
+        # this ping works on all platforms
         r = tm_market.ping('csgo')
         print(r)
         

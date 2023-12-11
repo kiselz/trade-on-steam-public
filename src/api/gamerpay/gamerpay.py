@@ -4,6 +4,7 @@ from playwright.sync_api import TimeoutError
 import time
 import os
 import json
+import requests
 
 
 # selectors in item card
@@ -21,10 +22,70 @@ ITEM_WEAR_SELECTOR = '.ItemDetails_wear__2Bwfz'
 
 NEXT_PAGE_SELECTOR = '.Pager_next__HLqQ7'
 
+API_URL = 'https://api.gamerpay.gg/'
+MARKET_URL = 'https://gamerpay.gg/'
+
+
 class GamerPayMarket:
     def __init__(self, browser: Browser):
         self.browser = browser
-    
+        self.headers = {
+            "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36",
+        }    
+
+    def make_request(self, *args, **kwargs):
+        """
+        General function for making requests. It just sets headers
+        """
+
+        additional_pararms = {
+            "headers": self.headers,
+        }
+        debug_enabled = {
+            "proxies": {
+                "http": "http://127.0.0.1:8080/",
+                "https": "https://127.0.0.1:8080/",
+            },
+            "verify": False,
+        }
+        # kwargs.update(debug_enabled)
+
+        if kwargs.get('headers'):
+            kwargs['headers'].update(additional_pararms['headers'])
+        else:
+            kwargs.update(additional_pararms)
+
+        r = requests.request(*args, **kwargs)
+        return r.json()
+
+    def search_by_discount(self, query: str, page: int):
+        """
+        Search by the most discount
+
+        Params:
+            `query (str)`: query
+            `page (int)`: page numbre
+        """
+        url = API_URL + 'feed/'
+
+        params = {
+            'page': page,
+            'query': query,
+            'sortBy': 'deals',
+            'ascending': 'true',
+            'market': 'steam',
+        }
+
+        r = self.make_request(method='get', url=url, params=params)
+        return r
+
+    @staticmethod
+    def get_market_url(hash_name: str):
+        """
+        Get market url for the given item
+        """
+        return MARKET_URL + f'?query={quote(hash_name)}&page=1&sortBy=price&ascending=true'
+
     def get_items_with_most_discount_browser(self, start_page: int):
         """
         Get items with most discount relative to steam prices

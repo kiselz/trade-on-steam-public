@@ -102,6 +102,8 @@ class SteamApi:
             return 570
         elif game == 'rust':
             return 252490
+        elif game == 'tf2':
+            return 440
         else:
             return -1
 
