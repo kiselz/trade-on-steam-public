@@ -110,6 +110,7 @@ def calculate_supply(old_sell_orders: list, sale_history: list, current_sell_ord
         """
         data_dict = {}
         for entry in data:
+            print(entry)
             price = int(entry['price'])
             asset_id = entry['extra']['asset']
             volume = entry['extra']['volume']
@@ -178,7 +179,7 @@ def calculate_supply(old_sell_orders: list, sale_history: list, current_sell_ord
         if asset_id not in old_orders_dict:
             supply += entry['volume']
         else:
-            # this case is already counted in the above for
+            # this case is already counted in the above cycle
             pass
     
     return supply
@@ -322,6 +323,6 @@ def buy_from_sell_orders(sell_orders: list, buy_amount: int) -> list:
     return new_sell_orders[lindex:]
 
 if __name__ == "__main__":
-    collect_info()
-    # get_market_supply_demand()
+    # collect_info()
+    get_market_supply_demand()
     # get_price_changes()

@@ -22,10 +22,12 @@ def buy_list_gamerpay_to_tm(balance: int, game: str):
     # set_tm_market_info(items_info, game, 'gamerpay_to_tm.json')
 
     gamerpay_to_tm = open_json('info_handler/gamerpay_to_tm.json')
-    filter_items_info(gamerpay_to_tm, True, 50, 999, 2000, 150000, 'filtered_gamerpay_to_tm.json', 10)
+    filter_items_info(gamerpay_to_tm, False, 30, 999, 10000, 150000, 'filtered_gamerpay_to_tm.json', 5)
 
     filtered_gamerpay_to_tm = open_json('info_handler/filtered_gamerpay_to_tm.json')
     choose_skins_for_buying(balance, 'filtered_gamerpay_to_tm.json', [
+        'AK-47 | Frontside Misty (Battle-Scarred)',
+        'Glock-18 | Snack Attack (Well-Worn)',
     ])
     calculate_overall_info()
 
@@ -36,7 +38,7 @@ def buy_list_steam_to_tm(balance: int, game: str):
     # collect info from both steam and tm market
     start_time = datetime.now()
     
-    # get_items_from_steam_to_tm_market(game)
+    get_items_from_steam_to_tm_market(game)
 
     end_time = datetime.now()
     work_time_seconds = (end_time - start_time).total_seconds()
@@ -48,14 +50,17 @@ def buy_list_steam_to_tm(balance: int, game: str):
 
     steam_to_tm = open_json(f'info_handler/{game}_steam_to_tm.json')
     filter_items_info(steam_to_tm,
-                      False, 30, 999, 1000, 100000, f'filtered_{game}_steam_to_tm.json', 0)
+                      True, 30, 999, 500, 100000, f'filtered_{game}_steam_to_tm.json', 5)
     
     filtered_gamerpay_to_tm = open_json(f'info_handler/filtered_{game}_steam_to_tm.json')
     choose_skins_for_buying(balance, f'filtered_{game}_steam_to_tm.json', 
                             [
-                                'StatTrak™ SCAR-20 | Poultrygeist (Field-Tested)',
-                                'Tec-9 | Ice Cap (Field-Tested)',
-                                'Souvenir P90 | Sand Spray (Field-Tested)'
+                                'MAC-10 | Classic Crate (Minimal Wear)',
+                                'R8 Revolver | Bone Mask (Factory New)',
+                                'Tec-9 | Ice Cap (Well-Worn)',
+                                'MP9 | Bioleak (Well-Worn)',
+                                'Negev | Prototype (Battle-Scarred)',
+                                'R8 Revolver | Grip (Field-Tested)',
                             ])
     calculate_overall_info()
 
@@ -74,6 +79,26 @@ def buy_list_skinport_to_tm(balance: int, game: str, use_cached_info: bool = Fal
 
     filtered_skinport_to_tm = open_json(f'info_handler/filtered_{game}_skinport_to_tm.json')
     choose_skins_for_buying(balance, f'filtered_{game}_skinport_to_tm.json', [
+
+    ])
+    calculate_overall_info()
+
+def buy_list_lis_skins_to_tm(balance: int, game: str, use_cached_info: bool = False):
+    """
+    Get list of skins to buy on steam to sale on tm
+    """
+
+    items_info = open_json('api/lis_skins/info/items_info.json')
+    last_modif_date = get_last_modification_date('src/api/lis_skins/info/items_info.json')
+
+    # set_tm_market_info(items_info, game, f'{game}_lis_skins_to_tm.json')
+
+    lis_skins_to_tm = open_json(f'info_handler/{game}_lis_skins_to_tm.json')
+    filter_items_info(lis_skins_to_tm, True, 0, 999, 1, 150000, f'filtered_{game}_lis_skins_to_tm.json', 0)
+
+    filtered_skinport_to_tm = open_json(f'info_handler/filtered_{game}_lis_skins_to_tm.json')
+    choose_skins_for_buying(balance, f'filtered_{game}_lis_skins_to_tm.json', [
+        'StatTrak™ SCAR-20 | Poultrygeist (Field-Tested)',
 
     ])
     calculate_overall_info()

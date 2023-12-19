@@ -5,6 +5,7 @@ from ..api.steam.steam_api import SteamApi
 from ..api.tradeback.tradeback import Tradeback
 # from ..api.bitskins.bitskins import open_json as open_json_bitskins
 # from ..api.gamerpay.gamerpay import open_json as open_json_gamerpay
+from ..googledocs.googledocs import add_trading_item
 from ..algorithm.algorithm import get_items
 from .utils import *
 from ..db.db import Database
@@ -24,7 +25,7 @@ def get_items_from_steam_to_tm_market(game: str):
     Params:
         `game (str)`: name of the platform (csgo, dota2, tf2, rust) \n
     """
-
+    
     steam_api = SteamApi()
     tm_market = TmMarketApi()
     items_info = []
@@ -435,6 +436,46 @@ def choose_skins_for_buying(balance: int, items_info_file_path: str,
     save_json(buy_info, 'buy_info.json')
 
 
+def iterate_buy_info():
+    buy_info = open_json('buy_info.json')
+    
+    hash_to_info = {}
+    items_info = open_json('filtered_gamerpay_to_tm.json')
+    for info in items_info:
+        hash_to_info[info['market_hash_name']] = info
+    
+    for info in buy_info:
+        hash_name = info["market_hash_name"]
+        print(f'Current skin: {hash_name}')
+        print(f'Buy price: {info["options"][0]["buy_price"]}')
+        print(f'ROI: {info["options"][0]["roi"]:2f}%')
+        print(f'Buy service link: {hash_to_info[hash_name]["gamerpay_link"]}')
+        print(f'Sell service link: {hash_to_info[hash_name]["sell_service_url"]}')
+        print('\n')
+        data = input("Please enter the following data: <quantity> <avg_buy_price> <sell_price>: ")
+        print('---------------------')
+        
+        data = data.split()
+        quantity, avg_buy_price, sell_price = int(data[0]), data[1], data[2]
+        if quantity == 0:
+            continue
+        
+        platform = 'csgo'
+        
+        buy_service_name = 'gamerpay'
+        buy_service_url = hash_to_info[hash_name]["gamerpay_link"]
+
+        sell_service_name = 'tm market'
+        sell_service_url = hash_to_info[hash_name]["sell_service_url"]
+        sell_price_with_fees = float(sell_price) * 0.95
+
+        # 
+        add_trading_item(
+            hash_name, avg_buy_price, sell_price, sell_price_with_fees, quantity, platform,
+            buy_service_name, buy_service_url, sell_service_name, sell_service_url
+        )
+
+
 def filter_item_info(item_info: dict, remove_stickers_and_graffiti: bool,
                      min_roi: int, max_roi: int,
                      min_price: int, max_price: int,
@@ -468,19 +509,22 @@ def filter_item_info(item_info: dict, remove_stickers_and_graffiti: bool,
     # daily sale rate check
     if item_info.get('sell_service_daily_sale_rate') is not None and min_daily_sale_rate is not None:
         if item_info['sell_service_daily_sale_rate'] < min_daily_sale_rate:
-            print(f'Bad daily sale rate {hash_name}')
+            # print(f'Bad daily sale rate {hash_name}')
             return False
 
     for listing in item_info['item_listings']:
+        if listing['price'] is None:
+            continue
+        
         listing['price_converted'] = listing['price'] * EUR_TO_RUB_RATE
         price = listing['price_converted']
-        
         # price = listing['price']
+        
         sell_service_price = item_info['sell_service_price']
 
         # price check
         if price < min_price or price > max_price:
-            print(f'Bad price {hash_name}')
+            # print(f'Bad price {hash_name}')
             continue
 
         roi = ((sell_service_price - price) / price) * 100
@@ -496,7 +540,8 @@ def filter_item_info(item_info: dict, remove_stickers_and_graffiti: bool,
                 }
             )
         else:
-            print(f'Bad roi: {hash_name}')
+            # print(f'Bad roi: {hash_name}')
+            pass
     
     if item_info.get('good_prices') is not None:
         return True

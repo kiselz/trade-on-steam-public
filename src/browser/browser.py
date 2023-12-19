@@ -36,15 +36,22 @@ class Browser:
         # self.browser = self.playwright.chromium.launch(headless=False)
         # self.context = self.browser.new_context()
         # self.context.add_cookies = self.cookies
-        self.context = self.playwright.chromium.launch_persistent_context(
-            self.chrome_user_data_dir, headless=self.headless,
-            args=['--mute-audio', '--disk-cache-size=1'], timeout=120000,
-            viewport={'width': 1366, 'height': 768}
+        
+        port = '62400'
+        ws_endpoint = '/devtools/browser/8ff803ac-2611-4feb-addd-79dda0a193bf'
+        self.browser = self.playwright.chromium.connect_over_cdp(
+            f'ws://127.0.0.1:{port}{ws_endpoint}'
         )
+        # self.context = self.playwright.chromium.launch_persistent_context(
+        #     self.chrome_user_data_dir, headless=self.headless,
+        #     # executable_path=self.chrome_exec_path,
+        #     args=[], timeout=120000,
+        #     # viewport={'width': 1366, 'height': 768}
+        # )
         return self
     
     def __exit__(self, *args: any):
         if self.browser:
             self.browser.close()
-        self.context.close()
+        # self.context.close()
         self.playwright.stop()

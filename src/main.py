@@ -3,7 +3,8 @@ from .trading_schemes.trading_schemes import buy_list_steam_to_tm
 from .trading_schemes.trading_schemes import buy_list_tm_to_steam
 from .trading_schemes.trading_schemes import buy_list_skinport_to_tm
 from .trading_schemes.trading_schemes import buy_list_skinport_to_steam
-from .info_handler.info_handler import scrape_hash_names
+from .trading_schemes.trading_schemes import buy_list_lis_skins_to_tm
+from .info_handler.info_handler import scrape_hash_names, iterate_buy_info
 from .api.steam.steam_api import SteamApi
 from .api.tm_market.tm_market_api import TmMarketApi
 from .googledocs.googledocs import get_sell_prices_trading
@@ -40,16 +41,18 @@ def save_json(object, filename):
 
 
 # buy_list_gamerpay_to_tm(150000, 'csgo')
-buy_list_skinport_to_tm(100000, 'csgo', False)
+# buy_list_skinport_to_tm(100000, 'csgo', False)
+# buy_list_lis_skins_to_tm(300000, 'csgo')
 # buy_list_skinport_to_steam(100000, 'csgo', False)
 
-# buy_list_steam_to_tm(530000, 'csgo')
+buy_list_steam_to_tm(280000, 'dota2')
 # buy_list_tm_to_steam(10000)
 
+# iterate_buy_info()
 
 """statistics for day"""
-# start_ts = 1701990000
-# end_ts = 1702162800
+# start_ts = 1701385200
+# end_ts = 1702854000
 # tm_market = TmMarketApi()
 # sale_stat = tm_market.get_sale_stat(start_ts, end_ts, 'csgo')
 # save_json(sale_stat, 'sale_stat.json')
