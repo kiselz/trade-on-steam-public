@@ -66,4 +66,4 @@ def buy_profit_items(min_price: float, max_price: float, min_roi: int, min_last_
 if __name__ == "__main__":
     steam = SteamApi()
     # print(steam.get_last_week_sale_info(730, 'Snakebite Case', 2456, None))
-    buy_profit_items(0, 0, 40, 700)
+    buy_profit_items(0, 0, 40, 100)

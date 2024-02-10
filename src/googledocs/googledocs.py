@@ -1,4 +1,6 @@
 import gspread
+import time
+from google.auth.exceptions import RefreshError
 from gspread.cell import Cell
 from gspread.utils import ValueInputOption
 
@@ -6,65 +8,90 @@ from gspread.utils import ValueInputOption
 # credentials in ~/.config/gspread/
 GC = gspread.oauth()
 
+def open_spreadsheet(sh_name: str):
+    open_count = 0 
+    while open_count <= 5:
+        try:
+            open_count += 1
+            sh = GC.open(sh_name)
+            return sh
+        except Exception as e:
+            print(e)
+            if 'invalid_grant' in str(e):
+                print('Refresh the token for google spreadsheets')
+                return
+            print('Error happened while opening a spreadsheet. Trying to open again...')
+            time.sleep(10)
 
-def get_buy_prices_trading():
+
+def get_trading_items(tracking_id: str = None):
     """
-    Get buy prices (in kopecks) for skins that I sell on tm market
+    Get all items bought for trading and their information
+
+    Params:
+        `tracking_id (str)`: if this id is given, get only items with this tracking_id
 
     Returns:
-        buy_prices (dict): dictionary with market_hash_names as keys
+        items (dict): dictionary with hash names as keys and an item's information as a value
     """
     global GC
 
-    sh = GC.open('steam investment')
+    sh = open_spreadsheet('steam investment')
+    if sh is None:
+        return 
     wh = sh.worksheet('trading')
 
-    wh_items = wh.get(f'A2:D100')
+    wh_items = wh.get(f'A2:M200')
 
-    buy_prices = {}
+    items = {}
     for row in wh_items:
-        if row[0] == '':
+        if len(row) == 0:
             continue
+
+        hash_name = row[0]
         
-        if not buy_prices.get(row[0]):
-            buy_price = row[3].split()[0]
-            buy_price = int(float(buy_price) * 100)
-            buy_prices[row[0]] = buy_price
-        else:
-            print(f'Duplicate in worksheet: {row[0]}')
+        quantity = row[1]
+        
+        platform = row[2]
 
-    return buy_prices
+        account = row[3]
+        
+        buy_price = row[4].replace(',', '').split()[0]
+        buy_price = int(float(buy_price) * 100)
+        buy_price_currency = row[4].split()[1]
+        buy_place = row[6]
+        
+        sell_price = row[7].replace(',', '').split()[0]
+        sell_price = int(float(sell_price) * 100)
+        sell_price_currency = row[8].split()[1]
+        sell_place = row[9]
 
-def get_sell_prices_trading():
-    """
-    Get minimum sell price of items that I use for trading
+        item_tracking_id = row[12] if len(row) >= 13 else None
 
-    Returns:
-        sell_prices (dict): dict with market hash names as keys
-    """
-    global GC
-
-    sh = GC.open('steam investment')
-    wh = sh.worksheet('trading')
-
-    wh_items = wh.get(f'A2:G100')
-
-    sell_prices = {}
-    for row in wh_items:
-        if row[0] == '':
+        if hash_name == '':
             continue
 
-        if not sell_prices.get(row[0]):
-            sell_price = row[6].split()[0]
-            sell_price = int(float(sell_price) * 100)
-            sell_prices[row[0]] = {
-                'price': sell_price,
-                'platform': row[2],
+        if tracking_id is not None and item_tracking_id != tracking_id:
+            continue
+
+        if hash_name not in items:
+            items[hash_name] = {
+                'hash_name': hash_name,
+                'quantity': quantity,
+                'platform': platform,
+                'account': account,
+                'buy_price': buy_price,
+                'buy_price_currency': buy_price_currency,
+                'buy_place': buy_place,
+                'sell_price': sell_price,
+                'sell_price_currency': sell_price_currency,
+                'sell_place': sell_place,
+                'tracking_id': item_tracking_id,
             }
         else:
-            print(f'Duplicate in worksheet: {row[0]}')
+            print(f'Duplicate in worksheet: {hash_name}')
+    return items
 
-    return sell_prices
 
 def add_trading_item(hash_name: str, buy_price: str, sell_price: str, 
                      sell_price_with_fees: str,
@@ -76,7 +103,9 @@ def add_trading_item(hash_name: str, buy_price: str, sell_price: str,
     """
     global GC
 
-    sh = GC.open('steam investment')
+    sh = open_spreadsheet('steam investment')
+    if sh is None:
+        return 
     wh = sh.worksheet('donate trading')
 
 

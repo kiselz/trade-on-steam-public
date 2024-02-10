@@ -13,7 +13,8 @@ from typing import Literal
 from waiting import wait
 from urllib.parse import quote
 from requests.exceptions import ProxyError
-from ...googledocs.googledocs import get_buy_prices_trading
+from ...googledocs.googledocs import get_trading_items
+from ..steam.steam_api import SteamApi
 from datetime import datetime, timedelta
 import copy
 import time
@@ -35,9 +36,12 @@ SEARCH_BUTTON_SELECTOR = 'div.input-button.ng-star-inserted.is-background'
 
 
 class TmMarketApi():
-    def __init__(self, browser: Browser = None):
+    SALE_FEE = 0.05
+
+    def __init__(self, account: str = 'chatthong', browser: Browser = None):
         self.browser = browser
-        self.api_key = get_config()['csgo-tm']['api_key']
+        self.account = account
+        self.api_key = get_config()['csgo-tm']['api_key'][account]
     
     def make_request(self, get_json=True, put_api_key=True, *options, **kwargs):
         """
@@ -100,7 +104,11 @@ class TmMarketApi():
             return TF2_API_URL + ending
     
     @staticmethod
-    def get_market_url(game: Literal['csgo', 'dota2', 'rust', 'tf2'], item_name: str = None) -> str:
+    def get_price_with_fee(price: int):
+        return price * (1 - TmMarketApi.SALE_FEE) 
+
+    @staticmethod
+    def get_market_url(app_id: Literal[730, 570, 252490, 440], item_name: str = None) -> str:
         """
         Get market url for given game
 
@@ -111,7 +119,7 @@ class TmMarketApi():
         Returns:
             `market_url (str)`: market url for given game
         """
-
+        game = SteamApi.get_game(app_id)
         base_url = None
         if game == 'csgo':
             base_url = CSGO_MARKET_URL
@@ -152,19 +160,40 @@ class TmMarketApi():
         js = self.make_request(method='get', url=URL, params=params)
         return js
     
-    def get_sale_stat(self, start_date: int, end_date: int, game: str):
+    def get_history(self, start_date: int, end_date: int, game: str):
+        """
+        Get history of only sells
+
+        Params:
+            `start_date (int)`: unix timestamp of start date \n
+            `end_date (int)`: unix timestamp of end date \n
+            `game (str)`: name of the platform (csgo, dota2, ...) \n
+        """
+
+        URL = f'{self.get_api_url(game)}/history'
+        
+        params = {
+            'date': start_date,
+            'date_end': end_date,
+        }
+
+        js = self.make_request(method='get', url=URL, params=params)
+        return js
+    
+    def get_sale_stat(self, start_date: int, end_date: int, game: str, tracking_id: str = None):
         """
         Get only sale statistics for time between start_date and end_date
         Params:
             `start_date (int)`: unix timestamp of start date \n
             `end_date (int)`: unix timestamp of end date \n
             `game (str)`: name of the platform (csgo, dota2, ...) \n
+            `tracking_id (str)`: tracking id of sell. Should be setted in google docs \n
         
         Returns:
             sale_stat (dict): sale statistics for the given period
         """
 
-        history = self.get_operation_history(start_date, end_date, game)['data']
+        history = self.get_history(start_date, end_date, game)['data']
         
         sale_stat = {
             'total_cost': 0,
@@ -173,7 +202,7 @@ class TmMarketApi():
             'roi': 0,
             'items': {},
         }
-        buy_prices = get_buy_prices_trading()
+        items = get_trading_items(tracking_id)
 
         for operation in history:
             if not operation.get('market_hash_name'):
@@ -183,12 +212,12 @@ class TmMarketApi():
             if operation['event'] == 'sell' and operation['stage'] == "2":
                 sale_stat['total_revenue'] += int(operation['received'])
 
-                if not buy_prices.get(market_hash_name):
+                if items.get(market_hash_name) is None:
                     print(f'No buy price for {market_hash_name}')
                     # buy_price = int(operation['received'])
                     continue
-                else:
-                    buy_price = buy_prices[market_hash_name]
+
+                buy_price = items[market_hash_name]['buy_price']
                 
                 if not sale_stat['items'].get(market_hash_name):
                     sale_stat['items'][market_hash_name] = {}
@@ -703,6 +732,18 @@ class TmMarketApi():
         r = self.make_request(method='get', url=url, params=params)
         return r
     
+    def get_item_sales(self, app_id: int, hash_name: str):
+        game = SteamApi.get_game(app_id)
+        if game == '':
+            return []
+        
+        if game == 'rust' or game == 'tf2':
+            return self.get_item_sale_history_old(game, hash_name)
+        elif game == 'dota2':
+            return self.get_item_last_50_sales(game, hash_name)[1]
+        elif game == 'csgo':
+            return self.get_item_latest_sales(game, hash_name)
+
     def get_item_sale_history_old(self, game: str, hash_name: str):
         """
         Get sale history for an item on old version of market \n
@@ -820,6 +861,10 @@ class TmMarketApi():
         r = self.make_request(method='post', url=url, headers=headers, json=json)
         return r['data']['history']
 
+    def get_item_listings(self, app_id: int, hash_name: str):
+        game = SteamApi.get_game(app_id)
+        return self.get_item_sell_orders(game, hash_name)
+
     def get_item_bid_ask(self, game: str, market_hash_name: str):
         """
         Get item's sell and buy orders
@@ -865,6 +910,149 @@ class TmMarketApi():
         r = self.make_request(method='post', url=url, headers=headers, json=json)
         return r['data']['bidAsk']
 
+    def view_item(self, game: str, hash_name: str):
+        """
+        Get item's statistics (discount, popularity, current price)
+
+        Pararms:
+            `game (str)`: name of the game (should be equal to 'csgo') \n
+            `hash_name (str)`: market hash name
+        """
+        if game != 'csgo':
+            print('view item method works only for csgo')
+            return 
+
+        url = self.get_api_url(game, 'graphql')
+        query = """
+        query viewItem($id: String, $market_hash_name: String!, $phase: String) {
+            viewItem(id: $id, market_hash_name: $market_hash_name, phase: $phase) {
+                asset
+                color
+                price
+                itemtype
+                quality
+                popularity
+                ctp
+                seo {
+                    category
+                    type
+                    __typename
+                }
+                meta {
+                    title
+                    description
+                    __typename
+                }
+                jsonSchema
+                rarity
+                rarity_ext {
+                    id
+                    name
+                    __typename
+                }
+                slot
+                stattrak
+                stattrak_name
+                quality
+                links {
+                    view_3d
+                    view_in_game
+                    view_screenshot
+                    view_refresh_image
+                    __typename
+                }
+                stickers {
+                    image
+                    name
+                    id
+                    price
+                    currency
+                    __typename
+                }
+                tags {
+                    category
+                    category_name
+                    internal_name
+                    localized_category_name
+                    localized_tag_name
+                    name
+                    value {
+                        link
+                        name
+                        __typename
+                    }
+                    __typename
+                }
+                type
+                currency
+                descriptions {
+                    type
+                    value
+                    rarity
+                    __typename
+                }
+                features
+                float {
+                    paintindex
+                    paintseed
+                    paintwear
+                    screenshot
+                    __typename
+                }
+                id
+                my_item
+                my_order {
+                    price
+                    total
+                    __typename
+                }
+                my_notify {
+                    price
+                    __typename
+                }
+                status
+                image_512
+                market_hash_name
+                market_name
+                market_name_ext {
+                    subtitle
+                    title
+                    __typename
+                }
+                quality_ext {
+                    id
+                    subtitle
+                    title
+                    __typename
+                }
+                phase
+                phase_short
+                seller {
+                    nick
+                    avatar
+                    chance_to_transfer
+                    steam_lvl
+                    profile
+                    hidden
+                    __typename
+                }
+                __typename
+            }
+        }
+        """
+
+        json = {
+            'query': query,
+            'variables': {
+                'market_hash_name': hash_name,
+            } 
+        }
+        headers = {
+            'app-settings': 'lang=ru; currency=RUB',
+            'Referer': CSGO_MARKET_URL
+        }
+        r = self.make_request(url=url, method='post', headers=headers, json=json)
+        return r
     
     def get_item_sell_orders(self, game: str, market_hash_name: str, format_output: bool = True):
         """
@@ -906,3 +1094,9 @@ class TmMarketApi():
             return sell_orders
         else:
             return r
+    
+    def give_p2p_all(self):
+        url = self.get_api_url('csgo') + '/trade-request-give-p2p-all'
+
+        r = self.make_request(method='get', url=url)
+        return r

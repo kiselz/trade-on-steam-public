@@ -21,3 +21,9 @@ def get_last_modification_date(filename: str):
     output = stream.read()
 
     return output
+
+def play_coin_sound():
+    """
+    Plays a coin sound
+    """
+    os.system('mpg123 src/api/tm_market/scripts/coin.mp3')

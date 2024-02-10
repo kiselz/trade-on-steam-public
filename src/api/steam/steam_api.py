@@ -10,6 +10,7 @@ from datetime import datetime, timedelta
 from bs4 import BeautifulSoup as bs
 from urllib.parse import quote
 from ...config import get_config
+from typing import Literal
 from ...browser.browser import Browser
 from ...browser.async_browser import AsyncBrowser
 from playwright.sync_api import TimeoutError
@@ -106,6 +107,20 @@ class SteamApi:
             return 440
         else:
             return -1
+    
+    @staticmethod
+    def get_game(app_id: int) -> str:
+        if app_id == 730:
+            return 'csgo'
+        elif app_id == 570:
+            return 'dota2'
+        elif app_id == 252490:
+            return 'rust'
+        elif app_id == 440:
+            return 'tf'
+        else:
+            print(f'Not supported {app_id}')
+            return ''
 
     @staticmethod
     def get_market_url(app_id: int, market_hash_name: str) -> str:
@@ -123,6 +138,17 @@ class SteamApi:
         url = f'{STEAM_LISTINGS_BASE_URL}{app_id}/{quote(market_hash_name)}'
         return url
     
+    def get_item_sales(self, app_id: int, hash_name: str):
+        # steam_last_week_sale_info = steam_api.get_last_week_sale_info(game_app_id, market_hash_name, steam_listing['sell_price'], proxy)
+        # steam_last_week_avg_price = math.ceil(SteamApi.get_seller_receive_price(steam_last_week_sale_info[2]))
+        # steam_daily_sale_rate = steam_last_week_sale_info[0] / 7
+
+        return [] 
+    
+    def filter_history(self, history_data: list, filter_type: Literal['week', 'month', 'year', 'timestamp'],
+                       start_ts: int = None, end_ts: int = None):
+        return []
+
     def get_last_week_sale_info(self, app_id: int, market_hash_name: str, current_sell_price: int, proxy):
         """
         Get volume and average price of sales in last week
@@ -170,10 +196,10 @@ class SteamApi:
         last_week_sales = list(filter(
             lambda sale: 
                 datetime.strptime(sale[0], '%b %d %Y %H: +0').timestamp() >= week_ago_date.timestamp() and \
-                current_sell_price * 3 >= sale[1] * 100,
+                (current_sell_price * 3 >= sale[1] * 100),
             sale_history
         ))
-        week_sale_info = [0, 0, 0]
+        week_sale_info = [0, 0, 0, last_week_sales]
         for sale in last_week_sales:
             week_sale_info[0] += int(sale[2])
             week_sale_info[1] += int(sale[1] * 100) * int(sale[2])
@@ -365,8 +391,7 @@ class SteamApi:
 
     def search(self, query: str, start: int, count: int, app_id: int, currency: int):
         """
-        Search for items with biggest supply (in descending order, from biggest supply to lowest)
-
+        Search for items 
         Params:
             query (str): search query \n
             start (int): from which item's number to start \n
@@ -421,6 +446,31 @@ class SteamApi:
                 break
         return item_nameid
     
+    def get_item_listings(self, app_id: int, hash_name: str):
+        """
+        Get item's listing
+
+        Params:
+            `app_id (int)`: app id
+            `hash_name (str)`: hash name
+        """
+        search_results = self.search_item_listings(hash_name, '', 0, 100, 'RU', 5)
+        listings = []
+        last_price = -1 
+        for _, listing in search_results['listinginfo'].items():
+            buy_price = listing['price'] + listing['fee']
+            if buy_price != last_price:
+                last_price = buy_price
+                listings.append(
+                    {
+                        'price': buy_price,
+                        'is_tradable_amount': 1,
+                    }
+                )
+            else:
+                listings[-1]['is_tradable_amount'] += 1
+        return listings
+
     def get_item_orders_histogram(self, country: str, language: str, currency: int, item_nameid: int, two_factor: int = 0) -> dict:
         """
         Get item orders histogram
@@ -447,6 +497,10 @@ class SteamApi:
         r = self.make_request(method='get', url=URL, params=params)
         return r
     
+
+    @staticmethod
+    def get_price_with_fee(price: int):
+        return SteamApi.get_seller_receive_price(price)
 
     @staticmethod
     def get_seller_receive_price(listing_price: int):

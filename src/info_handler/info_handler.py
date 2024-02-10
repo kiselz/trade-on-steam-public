@@ -1,15 +1,14 @@
-from ..browser.browser import Browser
-from ..browser.async_browser import AsyncBrowser
 from ..api.tm_market.tm_market_api import TmMarketApi
+from ..api.manncostore.manncostore import Manncostore
 from ..api.steam.steam_api import SteamApi
-from ..api.tradeback.tradeback import Tradeback
-# from ..api.bitskins.bitskins import open_json as open_json_bitskins
-# from ..api.gamerpay.gamerpay import open_json as open_json_gamerpay
+from ..api.skinport.skinport import Skinport
+from ..api.gamerpay.gamerpay import GamerPayMarket 
 from ..googledocs.googledocs import add_trading_item
 from ..algorithm.algorithm import get_items
 from .utils import *
 from ..db.db import Database
 from pathos.multiprocessing import _ProcessPool as Pool
+from typing import Literal, Callable
 import time
 import math
 import copy
@@ -18,139 +17,150 @@ import asyncio
 import sys
 
 
-def get_items_from_steam_to_tm_market(game: str):
+BuyPlace = Literal[TmMarketApi, SteamApi, Manncostore, Skinport, GamerPayMarket]
+SellPlace = Literal[SteamApi, TmMarketApi, Manncostore, Skinport]
+
+def collect_items_info_steam(buy_place: BuyPlace, sell_place: SellPlace, 
+                       game: str, 
+                       steam_search_count: int,
+                       workers_count: int,
+                       buy_place_rate_to_rub: float = 1.,
+                       sell_place_rate_to_rub: float = 1.,
+                       good_item_conditions: Callable = lambda roi, buy_price: True,
+                       filter_item_func: Callable = lambda item: True,
+                       coin_sound: bool = False):
     """
-    Get most profitable items on steam for selling on tm market
+    Collect item's information from buy and sell services
+    One of them should be the Steam marketplace
 
     Params:
+        `buy_place (BuyPlace)`: marketplace where items will be bought
+        `sell_place (SellPlace)`: marketplace where items will be sold
         `game (str)`: name of the platform (csgo, dota2, tf2, rust) \n
-    """
+        `steam_search_count (str)`: maximal number of items to search on steam \n
+        `workers_count (str)`: max number of workers \n
+        `buy_place_rate_to_rub (float)`: buy place's currency rate to rub
+        `sell_place_rate_to_rub (float)`: sell place's currency rate to rub
+        `good_item_conditions (function)`: function that determines whether an item is 'good' 
+        `play_coin_sound (bool)`: whether to play the coin sound when a good item is found
+    """ 
+    if not(isinstance(buy_place, SteamApi)) and not(isinstance(sell_place, SteamApi)):
+        print('One of the places should be steam')
+        return
     
-    steam_api = SteamApi()
-    tm_market = TmMarketApi()
-    items_info = []
-    game_app_id = SteamApi.get_app_id(game)
-    
-    supply_demand_list = open_json('../api/tm_market/info/supply_demand.json')
-    supply_demand_dict = {}
-    for entry in supply_demand_list:
-        hash_name = entry['market_hash_name']
-        supply_demand_dict[hash_name] = entry
+    if isinstance(buy_place, SteamApi) and isinstance(sell_place, SteamApi):
+        print(f'ARE YOU STUPID, STEAM CANNOT BE BOTH BUY AND SELL PLACE')
+        return 
 
+    buy_place_name = buy_place.__class__.__name__
+    sell_place_name = sell_place.__class__.__name__
+    items_info = []
+    good_items_info = []
+    steam_api = buy_place if isinstance(buy_place, SteamApi) else sell_place
+    game_app_id = SteamApi.get_app_id(game)
     """"""
     def process_steam_listing(steam_listing: dict):
         """
-        Add following things to a steam listing: \n
-        1) steam and tm market urls \n
-        2) tm daily sale rate \n
-        3) steam and tm prices \n
+        Add following things to the steam listing: \n
+        1) buy and sell places urls \n
+        2) sell service daily sale rate \n
+        3) buy and sell places prices \n
         """
         market_hash_name = steam_listing['hash_name']
         print(f'hash name = {market_hash_name}')
 
-        # use it for older version of market (rust, tf2)
-        # for dota2 doesn't work, js should be enabled
-        # history = tm_market.get_item_sale_history_old(game, market_hash_name)
+        history = sell_place.get_item_sales(game_app_id, market_hash_name)
+        
+        last_week_history = sell_place.filter_history(history, 'week')
 
-        # last 50 sales (implemented for dota2, can be used for every platform)
-        _, history = tm_market.get_item_last_50_sales(game, market_hash_name)
-
-        # use it for csgo
-        # history = tm_market.get_item_latest_sales(game, market_hash_name)
-        last_week_history = tm_market.filter_history(history, 'week')
         if len(last_week_history) == 0:
             print(f'No history data for {market_hash_name}')
-            tm_daily_sale_rate = tm_market_price = 0
+            sell_place_daily_sale_rate = sell_place_price = 0
         else:
-            tm_daily_sale_rate = tm_market.get_sales_per_day(last_week_history)
-            tm_market_price = tm_market.get_avg_price(last_week_history)
+            sell_place_daily_sale_rate = sell_place.get_sales_per_day(last_week_history)
+            sell_place_price = sell_place.get_avg_price(last_week_history) * sell_place_rate_to_rub
 
-        steam_market_url = SteamApi.get_market_url(game_app_id, market_hash_name)
-        tm_market_url = TmMarketApi.get_market_url(game, market_hash_name)
-        steam_histogram = {}
-        steam_histogram['sell_order_graph'] = []
-        steam_histogram['sell_order_graph'].append([steam_listing['sell_price'], steam_listing['sell_listings']])
+        sell_place_url = sell_place.__class__.get_market_url(game_app_id, market_hash_name)
+        buy_place_url = buy_place.__class__.get_market_url(game_app_id, market_hash_name)
 
-        # item_nameid = steam_api.get_item_nameid(730, market_hash_name)
-        # steam_histogram = steam_api.get_item_orders_histogram('RU', 'english', 5, item_nameid)
-        steam_market_price = steam_listing['sell_price']
 
-        supply_demand = supply_demand_dict.get(market_hash_name, 
-                                               {"supply": "", "demand": "", "diff": "", "start": "", "end": ""}
-                                               )
+        # if steam api is a buy place, i need a different way for obtaining item listings
+        # because if the program will do it through requests, steam will eventually
+        # block th ip adress for some time
+        if isinstance(buy_place, SteamApi):
+            buy_place_item_listings = [{
+                'price': steam_listing['sell_price'],
+                'is_tradable_amount': math.ceil(sell_place_daily_sale_rate),
+            }]
+        else:
+            sell_place_price = steam_listing['sell_price'] * sell_place_rate_to_rub
+            buy_place_item_listings = buy_place.get_item_listings(game_app_id, market_hash_name)
 
-        roi = ((tm_market_price - steam_market_price) / steam_market_price) * 100
+        sell_place_price = sell_place.__class__.get_price_with_fee(sell_place_price)
+        for listing in buy_place_item_listings:
+            listing['price'] = listing['price'] * buy_place_rate_to_rub
+            if listing['price'] == 0:
+                listing['roi'] = 0
+            else:
+                listing['roi'] = ((sell_place_price - listing['price']) / listing['price']) * 100
+        buy_place_price = 0 if len(buy_place_item_listings) == 0 else \
+                          buy_place_item_listings[0]['price']
         item_info = {
                 'market_hash_name': market_hash_name,
-                'buy_service_url': steam_market_url,
-                'buy_service_price': steam_market_price,
-                'sell_service_url': tm_market_url,
-                'sell_service_daily_sale_rate': tm_daily_sale_rate,
-                'sell_service_price': tm_market_price,
-                'sell_service_supply': supply_demand['supply'],
-                'sell_service_demand': supply_demand['demand'],
-                'sell_service_diff': supply_demand['diff'],
-                'sell_service_start': supply_demand['start'],
-                'sell_service_end': supply_demand['end'],
-                'item_listings': [
-                    {
-                        'price': steam_market_price,
-                        'roi': roi,
-                        'amount': math.ceil(tm_daily_sale_rate)
-                    }
-                ]
+                'buy_place_url': buy_place_url,
+                'buy_place_price': buy_place_price,
+                'sell_place_url': sell_place_url,
+                'sell_place_daily_sale_rate': sell_place_daily_sale_rate,
+                'sell_place_price': sell_place_price,
+                'buy_place_item_listings': buy_place_item_listings 
         }
-        # for when i will solve the problem with histogram
-        """
-        buy_info = []
-        for index, sell_listing in enumerate(steam_histogram['sell_order_graph']):
-            buy_info.append({
-                'price': sell_listing[0],
-                'amount': 0,
-            })
-            total_amount = 0
-            stop_buying = False
-            
-            for amount in range(1, sell_listing[1]+1):
-                sum_price += sell_listing[0]
-                buy_info[index]['amount'] += 1
-                total_amount += 1
-                
-                stop_buying = (expected_time_to_start_selling + (total_amount / daily_sale_rate)) > 7
-                if stop_buying:
-                    break
-            
-            stop_buying |= (tm_market_price / sell_listing[0]) < 2
-            if stop_buying:
-                break
         
-        """
+        if coin_sound:
+            played_coin_sound = False
+            for listing in buy_place_item_listings:
+                if good_item_conditions(item_info) and not played_coin_sound:
+                    play_coin_sound()
+                    played_coin_sound = True
+
         print_item_info(
-            market_hash_name, steam_market_price, steam_market_url,
-            tm_market_price, tm_market_url,
+            market_hash_name, buy_place_price, buy_place_url,
+            sell_place_price, sell_place_url,
         )
-        items_info.append(item_info)
-        is_good = filter_item_info(item_info,
-                      False, 10, 999, 100, 100000, 10)
-        save_json(items_info, f'{game}_steam_to_tm.json')
-        return is_good
+        is_filtered = False
+        if item_info['sell_place_price'] != 0:
+            items_info.append(item_info)
+            save_json(items_info, get_output_filename(buy_place, sell_place, game, None))
+
+            if filter_item_func is not None:
+                is_filtered = filter_item_info(item_info,
+                            False, filter_item_func=filter_item_func) 
+
+            if coin_sound and played_coin_sound:
+                good_items_info.append(item_info)
+                save_json(good_items_info, get_output_filename(buy_place, sell_place, game, 'good'))
+        return is_filtered
     """"""
     page_filtered_itms_cnt = {}
-    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as executor:
-        for start in range(0, 32000, 100):
+    with concurrent.futures.ThreadPoolExecutor(max_workers=workers_count) as executor:
+        for start in range(0, steam_search_count+1, 100):
             steam_listings = steam_api.search_biggest_supply_items('', start, 100, game_app_id, 5)
-            
+
+            if len(steam_listings['results'][0]) == 0:
+                page_filtered_itms_cnt[int(start/100)] = 'WTF no listings'
+                continue
+
             if 'pуб' not in steam_listings['results'][0]['sell_price_text']:
                 print('Refresh cookie for steam!')
                 return
+
             futures = []
             for steam_listing in steam_listings['results']:
                 futures.append(executor.submit(process_steam_listing, steam_listing))
+                # process_steam_listing(steam_listing)
                 time.sleep(1)
             
             results = [future.result() for future in concurrent.futures.as_completed(futures)]
-            page_filtered_itms_cnt[start / 100] = sum(results)
-            print(f'results: {results}')
+            page_filtered_itms_cnt[int(start/100)] = sum(results)
             save_json(page_filtered_itms_cnt, 'page_filtered_itms_cnt.json')
 
 
@@ -164,17 +174,19 @@ def scrape_hash_names():
             db.add_new_hash_name(hash_name)
         time.sleep(5)
 
-def get_items_from_tm_to_steam(game: str):
+
+def get_items_from_mannco_to_steam(game: str, usd_to_rub_rate: float):
     """
     Get most profitable items on steam for selling on tm market
     """
 
     steam_api = SteamApi()
-    tm_market = TmMarketApi()
+    manncostore: Manncostore = None
+    game_app_id = SteamApi.get_app_id(game)
     items_info = []
-    filtered_items_info = []
+    good_items_info = []
     """"""
-    def process_steam_listing(steam_listing: dict, proxy):
+    def process_steam_listing(steam_listing: dict, index: int):
         """
         Add following things to a steam listing: \n
         1) steam and tm market urls \n
@@ -182,62 +194,69 @@ def get_items_from_tm_to_steam(game: str):
         3) steam average price in last week
         """
         market_hash_name = steam_listing['hash_name']
-        tm_sell_orders = tm_market.get_item_sell_orders(market_hash_name)[:50]
+        mannco_sell_orders = manncostore.get_item_listings(game_app_id, market_hash_name, 50)
 
-        game_app_id = SteamApi.get_app_id(game)
         steam_market_url = SteamApi.get_market_url(game_app_id, market_hash_name)
-        tm_market_url = TmMarketApi.get_market_url(game, market_hash_name)
+        mannco_market_url = Manncostore.get_market_url(game_app_id, market_hash_name)
 
-        steam_last_week_sale_info = steam_api.get_last_week_sale_info(game_app_id, market_hash_name, steam_listing['sell_price'], proxy)
-        steam_last_week_avg_price = math.ceil(SteamApi.get_seller_receive_price(steam_last_week_sale_info[2]))
-        steam_daily_sale_rate = steam_last_week_sale_info[0] / 7
+        """is good, but it makes a lot of requests to steam resulting to an ip ban"""
+        # steam_last_week_sale_info = steam_api.get_last_week_sale_info(game_app_id, market_hash_name, steam_listing['sell_price'], proxy)
+        # steam_last_week_avg_price = math.ceil(SteamApi.get_seller_receive_price(steam_last_week_sale_info[2]))
+        # steam_daily_sale_rate = steam_last_week_sale_info[0] / 7
 
-        for sell_order in tm_sell_orders:
+        steam_price = steam_listing['sell_price']
+        steam_price_with_fee = math.ceil(SteamApi.get_seller_receive_price(steam_price))
+
+        is_good_roi = False
+        for sell_order in mannco_sell_orders:
             if sell_order['price'] == 0:
                 sell_order['roi'] = 0
             else:
-                sell_order['roi'] = ((steam_last_week_avg_price - sell_order['price']) / sell_order['price']) * 100 
+                sell_order['price'] *= usd_to_rub_rate
+                sell_order['roi'] = ((steam_price_with_fee - sell_order['price']) / sell_order['price']) * 100 
+                if sell_order['roi'] >= 40 and not is_good_roi and sell_order['price'] >= 1000:
+                    play_coin_sound()
+                    is_good_roi = True
 
         item_info = {
                 'market_hash_name': market_hash_name,
-                'buy_service_url': tm_market_url,
+                'buy_service_url': mannco_market_url,
                 'sell_service_url': steam_market_url,
-                'sell_service_daily_sale_rate': steam_daily_sale_rate,
-                'sell_service_price': steam_last_week_avg_price,
-                'item_listings': tm_sell_orders,
+                'sell_service_daily_sale_rate': 0,
+                'sell_service_price': steam_price_with_fee,
+                'item_listings': mannco_sell_orders,
         }
+        mannco_lowest_price = 0 if len(mannco_sell_orders) == 0 else mannco_sell_orders[0]['price']
+
+        print(f'[{index+start}/51000] item')
         print_item_info(
-            market_hash_name, steam_last_week_avg_price, steam_market_url,
-            0, tm_market_url,
+            market_hash_name, mannco_lowest_price, mannco_market_url,
+            steam_price_with_fee, steam_market_url,
         )
         items_info.append(item_info)
-        
-        copy_item_info = copy.deepcopy(item_info)
-        is_good = filter_item_info(
-            copy_item_info, False, 100, 999, 1000, 100000)
-        if is_good:
-            filtered_items_info.append(copy_item_info)
-        
-        save_json(filtered_items_info, 'filtered_tm_to_steam.json')
-        save_json(items_info, 'tm_to_steam.json')
+        save_json(items_info, 'mannco_to_steam.json')
+        if is_good_roi and mannco_sell_orders[0]['price'] >= 1000:
+            good_items_info.append(item_info) 
+            save_json(good_items_info, 'good_mannco_to_steam.json')
     """"""
 
-    
+    game_app_id = SteamApi.get_app_id(game) 
     with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
-        for start in range(0, 30001, 100):
-            steam_listings = steam_api.search_biggest_supply_items('', start, 100, 730, 5)
-        
-            if 'pуб' not in steam_listings['results'][0]['sell_price_text']:
-                print('Refresh cookie for steam!')
-                return
+        with Manncostore() as manncostore_copy:
+            manncostore = manncostore_copy
             
-            futures = []
-            proxies = [None, '154.70.107.81:3128']
-            for index, steam_listing in enumerate(steam_listings['results']):
-                futures.append(executor.submit(process_steam_listing, steam_listing, None))
-                time.sleep(1)
-            results = [future.result() for future in concurrent.futures.as_completed(futures)]
-
+            for start in range(0, 51001, 100):
+                steam_listings = steam_api.search('', start, 100, game_app_id, 5)
+            
+                if 'pуб' not in steam_listings['results'][0]['sell_price_text']:
+                    print('Refresh cookie for steam!')
+                    return
+                
+                futures = []
+                for index, steam_listing in enumerate(steam_listings['results']):
+                    futures.append(executor.submit(process_steam_listing, steam_listing, index))
+                results = [future.result() for future in concurrent.futures.as_completed(futures)]
+            
 def set_tm_market_info(items_info, game: str, output_filename: str):
     """
     Set tm market info (price, sell rate, url) for items_info with `item_listings` field and save it
@@ -477,9 +496,10 @@ def iterate_buy_info():
 
 
 def filter_item_info(item_info: dict, remove_stickers_and_graffiti: bool,
-                     min_roi: int, max_roi: int,
-                     min_price: int, max_price: int,
-                     min_daily_sale_rate: int = None) -> bool:
+                     min_roi: int = None, max_roi: int = None,
+                     min_price: int = None, max_price: int = None,
+                     min_daily_sale_rate: int = None,
+                     filter_item_func: Callable = None) -> bool:
     """
     Filter item info (with 2nd service info)
 
@@ -491,13 +511,13 @@ def filter_item_info(item_info: dict, remove_stickers_and_graffiti: bool,
         min_price (int): minimal price of an item IN KOPEIKI \n
         max_price (int): maximal price of an item IN KOPEIKI \n
         min_daily_sale_rate (int): minimum daily sale rate on 2nd service
+        filter_item_func (function): filter function 
     """
-    EUR_TO_RUB_RATE = 100
     bad_market_hash_names = ['Graffiti', 'Sticker']
     hash_name = item_info['market_hash_name']
 
-    if item_info.get('sell_service_price') is None:
-        print(f'Sell service price missing: {item_info["market_hash_name"]}')
+    if item_info.get('sell_place_price') is None:
+        print(f'Sell place price missing: {item_info["market_hash_name"]}')
         return False
 
     # stickers and graffiti check
@@ -506,21 +526,24 @@ def filter_item_info(item_info: dict, remove_stickers_and_graffiti: bool,
         # it's sticker or graffiti
         return False
     
+    if filter_item_func is not None:
+        return filter_item_func(item_info)
+
     # daily sale rate check
-    if item_info.get('sell_service_daily_sale_rate') is not None and min_daily_sale_rate is not None:
-        if item_info['sell_service_daily_sale_rate'] < min_daily_sale_rate:
+    if item_info.get('sell_place_daily_sale_rate') is not None and min_daily_sale_rate is not None:
+        if item_info['sell_place_daily_sale_rate'] < min_daily_sale_rate:
             # print(f'Bad daily sale rate {hash_name}')
             return False
 
-    for listing in item_info['item_listings']:
+    for listing in item_info['buy_place_item_listings']:
         if listing['price'] is None:
             continue
         
-        listing['price_converted'] = listing['price'] * EUR_TO_RUB_RATE
-        price = listing['price_converted']
-        # price = listing['price']
+        # listing['price_converted'] = listing['price'] * EUR_TO_RUB_RATE
+        # price = listing['price_converted']
+        price = listing['price']
         
-        sell_service_price = item_info['sell_service_price']
+        sell_service_price = item_info['sell_place_price']
 
         # price check
         if price < min_price or price > max_price:
@@ -549,10 +572,11 @@ def filter_item_info(item_info: dict, remove_stickers_and_graffiti: bool,
         return False
 
 def filter_items_info(items_info, remove_stickers_and_graffiti: bool,
-                      min_roi: int, max_roi: int,
-                      min_price: int, max_price: int,
-                      output_filename: str,
-                      min_daily_sale_rate: int = None):
+                      min_roi: int = None, max_roi: int = None,
+                      min_price: int = None, max_price: int = None,
+                      output_filename: str = None,
+                      min_daily_sale_rate: int = None,
+                      filter_item_func: Callable = None):
     """
     Filter items info (with 2nd service info)
 
@@ -564,6 +588,8 @@ def filter_items_info(items_info, remove_stickers_and_graffiti: bool,
         min_price (int): minimal price of an item IN KOPEIKI \n
         max_price (int): maximal price of an item IN KOPEIKI \n
         output_filename (str): name of the output file
+        min_daily_sale_rate (int): minimum daily sale rate of items
+        filter_item_func (function): filter function 
     """
     if type(items_info) is str:
         items_info = open_json(items_info)
@@ -581,7 +607,8 @@ def filter_items_info(items_info, remove_stickers_and_graffiti: bool,
             item, remove_stickers_and_graffiti,
             min_roi, max_roi,
             min_price, max_price,
-            min_daily_sale_rate
+            min_daily_sale_rate,
+            filter_item_func
         )
         if is_good:
             items_info_copy.append(item)

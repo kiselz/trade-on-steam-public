@@ -65,7 +65,7 @@ class Database:
         return hash_names
 
     def add_tm_market_info(self, hash_name: str, daily_sell_rate: float, sell_price: int, 
-                           last_updated: int, url: str, sell_history: dict = None):
+                           last_updated: int, url: str, sell_history: dict = None, discount: int = None):
         """
         Add (or update) tm market info
 
@@ -75,7 +75,8 @@ class Database:
             `sell_price (int)`: average sell price (in KOPECKS) \n
             `last_updated (int)`: timestamp when the info was collected \n
             `url (str)`: url to the item \n
-            `sell_history (dict)`: json object of sell history 
+            `sell_history (dict)`: json object of sell history \n
+            `discount (int)`: item's discount
         """
         hash_name = Database.escape_hash_name(hash_name)
 
@@ -91,14 +92,15 @@ class Database:
                 last_updated = {last_updated}, \
                 sell_rate = {daily_sell_rate}, \
                 sell_price = {sell_price}, \
-                url = \'{url}\' \
+                url = \'{url}\', \
+                discount = \'{discount}\' \
                 WHERE market_hash_name = \'{hash_name}\' \
                 '
             )
         else:
             self.cur.execute(
-                f'INSERT INTO tm_market(market_hash_name, sell_history, last_updated, sell_rate, sell_price, url) \
-                VALUES (\'{hash_name}\', \'{sell_history}\', {last_updated}, {daily_sell_rate}, {sell_price}, \'{url}\')'
+                f'INSERT INTO tm_market(market_hash_name, sell_history, last_updated, sell_rate, sell_price, url, discount) \
+                VALUES (\'{hash_name}\', \'{sell_history}\', {last_updated}, {daily_sell_rate}, {sell_price}, \'{url}\', {discount})'
             )
     
     def add_steam_market_info(self, hash_name: str, last_week_avg_price: int, last_week_sale_amount: int,
@@ -202,7 +204,42 @@ class Database:
             return 0
         
         return row[0]
-    
+
+    def get_tm_last_week_daily_sale_rate(self, hash_name: str) -> int:
+        """
+        Get last week daily sale rate
+
+        Params: 
+            `hash_name (str)`: hash name of the skin
+        """
+        hash_name = Database.escape_hash_name(hash_name)
+
+        self.cur.execute(
+            f'SELECT sell_rate FROM tm_market WHERE market_hash_name = \'{hash_name}\''
+        )
+        row = self.cur.fetchone()
+        if row is None:
+            return 0
+        
+        return row[0]
+
+    def get_tm_discount(self, hash_name: str) -> int:
+        """
+        Get item's discount 
+
+        Params: 
+            `hash_name (str)`: hash name of the skin
+        """
+        hash_name = Database.escape_hash_name(hash_name)
+
+        self.cur.execute(
+            f'SELECT discount FROM tm_market WHERE market_hash_name = \'{hash_name}\''
+        )
+        row = self.cur.fetchone()
+        if row is None:
+            return 0
+        
+        return row[0]   
     def get_tm_sell_history(self, hash_name: str) -> dict:
         """
         Get sale history for given hash name

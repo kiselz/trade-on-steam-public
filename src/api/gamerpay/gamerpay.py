@@ -55,10 +55,20 @@ class GamerPayMarket:
         else:
             kwargs.update(additional_pararms)
 
-        r = requests.request(*args, **kwargs)
-        return r.json()
+        request_try_count = 0
+        while True:
+            try:
+                if request_try_count >= 6:
+                    return None
 
-    def search_by_discount(self, query: str, page: int):
+                request_try_count += 1
+                r = requests.request(*args, **kwargs)
+                return r.json()
+            except Exception as e:
+                print(f'gamerpay request error: {e}')
+                time.sleep(3)
+
+    def search_by_discount(self, query: str, page: int, trade_locked: int):
         """
         Search by the most discount
 
@@ -72,6 +82,29 @@ class GamerPayMarket:
             'page': page,
             'query': query,
             'sortBy': 'deals',
+            'tradeLocked': trade_locked,
+            'ascending': 'true',
+            'market': 'steam',
+        }
+
+        r = self.make_request(method='get', url=url, params=params)
+        return r
+    
+    def search_by_lowest_price(self, query: str, page: int, trade_locked: int):
+        """
+        Search by the lowest price 
+
+        Params:
+            `query (str)`: query
+            `page (int)`: page numbre
+        """
+        url = API_URL + 'feed/'
+
+        params = {
+            'page': page,
+            'query': query,
+            'sortBy': 'price',
+            'tradeLockedDays': trade_locked,
             'ascending': 'true',
             'market': 'steam',
         }
@@ -79,11 +112,46 @@ class GamerPayMarket:
         r = self.make_request(method='get', url=url, params=params)
         return r
 
+    def get_item_listings(self, app_id: int, hash_name: str, max_page_count: int = 2):
+        if app_id != 730:
+            print('gamerpay only supports csgo')
+            return []
+        
+        listings = []
+        page_count = 1
+        while True:
+            results = self.search_by_lowest_price(hash_name, page_count, 0)
+            last_price = -1
+            for entry in results['items']:
+                # check if some wrong items are returned in the search response
+                if entry['name'] not in hash_name:
+                    continue
+
+                if entry['price'] != last_price:
+                    last_price = entry['price']
+                    listings.append({
+                        'price': entry['price'],
+                        'is_tradable_amount': 1,
+                    })
+                else:
+                    listings[-1]['is_tradable_amount'] += 1
+                
+            if not results['hasMore']:
+                break
+
+            page_count += 1
+            if page_count >= max_page_count:
+                break
+        return listings
+
     @staticmethod
-    def get_market_url(hash_name: str):
+    def get_market_url(app_id: int, hash_name: str):
         """
         Get market url for the given item
         """
+        if app_id != 730:
+            print("can't generate a gamerpay market link for not csgo item")
+            return ''
         return MARKET_URL + f'?query={quote(hash_name)}&page=1&sortBy=price&ascending=true'
 
     def get_items_with_most_discount_browser(self, start_page: int):

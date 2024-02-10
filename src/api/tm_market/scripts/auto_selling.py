@@ -9,23 +9,21 @@ Functionality:
 import time
 from threading import Thread
 from ..tm_market_api import TmMarketApi
-from ....googledocs.googledocs import get_sell_prices_trading
+from ....googledocs.googledocs import get_trading_items
 
 
-tm_market = TmMarketApi()
+tm_market_default = TmMarketApi()
 
 def clear(items_status):
     """
     Clear item ids sellable and item ids on sale
     """
-    for hash_name in items_status:
-        # set of platforms
-        if hash_name == 'platforms':
-            continue
+    for hash_name in items_status['items']:
+        item = items_status['items'][hash_name]
         
-        items_status[hash_name]['item_ids_sellable'].clear()
-        items_status[hash_name]['item_ids_on_sale'].clear()
-        items_status[hash_name]['status'] = 1
+        item['item_ids_sellable'].clear()
+        item['item_ids_on_sale'].clear()
+        item['status'] = 1
 
 def refresh(items_status):
     """
@@ -35,68 +33,69 @@ def refresh(items_status):
     
     sellable_items = []
     items_on_sale = []
-    for platform in items_status['platforms']:
-        # when no such items, the list is empty
-        inventory_items = tm_market.get_sellable_items(platform)['items']
-        sellable_items.extend(inventory_items)
+    for tm_market in items_status['accounts'].values():
+        for platform in items_status['platforms']:
+            # when no such items, the list is empty
+            inventory_items = tm_market.get_sellable_items(platform)['items']
+            sellable_items.extend(inventory_items)
 
-        # when no such items, the site returns null
-        sale_items = tm_market.get_items_on_sale(platform)['items']
-        if sale_items is not None:
-            items_on_sale.extend(sale_items)
+            # when no such items, the site returns null
+            sale_items = tm_market.get_items_on_sale(platform)['items']
+            if sale_items is not None:
+                items_on_sale.extend(sale_items)
 
     for item in sellable_items:
         hash_name = item['market_hash_name']
-        if hash_name in items_status.keys():
-            items_status[hash_name]['item_ids_sellable'].append(item['id'])
-            items_status[hash_name]['status'] = 2
+        if hash_name in items_status['items'].keys():
+            items_status['items'][hash_name]['item_ids_sellable'].append(item['id'])
+            items_status['items'][hash_name]['status'] = 2
         else:
             print(f'{hash_name}: not in google docs')
 
     for item in items_on_sale:
         hash_name = item['market_hash_name']
-        if hash_name in items_status.keys():
-            items_status[hash_name]['item_ids_on_sale'].append(item['item_id'])
-            items_status[hash_name]['curr_price'] = int(item['price'] * 100)
-            items_status[hash_name]['status'] = 3
+        if hash_name in items_status['items'].keys():
+            items_status['items'][hash_name]['item_ids_on_sale'].append(item['item_id'])
+            items_status['items'][hash_name]['curr_price'] = int(item['price'] * 100)
+            items_status['items'][hash_name]['status'] = 3
 
 def check(items_status):
     """
-    TODO: MAKE IT WORK FOR MULTIPLE GAMES AT ONCE
-    
     1) If item is not yet on sale, start selling
     2) If item is on sale, set items to lowest price (but greater than the price in google docs)
     """
-    for hash_name in items_status:
-        # set of platforms
-        if hash_name == 'platforms':
-            continue
-        
+    for hash_name in items_status['items']:
+
+        item = items_status['items'][hash_name]
+        status = item['status']
         # not sellable
-        if items_status[hash_name]['status'] == 1:
+        if status == 1:
             print(f'Cant start selling {hash_name}: trade ban')
             continue
         
-        platform = items_status[hash_name]['platform']
+        platform = item['platform']
+        account = item['account']
+        tm_market = items_status['accounts'][account]
+        
         sell_orders = tm_market.get_item_sell_orders(platform, hash_name)
         lowest_price = sell_orders[0]['price']
-        min_sell_price = items_status[hash_name]['min_sell_price']
+        min_sell_price = item['min_sell_price']
 
         # sellable, not on sale
-        if items_status[hash_name]['status'] == 2:
+        if status == 2:
             if lowest_price - 1 >= min_sell_price:
                 # put only 5 items on sale
-                for item_id in items_status[hash_name]['item_ids_sellable'][:5]:
+                for item_id in item['item_ids_sellable'][:5]:
                     tm_market.sell_item(platform, item_id, lowest_price-1, 'RUB')
                     time.sleep(1)
                 print(f'Started selling {hash_name} (5x): price = {lowest_price-1}')
             else:
                 print(f'Cant start selling {hash_name}: lowest price = {lowest_price}, min sell price = {min_sell_price}')
         # sellable, on sale                
-        elif items_status[hash_name]['status'] == 3:
-            if lowest_price < items_status[hash_name]['curr_price']:
+        elif status == 3:
+            if lowest_price < item['curr_price']:
                 if lowest_price - 1 >= min_sell_price:
-                    for item_id in items_status[hash_name]['item_ids_on_sale']:
+                    for item_id in item['item_ids_on_sale']:
                         tm_market.set_price(platform, item_id, lowest_price-1, 'RUB')
                         time.sleep(1)
                     print(f'Relisted {hash_name}: curr price = {lowest_price-1}')
@@ -110,39 +109,75 @@ def initialize():
     Get items from google docs with min sell price
     """
     
-    sell_prices = get_sell_prices_trading()
-    items_status = {'platforms': set(),}
-    for hash_name in sell_prices:
-        items_status[hash_name] = {
-            'min_sell_price': sell_prices[hash_name]['price'],
-            'platform': sell_prices[hash_name]['platform'],
+    items = get_trading_items()
+    if items is None:
+        return 
+    items_status = {'platforms': set(), 'items': {}, 'accounts': {}}
+    for hash_name in items:
+        account = items[hash_name]['account']
+
+        items_status['items'][hash_name] = {
+            'min_sell_price': items[hash_name]['sell_price'],
+            'platform': items[hash_name]['platform'],
+            'buy_place': items[hash_name]['buy_place'],
+            'account': account,
             'item_ids_sellable': [],
             'item_ids_on_sale': [],
             'curr_price': 0,
             'status': 1
         }
-        items_status['platforms'].add(sell_prices[hash_name]['platform'])
+        items_status['platforms'].add(items[hash_name]['platform'])
+
+        if account not in items_status['accounts']:
+            items_status['accounts'][account] = TmMarketApi(account)
+
     return items_status
 
 def auto_selling():
+    """
+    The auto selling program assumes that 2 different accounts can't sell the same item
+    (i.e. the item with the same market hash name) 
+    """
     while True:
         items_status = initialize()
-        refresh(items_status)
-        check(items_status)
+        if items_status is None:
+            print(f'No items status. Probably the error with a googlesheet')
+        else:
+            refresh(items_status)
+            check(items_status)
         
         time.sleep(10 * 60)
 
-def ping():
+def ping(accounts: list):
+    tm_markets: list[TmMarketApi] = []
+    for account in accounts:
+        tm_markets.append(TmMarketApi(account))
+    
     while True:
         # this ping works on all platforms
-        r = tm_market.ping('csgo')
-        print(r)
+        for tm_market in tm_markets:
+            r = tm_market.ping('csgo')
+            print(f'[{tm_market.account}]: {r}')
         
         time.sleep(3 * 60)
 
+def trade_request(accounts: list):
+    tm_markets: list[TmMarketApi] = []
+    for account in accounts:
+        tm_markets.append(TmMarketApi(account))
+    
+    while True:
+        for tm_market in tm_markets:
+            r = tm_market.give_p2p_all()
+            if r['success']:
+                print(f'[{tm_market.account}] Created trades: {r}')
+        time.sleep(1 * 60)
+
 if __name__ == "__main__":
     t1 = Thread(target=auto_selling)
-    t2 = Thread(target=ping)
+    t2 = Thread(target=ping, args=[['chatthong',]])
+    t3 = Thread(target=trade_request, args=[['chatthong',]])
     
     t1.start()
     t2.start()
+    t3.start()
