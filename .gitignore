@@ -1,6 +1,5 @@
 .vscode/
-tradeback_data_dir/
-manncostore_data_dir/
+*_data_dir/
 venv/
 __pycache__/
 

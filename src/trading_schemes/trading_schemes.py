@@ -12,6 +12,7 @@ from ..api.gamerpay.gamerpay import GamerPayMarket
 from ..api.manncostore.manncostore import Manncostore
 from datetime import datetime
 import os
+import time
 
 
 
@@ -23,18 +24,19 @@ def buy_list_steam_to_tm(balance: int, game: str):
     # collect info from both steam and tm market
     start_time = datetime.now()
 
-    filter_item_func = lambda item: item['buy_place_price'] >= 10000 and \
-                                    item['buy_place_item_listings'][0]['roi'] >= 25 and \
+    filter_item_func = lambda item: item['buy_place_price'] >= 700 and \
+                                    item['buy_place_price'] <= 3000 and \
+                                    item['buy_place_item_listings'][0]['roi'] >= 0 and \
                                     item['sell_place_daily_sale_rate'] >= 10
 
     steam = SteamApi()
     tm_market = TmMarketApi()
-    collect_items_info_steam(steam, tm_market, game, 
-                             steam_search_count=32000, 
-                             workers_count=3, 
-                             buy_place_rate_to_rub=1.0, 
-                             sell_place_rate_to_rub=1.0,
-                             filter_item_func=filter_item_func)
+    # collect_items_info_steam(steam, tm_market, game, 
+    #                          steam_search_count=32000, 
+    #                          workers_count=3, 
+    #                          buy_place_rate_to_rub=1.0, 
+    #                          sell_place_rate_to_rub=1.0,
+    #                          filter_item_func=filter_item_func)
     end_time = datetime.now()
     work_time_seconds = (end_time - start_time).total_seconds()
     work_time_hours = int(work_time_seconds / 3600) 
@@ -48,10 +50,10 @@ def buy_list_steam_to_tm(balance: int, game: str):
                       True, output_filename=get_output_filename(steam, tm_market, game, 'filtered'),
                       filter_item_func=filter_item_func)
     
-    choose_skins_for_buying(balance, get_output_filename(steam, tm_market, game, 'filtered'), 
-                            [
-                            ])
-    calculate_overall_info()
+    # choose_skins_for_buying(balance, get_output_filename(steam, tm_market, game, 'filtered'), 
+                            # [
+                            # ])
+    # calculate_overall_info()
 
 
 def buy_list_tm_to_steam(balance: int, game: str):
@@ -62,7 +64,7 @@ def buy_list_tm_to_steam(balance: int, game: str):
     steam = SteamApi()
 
     good_item_conditions = lambda item: item['buy_place_price'] >= 10000 and \
-                                    item['buy_place_item_listings'][0]['roi'] >= 25 and \
+                                    item['buy_place_item_listings'][0]['roi'] >= 20 and \
                                     item['sell_place_daily_sale_rate'] >= 0
 
     collect_items_info_steam(tm_market, steam, game, 
@@ -84,6 +86,71 @@ def buy_list_tm_to_steam(balance: int, game: str):
         
     ])
     calculate_overall_info()
+
+def buy_list_tm_to_steam_v2(balance: int, game: str):
+    """
+    """
+    tm_market = TmMarketApi()
+    steam = SteamApi()
+    app_id = SteamApi.get_app_id(game)
+
+    steam_prices = {}
+    for search_count in range(0, 20001, 100):
+        print(f'[{search_count}/20000]')
+
+        search_results = steam.search_biggest_supply_items('', search_count, 100, app_id, 5)
+
+        if len(search_results['results']) == 0:
+            continue
+
+        if 'pуб' not in search_results['results'][0]['sell_price_text']:
+            raise Exception('Refresh cookie for steam!') 
+        
+        for listing_index, results in enumerate(search_results['results']):
+            hash_name = results['hash_name']
+            steam_prices[hash_name] = {
+                'price': SteamApi.get_seller_receive_price(results['sell_price'])
+            }
+            print(f'[{search_count+listing_index}/20000] Added price info of {hash_name}')
+        
+
+    tm_items_arr = tm_market.get_item_prices(game, 'rub')['items']
+    tm_items_dict = {}
+    for item in tm_items_arr:
+        hash_name = item['market_hash_name']
+        tm_price = int(float(item['price']) * 100)
+        tm_items_dict[hash_name] = {
+            'hash_name': hash_name,
+            'tm_price': tm_price,
+            'steam_price': 0,
+            'tm_url': TmMarketApi.get_market_url(app_id, hash_name),
+            'steam_url': SteamApi.get_market_url(app_id, hash_name)
+
+        }
+    
+    for hash_name in tm_items_dict:
+        tm_items_dict[hash_name]['roi'] = 0
+
+        if hash_name not in steam_prices:
+            continue
+        steam_price = steam_prices[hash_name]['price']
+        tm_price = tm_items_dict[hash_name]['tm_price']
+
+        roi = ((steam_price - tm_price) / tm_price) * 100
+        tm_items_dict[hash_name]['roi'] = roi
+        tm_items_dict[hash_name]['steam_price'] = steam_price
+    
+    tm_items_arr = list(tm_items_dict.values())
+    tm_items_arr.sort(key=lambda item: item['roi'], reverse=True)
+    save_json(tm_items_arr, 'info_handler/TM_TO_STEAM.json')
+
+    tm_to_steam = open_json('info_handler/TM_TO_STEAM.json')
+    good_item_conditions = lambda item: item['roi'] >= 20 and \
+                                        item['tm_price'] >= 10000 and item['tm_price'] <= balance #and \
+    
+    tm_to_steam = list(filter(good_item_conditions, tm_to_steam))
+    save_json(tm_to_steam, 'info_handler/FILTERED_TM_TO_STEAM.json')
+
 
 """MANNCOSTORE MARKET"""
 def buy_list_steam_to_manncostore(balance: int, game: str, usd_to_rub_rate: float):
@@ -127,7 +194,6 @@ def buy_list_mannco_to_steam(balance: int, game: str, usd_to_rub_rate: float):
     Get list of skins to buy on mannco to sale on steam
     """
     steam = SteamApi()
-    good_item_conditions = lambda roi, buy_price: roi >= 40 and buy_price >= 1000
     filter_item_func = lambda item: item['buy_place_price'] >= 1000 and \
                                     item['buy_place_item_listings'][0]['roi'] >= 40 and \
                                     item['sell_place_daily_sale_rate'] >= 0
@@ -137,7 +203,7 @@ def buy_list_mannco_to_steam(balance: int, game: str, usd_to_rub_rate: float):
                                  workers_count=1,
                                  buy_place_rate_to_rub=usd_to_rub_rate,
                                  sell_place_rate_to_rub=1.0,
-                                 good_item_conditions=good_item_conditions,
+                                 good_item_conditions=filter_item_func,
                                  coin_sound=True
                                  )
 

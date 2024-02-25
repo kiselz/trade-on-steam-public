@@ -150,8 +150,7 @@ def collect_items_info_steam(buy_place: BuyPlace, sell_place: SellPlace,
                 continue
 
             if 'pуб' not in steam_listings['results'][0]['sell_price_text']:
-                print('Refresh cookie for steam!')
-                return
+                raise Exception('Refresh cookie for steam!') 
 
             futures = []
             for steam_listing in steam_listings['results']:
@@ -175,87 +174,6 @@ def scrape_hash_names():
         time.sleep(5)
 
 
-def get_items_from_mannco_to_steam(game: str, usd_to_rub_rate: float):
-    """
-    Get most profitable items on steam for selling on tm market
-    """
-
-    steam_api = SteamApi()
-    manncostore: Manncostore = None
-    game_app_id = SteamApi.get_app_id(game)
-    items_info = []
-    good_items_info = []
-    """"""
-    def process_steam_listing(steam_listing: dict, index: int):
-        """
-        Add following things to a steam listing: \n
-        1) steam and tm market urls \n
-        2) tm current supply
-        3) steam average price in last week
-        """
-        market_hash_name = steam_listing['hash_name']
-        mannco_sell_orders = manncostore.get_item_listings(game_app_id, market_hash_name, 50)
-
-        steam_market_url = SteamApi.get_market_url(game_app_id, market_hash_name)
-        mannco_market_url = Manncostore.get_market_url(game_app_id, market_hash_name)
-
-        """is good, but it makes a lot of requests to steam resulting to an ip ban"""
-        # steam_last_week_sale_info = steam_api.get_last_week_sale_info(game_app_id, market_hash_name, steam_listing['sell_price'], proxy)
-        # steam_last_week_avg_price = math.ceil(SteamApi.get_seller_receive_price(steam_last_week_sale_info[2]))
-        # steam_daily_sale_rate = steam_last_week_sale_info[0] / 7
-
-        steam_price = steam_listing['sell_price']
-        steam_price_with_fee = math.ceil(SteamApi.get_seller_receive_price(steam_price))
-
-        is_good_roi = False
-        for sell_order in mannco_sell_orders:
-            if sell_order['price'] == 0:
-                sell_order['roi'] = 0
-            else:
-                sell_order['price'] *= usd_to_rub_rate
-                sell_order['roi'] = ((steam_price_with_fee - sell_order['price']) / sell_order['price']) * 100 
-                if sell_order['roi'] >= 40 and not is_good_roi and sell_order['price'] >= 1000:
-                    play_coin_sound()
-                    is_good_roi = True
-
-        item_info = {
-                'market_hash_name': market_hash_name,
-                'buy_service_url': mannco_market_url,
-                'sell_service_url': steam_market_url,
-                'sell_service_daily_sale_rate': 0,
-                'sell_service_price': steam_price_with_fee,
-                'item_listings': mannco_sell_orders,
-        }
-        mannco_lowest_price = 0 if len(mannco_sell_orders) == 0 else mannco_sell_orders[0]['price']
-
-        print(f'[{index+start}/51000] item')
-        print_item_info(
-            market_hash_name, mannco_lowest_price, mannco_market_url,
-            steam_price_with_fee, steam_market_url,
-        )
-        items_info.append(item_info)
-        save_json(items_info, 'mannco_to_steam.json')
-        if is_good_roi and mannco_sell_orders[0]['price'] >= 1000:
-            good_items_info.append(item_info) 
-            save_json(good_items_info, 'good_mannco_to_steam.json')
-    """"""
-
-    game_app_id = SteamApi.get_app_id(game) 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
-        with Manncostore() as manncostore_copy:
-            manncostore = manncostore_copy
-            
-            for start in range(0, 51001, 100):
-                steam_listings = steam_api.search('', start, 100, game_app_id, 5)
-            
-                if 'pуб' not in steam_listings['results'][0]['sell_price_text']:
-                    print('Refresh cookie for steam!')
-                    return
-                
-                futures = []
-                for index, steam_listing in enumerate(steam_listings['results']):
-                    futures.append(executor.submit(process_steam_listing, steam_listing, index))
-                results = [future.result() for future in concurrent.futures.as_completed(futures)]
             
 def set_tm_market_info(items_info, game: str, output_filename: str):
     """
@@ -613,5 +531,4 @@ def filter_items_info(items_info, remove_stickers_and_graffiti: bool,
         if is_good:
             items_info_copy.append(item)
         
-        del item['item_listings']
     save_json(items_info_copy, output_filename)

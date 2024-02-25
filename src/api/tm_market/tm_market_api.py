@@ -7,7 +7,6 @@ from urllib.parse import urlencode
 from playwright.sync_api._generated import Route
 from playwright.sync_api._generated import Request
 from playwright.sync_api._generated import Response
-from playwright._impl._api_types import Error
 from asyncio.exceptions import CancelledError
 from typing import Literal
 from waiting import wait
@@ -160,6 +159,16 @@ class TmMarketApi():
         js = self.make_request(method='get', url=URL, params=params)
         return js
     
+    def get_item_prices(self, game: str, currency: str):
+        """
+        Get volume and prices of all items on the marketplace
+        """
+        currency = currency.upper() 
+        url = f'{self.get_api_url(game)}/prices/{currency}.json'
+
+        js = self.make_request(url=url, method='get', put_api_key=False)
+        return js
+    
     def get_history(self, start_date: int, end_date: int, game: str):
         """
         Get history of only sells
@@ -194,8 +203,12 @@ class TmMarketApi():
         """
 
         history = self.get_history(start_date, end_date, game)['data']
-        
+
+        start_datetime = datetime.fromtimestamp(start_date)        
+        end_datetime = datetime.fromtimestamp(end_date)        
+
         sale_stat = {
+            'time_period': f'{start_datetime.date()} / {end_datetime.date()}',
             'total_cost': 0,
             'total_revenue': 0,
             'total_profit': 0,

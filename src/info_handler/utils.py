@@ -17,7 +17,7 @@ def print_item_info(item_name: str, buy_price: int, buy_url: str,
     print('--------------')
 
 
-def get_output_filename(buy_place, sell_place, game, prefix):
+def get_output_filename(buy_place, sell_place, game, prefix = None):
     buy_place_name = buy_place.__class__.__name__
     sell_place_name = sell_place.__class__.__name__
     return f'{prefix+"_" if prefix is not None else ""}{buy_place_name}_to_{sell_place_name}.json'

@@ -8,12 +8,18 @@ from gspread.utils import ValueInputOption
 # credentials in ~/.config/gspread/
 GC = gspread.oauth()
 
+spreadsheets = {}
+
 def open_spreadsheet(sh_name: str):
     open_count = 0 
+    # if spreadsheets.get(sh_name) is not None:
+    #     return spreadsheets[sh_name]
+
     while open_count <= 5:
         try:
             open_count += 1
             sh = GC.open(sh_name)
+            spreadsheets[sh_name] = sh
             return sh
         except Exception as e:
             print(e)
@@ -35,6 +41,7 @@ def get_trading_items(tracking_id: str = None):
         items (dict): dictionary with hash names as keys and an item's information as a value
     """
     global GC
+
 
     sh = open_spreadsheet('steam investment')
     if sh is None:
@@ -147,3 +154,59 @@ def add_trading_item(hash_name: str, buy_price: str, sell_price: str,
                                     #    sell_service_hyperlink, roi, profit]])
     
     wh.update_cells(cells_list, ValueInputOption.user_entered) # 0 0 0
+
+
+def get_in_game_items():
+    sh = open_spreadsheet('steam investment')
+    if sh is None:
+        return
+    wh = sh.worksheet('in-game items')
+    
+    items = []
+    wh_items = wh.get(f'A2:A200')
+    for row in wh_items:
+        hash_name = row[0]
+        items.append(hash_name)
+    
+    return items
+
+def update_in_game_item_sale_volume(row: int, sale_volume: int):
+    sh = open_spreadsheet('steam investment')
+    if sh is None:
+        return
+    wh = sh.worksheet('in-game items')
+
+    wh.update(f'G{row}', sale_volume)
+
+def add_in_game_item(app_id: int, hash_name: str, item_id: int, price: int, currency: str,
+                     steam_url: str, tm_url: str, tm_montly_sale_volume: int = 0):
+    sh = open_spreadsheet('steam investment')
+    if sh is None:
+        return
+
+    wh = sh.worksheet('in-game items')
+
+    values = wh.get_values('A1:A999')
+    last_row_count = len(values)
+    row_count = last_row_count + 1
+    
+    hash_name_cell = Cell(row_count, 1, hash_name)
+    item_id_cell = Cell(row_count, 2, item_id)
+    price_cell = Cell(row_count, 3, f'{price} {currency}')
+
+    steam_url_hyperlink = f'=HYPERLINK("{steam_url}", "steam")'
+    steam_url_cell = Cell(row_count, 4, steam_url_hyperlink)
+
+    tm_url_hyperlink = f'=HYPERLINK("{tm_url}", "tm market")'
+    tm_url_cell = Cell(row_count, 5, tm_url_hyperlink)
+
+    buy_url = f'https://store.steampowered.com/buyitem/{app_id}/{item_id}/1'
+    buy_url_hyperlink = f'=HYPERLINK("{buy_url}", "buy")'
+    buy_url_cell = Cell(row_count, 6, buy_url_hyperlink)
+
+    tm_montly_sale_volume_cell = Cell(row_count, 7, tm_montly_sale_volume)
+
+    cells_list = [hash_name_cell, item_id_cell, price_cell, steam_url_cell, tm_url_cell,
+                  buy_url_cell, tm_montly_sale_volume_cell]
+
+    wh.update_cells(cells_list, ValueInputOption.user_entered) 

@@ -8,7 +8,7 @@ from ..config import get_config
 import json
 
 class Browser:
-    def __init__(self, site_name: str = None, headless: bool = False) -> None:
+    def __init__(self, site_name: str = None, headless: bool = False, chrome_user_data_dir: str = None) -> None:
         """
         Params:
             `site_name (str)`: for which site use browser (needed for cookies) \n
@@ -24,7 +24,10 @@ class Browser:
 
         config = get_config()
         self.chrome_exec_path = config['chrome_exec_path']
-        self.chrome_user_data_dir = config['chrome_user_data_dir']
+        if chrome_user_data_dir is not None:
+            self.chrome_user_data_dir = chrome_user_data_dir
+        else:
+            self.chrome_user_data_dir = config['chrome_user_data_dir']
         
         if site_name:
             cookies_str = config[site_name]['cookies']
@@ -37,17 +40,18 @@ class Browser:
         # self.context = self.browser.new_context()
         # self.context.add_cookies = self.cookies
         
-        port = '62400'
-        ws_endpoint = '/devtools/browser/8ff803ac-2611-4feb-addd-79dda0a193bf'
-        self.browser = self.playwright.chromium.connect_over_cdp(
-            f'ws://127.0.0.1:{port}{ws_endpoint}'
-        )
-        # self.context = self.playwright.chromium.launch_persistent_context(
-        #     self.chrome_user_data_dir, headless=self.headless,
-        #     # executable_path=self.chrome_exec_path,
-        #     args=[], timeout=120000,
-        #     # viewport={'width': 1366, 'height': 768}
+        # port = '62400'
+        # ws_endpoint = '/devtools/browser/8ff803ac-2611-4feb-addd-79dda0a193bf'
+        # self.browser = self.playwright.chromium.connect_over_cdp(
+        #     f'ws://127.0.0.1:{port}{ws_endpoint}'
         # )
+
+        self.context = self.playwright.chromium.launch_persistent_context(
+            self.chrome_user_data_dir, headless=self.headless,
+            # executable_path=self.chrome_exec_path,
+            args=[], timeout=120000,
+            # viewport={'width': 1366, 'height': 768}
+        )
         return self
     
     def __exit__(self, *args: any):

@@ -147,7 +147,16 @@ class SteamApi:
     
     def filter_history(self, history_data: list, filter_type: Literal['week', 'month', 'year', 'timestamp'],
                        start_ts: int = None, end_ts: int = None):
-        return []
+        if filter_type != 'timestamp':
+            raise NotImplementedError('Steam filter history works currently only for timestamp')
+        
+        filtered_history = list(filter(
+            lambda sale: 
+                datetime.strptime(sale[0], '%b %d %Y %H: +0').timestamp() >= start_ts and \
+                datetime.strptime(sale[0], '%b %d %Y %H: +0').timestamp() <= end_ts,
+            history_data 
+        ))
+        return filtered_history
 
     def get_last_week_sale_info(self, app_id: int, market_hash_name: str, current_sell_price: int, proxy):
         """
@@ -199,7 +208,7 @@ class SteamApi:
                 (current_sell_price * 3 >= sale[1] * 100),
             sale_history
         ))
-        week_sale_info = [0, 0, 0, last_week_sales]
+        week_sale_info = [0, 0, 0, last_week_sales, sale_history]
         for sale in last_week_sales:
             week_sale_info[0] += int(sale[2])
             week_sale_info[1] += int(sale[1] * 100) * int(sale[2])

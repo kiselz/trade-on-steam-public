@@ -8,7 +8,7 @@ from ..config import get_config
 import json
 
 class AsyncBrowser:
-    def __init__(self, site_name: str = None, headless: bool = False) -> None:
+    def __init__(self, site_name: str = None, headless: bool = False, chrome_user_data_dir: str = None) -> None:
         """
         Params:
             `site_name (str)`: for which site use browser (needed for cookies) \n
@@ -24,13 +24,16 @@ class AsyncBrowser:
 
         config = get_config()
         self.chrome_exec_path = config['chrome_exec_path']
-        self.chrome_user_data_dir = config['chrome_user_data_dir']
+        if chrome_user_data_dir is not None:
+            self.chrome_user_data_dir = chrome_user_data_dir
+        else:
+            self.chrome_user_data_dir = config['chrome_user_data_dir']
         
         if site_name:
             cookies_str = config[site_name]['cookies']
             self.cookies = json.loads(cookies_str)
 
-    async def __enter__(self):
+    async def __aenter__(self):
         self.playwright = await async_playwright().start()
         # cookies does not work for now
         # self.browser = self.playwright.chromium.launch(headless=False)
@@ -42,7 +45,7 @@ class AsyncBrowser:
         )
         return self
     
-    async def __exit__(self, *args: any):
+    async def __aexit__(self, *args: any):
         if self.browser:
             await self.browser.close()
         await self.context.close()

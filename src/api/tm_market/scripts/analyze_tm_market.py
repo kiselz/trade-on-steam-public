@@ -25,7 +25,7 @@ def collect_info():
     tm_market = TmMarketApi()
     db = Database()
 
-    START_INDEX = 0
+    START_INDEX = 0 
     hash_names = db.get_hash_names()[START_INDEX:]
 
     """"""
@@ -60,7 +60,7 @@ def collect_info():
             ts,
             tm_market_url,
             history,
-            None
+            -1
         )
         db.add_tm_market_sell_orders(hash_name, sell_orders, ts)
         print(f'[{index+START_INDEX}] Added info about {hash_name} to db')
@@ -70,6 +70,7 @@ def collect_info():
         futures = []
         for index, hash_name in enumerate(hash_names):
             futures.append(executor.submit(process_item, hash_name, index))
+            # process_item(hash_name, index)
         
     
     end_time = datetime.now()
@@ -275,13 +276,15 @@ def get_market_supply_demand(calc_supply_functions: list[Callable], version_name
         # if hash_name != 'Glock-18 | Ironwork (Well-Worn)':
         #     continue
         
-        url = TmMarketApi.get_market_url(730, hash_name)
+        tm_market_url = TmMarketApi.get_market_url(730, hash_name)
+        steam_market_url = SteamApi.get_market_url(730, hash_name)
 
         history = db.get_tm_sell_history(hash_name)
         sell_orders = db.get_tm_sell_orders(hash_name)
         tm_avg_price = db.get_tm_avg_price(hash_name)
         tm_discount = db.get_tm_discount(hash_name)
         daily_sale_rate = db.get_tm_last_week_daily_sale_rate(hash_name)
+        steam_avg_price = db.get_steam_last_week_avg_price(hash_name)
 
         if len(history) == 0:
             print(f'[{index}] No sale history available: [{hash_name}]')
@@ -295,10 +298,12 @@ def get_market_supply_demand(calc_supply_functions: list[Callable], version_name
 
         supplies = []
         dates = []
+        price_changes = []
         no_history = ''
         supply_count_inaccuracy = ''
         for day in (1, 3, 7):
             supplies.append({})
+            price_changes.append(None)
 
             # check if there are not enough sell orders entries in db 
             # for the given period of days 
@@ -322,6 +327,19 @@ def get_market_supply_demand(calc_supply_functions: list[Callable], version_name
             for supply_func_index, calc_supply_func in enumerate(calc_supply_functions):
                 supply = calc_supply_func(old_sell_orders, filtered_history, new_sell_orders, tm_avg_price)
                 supplies[-1][version_names[supply_func_index]] = supply
+            
+            
+            old_lowest_price = int(old_sell_orders[0]['price']) if len(old_sell_orders) > 0 else 0
+            new_lowest_price = int(new_sell_orders[0]['price']) if len(new_sell_orders) > 0 else 0
+            if old_lowest_price == 0:
+                price_change = None
+            else:
+                price_change = ((new_lowest_price - old_lowest_price) / old_lowest_price) * 100
+            
+            # happens when new lowest price equals 0
+            # if price_change == -100:
+                # print(f'wtf -100% price chaange: {new_lowest_price} / {old_lowest_price} = {new_lowest_price/old_lowest_price}')
+            price_changes[-1] = price_change
 
             start_date = datetime.fromtimestamp(old_ts)
             end_date = datetime.fromtimestamp(new_ts)
@@ -340,26 +358,45 @@ def get_market_supply_demand(calc_supply_functions: list[Callable], version_name
 
             dates.append(f'{start_date_str} – {end_date_str}')
 
+        """
+        price_changes = [0, 0, 0]
+        new_sell_orders = sell_orders[-1]['sell_orders']
+        if steam_avg_price is not None and steam_avg_price != 0:
+            for i, day in enumerate((1, 3, 7)):
+                diff = int(daily_sale_rate * day - supplies[i]['order_ids_count'])
+                if diff < 0:
+                    continue
+                new_sell_orders = new_sell_orders[diff:]
+                if len(new_sell_orders) == 0:
+                    price_changes[i] = 999
+                    continue
+                lowest_price = int(new_sell_orders[0]['price'])
+                relative_to_steam = (lowest_price - steam_avg_price) / steam_avg_price * 100
+                price_changes[i] = relative_to_steam
+        """
         info = {
             'market_hash_name': hash_name,
-            'url': url,
-            'last_week_avg_price': tm_avg_price,
+            'tm_market_url': tm_market_url,
+            'steam_market_url': steam_market_url,
+            'steam_last_week_avg_price': steam_avg_price,
+            'tm_last_week_avg_price': tm_avg_price,
             'daily_sale_rate': daily_sale_rate,
             'discount': tm_discount,
             'dates_24h': dates[0], 
+            'price_change_24h': price_changes[0],
             'supply_24h': supplies[0],
             'dates_72h': dates[1], 
+            'price_change_72h': price_changes[1],
             'supply_72h': supplies[1],
             'dates_7d': dates[2], 
+            'price_change_7d': price_changes[2],
             'supply_7d': supplies[2],
             'description': no_history + supply_count_inaccuracy,
         }
         print(f'[{index}] Added supply demand info: [{hash_name}]')
         supply_demand_info.append(info)
 
-    supply_demand_info.sort(key=lambda info: info['supply_72h'][version_sorting_key])
     save_json(supply_demand_info, SUPPLY_DEMAND_INFO_FILE_PATH)
-
     # save_json(supply_demand_info, 'api/tm_market/info/supply_demand.json')
 
 def filter_supply_demand(include_item_conditions: Callable):
@@ -370,6 +407,7 @@ def filter_supply_demand(include_item_conditions: Callable):
         if include_item_conditions(entry):
             filtered_supply_demand_info.append(entry)
     
+    filtered_supply_demand_info.sort(key=lambda info: info['price_change_7d'], reverse=True)
     save_json(filtered_supply_demand_info, FILTERED_SUPPLY_DEMAND_INFO_FILE_PATH) 
 
 def calculate_linear_regression(x, y):
@@ -534,7 +572,7 @@ def get_price_changes():
         price_changes[-1]['price_change_24h'] = price_change_24h
         price_changes[-1]['price_change_72h'] = price_change_72h
         price_changes[-1]['price_change_7d'] = price_change_7d
-    price_changes.sort(key=lambda entry: entry['price_change_24h'], reverse=True)
+    price_changes.sort(key=lambda entry: entry['price_change_7d'],)
     save_json(price_changes, 'api/tm_market/info/price_changes.json')
 
 
@@ -565,12 +603,15 @@ if __name__ == "__main__":
     include_item_conditions = lambda entry:  \
                              ('Sticker' not in entry['market_hash_name']) and \
                              (entry['daily_sale_rate'] >= 5) and \
-                             (entry['last_week_avg_price'] >= 2000) and \
-                             (entry['supply_72h']['order_ids_count'] <= 10) and \
-                             ('500' not in entry['description'])
+                             (entry['tm_last_week_avg_price'] >= 5000) and \
+                             (entry['tm_last_week_avg_price'] <= 100000) and \
+                             ('500' not in entry['description']) and \
+                             ('Not enough' not in entry['description']) and \
+                             (entry['price_change_7d'] is not None and entry['price_change_7d'] <= -10) and \
+                             (entry['daily_sale_rate'] * 7 > entry['supply_7d']['order_ids_count'] * 2) # and \
 
-    # get_market_supply_demand([calculate_supply_order_ids, calculate_supply_sell_orders_count], 
-                            #  ['order_ids_count', 'items_count'], 'order_ids_count')
+    # get_market_supply_demand([calculate_supply_order_ids, ], 
+                            #  ['order_ids_count',], 'order_ids_count')
     # filter_supply_demand(include_item_conditions)
 
     # choose_items_to_buy('items_count', 0)

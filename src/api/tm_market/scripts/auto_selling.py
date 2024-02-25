@@ -175,9 +175,10 @@ def trade_request(accounts: list):
 
 if __name__ == "__main__":
     t1 = Thread(target=auto_selling)
-    t2 = Thread(target=ping, args=[['chatthong',]])
-    t3 = Thread(target=trade_request, args=[['chatthong',]])
+    t2 = Thread(target=ping, args=[['chatthong', 'csgoezrollbot']])
+    t3 = Thread(target=trade_request, args=[['chatthong', 'csgoezrollbot']])
     
     t1.start()
     t2.start()
     t3.start()
+

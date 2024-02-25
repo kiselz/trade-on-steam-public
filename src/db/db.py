@@ -104,7 +104,7 @@ class Database:
             )
     
     def add_steam_market_info(self, hash_name: str, last_week_avg_price: int, last_week_sale_amount: int,
-                              url: str, last_updated: int):
+                              url: str, last_updated: int, sell_history: dict):
         """
         Add (or update) steam market info to db
 
@@ -114,8 +114,10 @@ class Database:
             `last_week_sale_amount (int)`: last week sale amount \n
             `url (str)`: url to the item \n
             `last_updated (int)`: timestamp \n
+            `sell_history (dict)`: history of sales \n
         """
         hash_name = Database.escape_hash_name(hash_name)
+        sell_history = Database.escape_hash_name(json.dumps(sell_history))
 
         if self.is_hash_name_in_table(hash_name, 'steam_market'):
             self.cur.execute(
@@ -123,15 +125,16 @@ class Database:
                 SET last_week_avg_price = {last_week_avg_price}, \
                 last_week_sale_amount = {last_week_sale_amount}, \
                 url = \'{url}\', \
-                last_updated = {last_updated} \
+                last_updated = {last_updated}, \
+                sell_history = \'{sell_history}\' \
                 WHERE market_hash_name = \'{hash_name}\' \
                 '
             )
         else:
             self.cur.execute(
                 f'INSERT INTO steam_market( \
-                market_hash_name, last_week_avg_price, last_week_sale_amount, url, last_updated) \
-                VALUES (\'{hash_name}\', {last_week_avg_price}, {last_week_sale_amount}, \'{url}\', {last_updated})'
+                market_hash_name, last_week_avg_price, last_week_sale_amount, url, last_updated, sell_history) \
+                VALUES (\'{hash_name}\', {last_week_avg_price}, {last_week_sale_amount}, \'{url}\', {last_updated}, \'{sell_history}\')'
             )
         
     def get_steam_market_info(self, hash_name: str):
@@ -151,6 +154,38 @@ class Database:
         )
         row = self.cur.fetchone()
         return row
+    
+    def get_steam_sell_history(self, hash_name: str):
+        """
+        Get steam market info
+
+        Params:
+            `hash_name (str)`: market hash name
+        
+        Returns:
+            `sell_history (dict)`: sell history of steam
+        """
+        steam_market_info = self.get_steam_market_info(hash_name)
+        if steam_market_info is not None:
+            return steam_market_info[5]
+        else:
+            return None
+        
+    def get_steam_last_week_avg_price(self, hash_name: str):
+        """
+        Get steam market info
+
+        Params:
+            `hash_name (str)`: market hash name
+        
+        Returns:
+            `sell_history (dict)`: sell history of steam
+        """
+        steam_market_info = self.get_steam_market_info(hash_name)
+        if steam_market_info is not None:
+            return steam_market_info[1]
+        else:
+            return None
 
     def add_tm_market_sell_orders(self, hash_name: str, sell_orders: dict, ts: int):
         """

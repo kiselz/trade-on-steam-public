@@ -1,6 +1,7 @@
 from .trading_schemes.trading_schemes import buy_list_gamerpay_to_steam
 from .trading_schemes.trading_schemes import buy_list_steam_to_tm
 from .trading_schemes.trading_schemes import buy_list_tm_to_steam
+from .trading_schemes.trading_schemes import buy_list_tm_to_steam_v2
 from .trading_schemes.trading_schemes import buy_list_skinport_to_tm
 from .trading_schemes.trading_schemes import buy_list_skinport_to_steam
 from .trading_schemes.trading_schemes import buy_list_lis_skins_to_tm
@@ -35,8 +36,6 @@ def save_json(object, filename):
     with open(file_path, 'w') as file:
         json.dump(object, file)
 
-
-
 def get_sale_stats(start_ts: int, end_ts: int, tracking_id: str = None):
     tm_market = TmMarketApi()
     sale_stat = tm_market.get_sale_stat(start_ts, end_ts, 'csgo', tracking_id)
@@ -47,11 +46,15 @@ if __name__ == "__main__":
     # buy_list_skinport_to_tm(100000, 'csgo', False)
     # buy_list_lis_skins_to_tm(300000, 'csgo')
     # buy_list_skinport_to_steam(100000, 'csgo', False)
-    # buy_list_steam_to_tm(200000, 'csgo')
-    buy_list_tm_to_steam(200000, 'csgo')
+    # buy_list_steam_to_tm(250000, 'csgo')
+    # buy_list_tm_to_steam(250000, 'csgo')
+    buy_list_tm_to_steam_v2(70000, 'csgo')
     # buy_list_steam_to_manncostore(260000, 'tf2', 90)
-    # buy_list_mannco_to_steam(90000, 'tf2', 90)
+    # buy_list_mannco_to_steam(250000, 'tf2', 92)
+
 
     # iterate_buy_info()
+
+    # get_sale_stats(1706111228, 1708706829)
 
     # items = get_trading_items()
