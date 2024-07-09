@@ -146,25 +146,27 @@ def auto_selling():
             refresh(items_status)
             check(items_status)
         
-        time.sleep(10 * 60)
+        time.sleep(1 * 60)
 
 def ping(accounts: list):
     tm_markets: list[TmMarketApi] = []
     for account in accounts:
-        tm_markets.append(TmMarketApi(account))
+        tm_markets.append(TmMarketApi(account, refresh_access_token=True))
     
     while True:
         # this ping works on all platforms
         for tm_market in tm_markets:
-            r = tm_market.ping('csgo')
+            r = tm_market.ping_new('csgo')
             print(f'[{tm_market.account}]: {r}')
+            if not r['success']:
+                tm_market.refresh_access_token()
         
         time.sleep(3 * 60)
 
 def trade_request(accounts: list):
     tm_markets: list[TmMarketApi] = []
     for account in accounts:
-        tm_markets.append(TmMarketApi(account))
+        tm_markets.append(TmMarketApi(account, refresh_access_token=True))
     
     while True:
         for tm_market in tm_markets:
@@ -175,8 +177,8 @@ def trade_request(accounts: list):
 
 if __name__ == "__main__":
     t1 = Thread(target=auto_selling)
-    t2 = Thread(target=ping, args=[['chatthong', 'csgoezrollbot']])
-    t3 = Thread(target=trade_request, args=[['chatthong', 'csgoezrollbot']])
+    t2 = Thread(target=ping, args=[['chatthong',]])
+    t3 = Thread(target=trade_request, args=[['chatthong',]])
     
     t1.start()
     t2.start()

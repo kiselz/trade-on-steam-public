@@ -41,8 +41,7 @@ def get_items(item_prices: list, item_worthness: list, item_ammount: list, avail
         items_prices (list): prices of every item
         item_worthness (list): worthness of every item
         item_ammount (list): ammount of every item
-        available_money (int): available money for buying (cents)
-        swap_prices_worthness (bool): swap array of prices with array of worthness or not
+        available_money (int): available money for buying
 
     Returns:
         bought_items (list[tuple]): index and ammount of bought items 
@@ -67,4 +66,7 @@ def get_items(item_prices: list, item_worthness: list, item_ammount: list, avail
                     i -= 1
                     j = previous_price
                     break
+
+    # filter to return only items which should be bought 
+    bought_items = list(filter(lambda entry: entry[1] > 0, bought_items))
     return bought_items

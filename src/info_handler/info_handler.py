@@ -166,7 +166,7 @@ def collect_items_info_steam(buy_place: BuyPlace, sell_place: SellPlace,
 def scrape_hash_names():
     steam_api = SteamApi()
     db = Database()
-    for start in range(10000, 30001, 100):
+    for start in range(0, 30001, 100):
         steam_listings = steam_api.search_biggest_supply_items('', start, 100, 730, 5)
         for listing in steam_listings['results']:
             hash_name = listing['hash_name']

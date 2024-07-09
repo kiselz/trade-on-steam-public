@@ -1,14 +1,30 @@
 import psycopg2
 import json
+from typing import Literal
 from psycopg2.errors import UniqueViolation, InFailedSqlTransaction
+from ..config import get_config
 
 
 class Database:
     def __init__(self):
-        self.conn = psycopg2.connect("dbname = items_csgo user=postgres password=313nnbbbb")
+        config = get_config()
+        db_name = config['db']['dbname']
+        user = config['db']['user']
+        password = config['db']['password']
+
+        self.conn = psycopg2.connect(f"dbname={db_name} user={user} password={password}")
         self.conn.autocommit = True
         self.cur = self.conn.cursor()
     
+    
+    def get_refresh_token(self, nickname: str):
+        self.cur.execute(f'SELECT refresh_tolen FROM accounts WHERE nickname={nickname}')
+        row = self.cur.fetchone()
+        return row[0]
+
+    def set_refresh_token(self, nickname: str, refresh_token: str):
+        self.cur.execute(f'UPDATE accounts SET refresh_token={refresh_token} WHERE nickname={nickname}')
+
     @staticmethod
     def escape_hash_name(hash_name: str):
         """
@@ -51,7 +67,7 @@ class Database:
         row = self.cur.fetchone()
         return row is not None
     
-    def get_hash_names(self) -> list:
+    def get_hash_names(self) -> list[str]:
         """
         Get all hash names
 
@@ -103,7 +119,32 @@ class Database:
                 VALUES (\'{hash_name}\', \'{sell_history}\', {last_updated}, {daily_sell_rate}, {sell_price}, \'{url}\', {discount})'
             )
     
-    def add_steam_market_info(self, hash_name: str, last_week_avg_price: int, last_week_sale_amount: int,
+    def add_tm_market_supply_info(self, hash_name: str, supply_24h: int, supply_72h: int, supply_7d: int, 
+                                  dates_24h: str, dates_72h: str, dates_7d: str, 
+                                  supply_count_inaccuracy: bool):
+        hash_name = Database.escape_hash_name(hash_name)
+        dates_24h = Database.escape_hash_name(dates_24h)
+        dates_72h = Database.escape_hash_name(dates_72h)
+        dates_7d = Database.escape_hash_name(dates_7d)
+
+        if not self.is_hash_name_in_table(hash_name, 'tm_market'):
+            raise Exception("The skin should be in tm market table!")
+
+        self.cur.execute(
+                f'UPDATE tm_market \
+                SET supply_24h = {supply_24h},\
+                supply_72h = {supply_72h},\
+                supply_7d = {supply_7d},\
+                dates_24h = \'{dates_24h}\',\
+                dates_72h = \'{dates_72h}\',\
+                dates_7d = \'{dates_7d}\', \
+                supply_count_inaccuracy = {supply_count_inaccuracy} \
+                WHERE market_hash_name = \'{hash_name}\''
+        )
+
+    def add_steam_market_info(self, hash_name: str, 
+                              last_week_avg_price: int, last_week_sale_amount: int, last_week_price_change: float,
+                              last_month_avg_price: int, last_month_sale_amount: int, last_month_price_change: float,
                               url: str, last_updated: int, sell_history: dict):
         """
         Add (or update) steam market info to db
@@ -115,6 +156,7 @@ class Database:
             `url (str)`: url to the item \n
             `last_updated (int)`: timestamp \n
             `sell_history (dict)`: history of sales \n
+            `last_week_price_change (float)`: last week price change in percentages\n
         """
         hash_name = Database.escape_hash_name(hash_name)
         sell_history = Database.escape_hash_name(json.dumps(sell_history))
@@ -124,6 +166,10 @@ class Database:
                 f'UPDATE steam_market \
                 SET last_week_avg_price = {last_week_avg_price}, \
                 last_week_sale_amount = {last_week_sale_amount}, \
+                last_week_price_change = {last_week_price_change}, \
+                last_month_avg_price = {last_month_avg_price}, \
+                last_month_sale_amount = {last_month_sale_amount}, \
+                last_month_price_change = {last_month_price_change}, \
                 url = \'{url}\', \
                 last_updated = {last_updated}, \
                 sell_history = \'{sell_history}\' \
@@ -133,8 +179,14 @@ class Database:
         else:
             self.cur.execute(
                 f'INSERT INTO steam_market( \
-                market_hash_name, last_week_avg_price, last_week_sale_amount, url, last_updated, sell_history) \
-                VALUES (\'{hash_name}\', {last_week_avg_price}, {last_week_sale_amount}, \'{url}\', {last_updated}, \'{sell_history}\')'
+                market_hash_name, \
+                last_week_avg_price, last_week_sale_amount, last_week_price_change, \
+                last_month_avg_price, last_month_sale_amount, last_month_price_change, \
+                last_updated, sell_history ) \
+                VALUES (\'{hash_name}\', \
+                {last_week_avg_price}, {last_week_sale_amount}, {last_week_price_change}, \
+                {last_month_avg_price}, {last_month_sale_amount}, {last_month_price_change}, \
+                \'{url}\', {last_updated}, \'{sell_history}\')'
             )
         
     def get_steam_market_info(self, hash_name: str):
@@ -154,7 +206,7 @@ class Database:
         )
         row = self.cur.fetchone()
         return row
-    
+
     def get_steam_sell_history(self, hash_name: str):
         """
         Get steam market info
@@ -187,6 +239,7 @@ class Database:
         else:
             return None
 
+
     def add_tm_market_sell_orders(self, hash_name: str, sell_orders: dict, ts: int):
         """
         Add (or update) a sell order for the item on tm market
@@ -205,7 +258,7 @@ class Database:
             VALUES (\'{hash_name}\', \'{sell_orders}\', {ts})'
         )
     
-    def get_tm_sell_orders(self, hash_name: str) -> dict:
+    def get_tm_sell_orders(self, hash_name: str, count: int = 0):
         """
         Get all sell orders for given hash name
 
@@ -216,11 +269,36 @@ class Database:
         
         self.cur.execute(
             f'SELECT sell_order, ts FROM tm_market_sell_orders WHERE market_hash_name = \'{hash_name}\' \
-              ORDER BY ts asc'
+              ORDER BY ts desc LIMIT {count}'
         )
         rows = self.cur.fetchall()
         sell_orders = [{"sell_orders": row[0], "ts": row[1]} for row in rows]
         return sell_orders
+
+    def get_all_tm_sell_orders(self) -> dict:
+        """
+        Get all tm sell orders for all items
+        """
+        self.cur.execute(
+            'SELECT market_hash_name, sell_order, ts FROM tm_market_sell_orders \
+             ORDER BY ts desc'
+        )
+        rows = self.cur.fetchall() # pc starts lagging, i need another way of doing it
+        sell_orders_dict = {}
+        for row in rows:
+            market_hash_name = row[0]
+            sell_orders = row[1]
+            ts = row[2]
+
+            if sell_orders_dict.get(market_hash_name):
+                sell_orders_dict[market_hash_name]['sell_orders'].append(sell_orders)
+                sell_orders_dict[market_hash_name]['ts'].append(ts)
+            else:
+                sell_orders_dict[market_hash_name] = {
+                        'sell_orders': [sell_orders],
+                        'ts': [ts]
+                }
+        return sell_orders_dict
     
     def get_tm_avg_price(self, hash_name: str) -> int:
         """
@@ -275,7 +353,7 @@ class Database:
             return 0
         
         return row[0]   
-    def get_tm_sell_history(self, hash_name: str) -> dict:
+    def get_tm_sell_history(self, hash_name: str):
         """
         Get sale history for given hash name
 
@@ -290,3 +368,62 @@ class Database:
         row = self.cur.fetchone()
 
         return row[0] if row is not None else []
+
+    def get_items(self, type: Literal['falling', 'raising']) -> dict[str, dict]:
+        """
+        Get items that are falling or raising in price last week on steam
+        """
+
+        comparison_str = "<= 6" if type == "falling" else "> 0"
+
+        self.cur.execute(
+            f'SELECT steam_market.market_hash_name, steam_market.url, \
+            steam_market.last_week_avg_price, steam_market.last_week_sale_amount, steam_market.last_week_price_change, \
+            steam_market.last_month_avg_price, steam_market.last_month_sale_amount, steam_market.last_month_price_change, \
+            tm_market.url, tm_market.sell_rate, \
+            tm_market.supply_24h, tm_market.supply_72h, tm_market.supply_7d, \
+            tm_market.dates_24h, tm_market.dates_72h, tm_market.dates_7d, \
+            tm_market.supply_count_inaccuracy, tm_market_sell_orders.sell_order \
+            FROM steam_market \
+            LEFT JOIN tm_market ON steam_market.market_hash_name = tm_market.market_hash_name \
+            LEFT JOIN tm_market_sell_orders ON steam_market.market_hash_name = tm_market_sell_orders.market_hash_name \
+            WHERE steam_market.last_week_price_change {comparison_str} \
+            ORDER BY tm_market_sell_orders.ts desc'
+        )   
+        
+        rows = self.cur.fetchall()
+        items = []
+        items = {}
+        for row in rows:
+            hash_name = row[0]
+            if not items.get(hash_name):
+                items[hash_name] = {}
+                items[hash_name]['market_hash_name'] = row[0]
+                items[hash_name]['steam_market_url'] = row[1] 
+
+                items[hash_name]['steam_market_last_week_avg_price'] = row[2]
+                items[hash_name]['steam_market_last_week_sale_amount'] = row[3]
+                items[hash_name]['steam_market_last_week_price_change'] = row[4]
+
+                items[hash_name]['steam_market_last_month_avg_price'] = row[5]
+                items[hash_name]['steam_market_last_month_sale_amount'] = row[6]
+                items[hash_name]['steam_market_last_month_price_change'] = row[7]
+
+                items[hash_name]['tm_market_url'] = row[8]
+
+                items[hash_name]['tm_market_daily_sale_rate'] = row[9]
+
+                items[hash_name]['tm_market_supply_24h'] = row[10]
+                items[hash_name]['tm_market_supply_72h'] = row[11]
+                items[hash_name]['tm_market_supply_7d'] = row[12]
+
+                items[hash_name]['tm_market_dates_24h'] = row[13]
+                items[hash_name]['tm_market_dates_72h'] = row[14]
+                items[hash_name]['tm_market_dates_7d'] = row[15]
+
+                items[hash_name]['tm_market_supply_count_inaccuracy'] = row[16]
+
+                items[hash_name]['tm_market_sell_orders'] = [row[17]]
+            else:
+                items[hash_name]['tm_market_sell_orders'].append(row[17])
+        return items

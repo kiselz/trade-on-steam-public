@@ -10,6 +10,8 @@ from ..api.steam.steam_api import SteamApi
 from ..api.tm_market.tm_market_api import TmMarketApi
 from ..api.gamerpay.gamerpay import GamerPayMarket
 from ..api.manncostore.manncostore import Manncostore
+from ..api.steam.enums import AppIds
+from ..db.db import Database
 from datetime import datetime
 import os
 import time
@@ -87,45 +89,30 @@ def buy_list_tm_to_steam(balance: int, game: str):
     ])
     calculate_overall_info()
 
-def buy_list_tm_to_steam_v2(balance: int, game: str):
+def buy_list_tm_to_steam_v2(balance: int, app_id: AppIds):
     """
     """
     tm_market = TmMarketApi()
     steam = SteamApi()
-    app_id = SteamApi.get_app_id(game)
+    db = Database()
 
-    steam_prices = {}
-    for search_count in range(0, 20001, 100):
-        print(f'[{search_count}/20000]')
+    
+    steam_prices = steam.get_price_table(app_id.value)
 
-        search_results = steam.search_biggest_supply_items('', search_count, 100, app_id, 5)
-
-        if len(search_results['results']) == 0:
-            continue
-
-        if 'pуб' not in search_results['results'][0]['sell_price_text']:
-            raise Exception('Refresh cookie for steam!') 
-        
-        for listing_index, results in enumerate(search_results['results']):
-            hash_name = results['hash_name']
-            steam_prices[hash_name] = {
-                'price': SteamApi.get_seller_receive_price(results['sell_price'])
-            }
-            print(f'[{search_count+listing_index}/20000] Added price info of {hash_name}')
-        
-
-    tm_items_arr = tm_market.get_item_prices(game, 'rub')['items']
+    tm_items_arr = tm_market.get_item_prices(app_id.name.lower(), 'rub')['items']
     tm_items_dict = {}
     for item in tm_items_arr:
         hash_name = item['market_hash_name']
+        steam_info = db.get_steam_market_info(hash_name)
+        last_week_steam_sales = steam_info[2] if steam_info is not None else 0
         tm_price = int(float(item['price']) * 100)
         tm_items_dict[hash_name] = {
             'hash_name': hash_name,
             'tm_price': tm_price,
             'steam_price': 0,
-            'tm_url': TmMarketApi.get_market_url(app_id, hash_name),
-            'steam_url': SteamApi.get_market_url(app_id, hash_name)
-
+            'steam_last_week_sales': last_week_steam_sales,
+            'tm_url': TmMarketApi.get_market_url(app_id.value, hash_name),
+            'steam_url': SteamApi.get_market_url(app_id.value, hash_name)
         }
     
     for hash_name in tm_items_dict:
@@ -133,7 +120,7 @@ def buy_list_tm_to_steam_v2(balance: int, game: str):
 
         if hash_name not in steam_prices:
             continue
-        steam_price = steam_prices[hash_name]['price']
+        steam_price = SteamApi.get_seller_receive_price(steam_prices[hash_name])
         tm_price = tm_items_dict[hash_name]['tm_price']
 
         roi = ((steam_price - tm_price) / tm_price) * 100
@@ -143,13 +130,16 @@ def buy_list_tm_to_steam_v2(balance: int, game: str):
     tm_items_arr = list(tm_items_dict.values())
     tm_items_arr.sort(key=lambda item: item['roi'], reverse=True)
     save_json(tm_items_arr, 'info_handler/TM_TO_STEAM.json')
-
+    print('saved data to info_handler/TM_TO_STEAM.json')
+    
     tm_to_steam = open_json('info_handler/TM_TO_STEAM.json')
     good_item_conditions = lambda item: item['roi'] >= 20 and \
-                                        item['tm_price'] >= 10000 and item['tm_price'] <= balance #and \
+                                        item['tm_price'] >= 5000 and item['tm_price'] <= balance and \
+                                        item['steam_last_week_sales'] >= 50
     
     tm_to_steam = list(filter(good_item_conditions, tm_to_steam))
     save_json(tm_to_steam, 'info_handler/FILTERED_TM_TO_STEAM.json')
+    print('saved data to info_handler/FILTERED_TM_TO_STEAM.json')
 
 
 """MANNCOSTORE MARKET"""
@@ -251,6 +241,7 @@ def buy_list_skinport_to_steam(balance: int, game: str, use_cached_info: bool = 
     app_id = SteamApi.get_app_id(game)
 
     set_steam_info(items_info, app_id, f'{game}_skinport_to_steam.json')
+
 
     skinport_to_steam = open_json(f'info_handler/{game}_skinport_to_steam.json')
     filter_items_info(skinport_to_steam, False, 0, 999, 100, 1500000, f'filtered_{game}_skinport_to_steam.json', 1)

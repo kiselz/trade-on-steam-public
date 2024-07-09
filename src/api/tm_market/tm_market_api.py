@@ -37,10 +37,16 @@ SEARCH_BUTTON_SELECTOR = 'div.input-button.ng-star-inserted.is-background'
 class TmMarketApi():
     SALE_FEE = 0.05
 
-    def __init__(self, account: str = 'chatthong', browser: Browser = None):
+    def __init__(self, account: str = 'chatthong', browser: Browser = None, 
+                 refresh_access_token: bool = False):
         self.browser = browser
         self.account = account
         self.api_key = get_config()['csgo-tm']['api_key'][account]
+
+        self.access_token = None
+        if refresh_access_token:
+            steam = SteamApi(account)
+            self.access_token = steam.get_webapi_token()
     
     def make_request(self, get_json=True, put_api_key=True, *options, **kwargs):
         """
@@ -75,7 +81,8 @@ class TmMarketApi():
                     return None
                 else:
                     time.sleep(3)
-            except ProxyError and Exception:
+            except ProxyError and Exception as e:
+                print(e)
                 time.sleep(3)
         if get_json:
             return r.json()
@@ -134,6 +141,21 @@ class TmMarketApi():
         else:
             url = base_url + '?' + urlencode({'search': item_name})
             return url
+
+    def refresh_access_token(self):
+        """
+        refresh access token for enabling sales
+        """
+        steam = SteamApi(self.account)
+        self.access_token = steam.get_webapi_token()
+
+    def get_balance(self):
+        """
+        Get balance on the site
+        """
+        url = self.get_api_url('csgo') + '/get-money'
+        r = self.make_request(url=url, method='get')
+        return r
 
     def get_operation_history(self, start_date: int, end_date: int, game: str):
         """
@@ -208,7 +230,7 @@ class TmMarketApi():
         end_datetime = datetime.fromtimestamp(end_date)        
 
         sale_stat = {
-            'time_period': f'{start_datetime.date()} / {end_datetime.date()}',
+            'time_period': f'{start_datetime.date()} - {end_datetime.date()}',
             'total_cost': 0,
             'total_revenue': 0,
             'total_profit': 0,
@@ -723,6 +745,16 @@ class TmMarketApi():
         r = self.make_request(method='get', url=url)
         return r
 
+    def ping_new(self, game: str):
+        url = self.get_api_url(game) + '/ping-new'
+
+        js = {
+            'access_token': self.access_token
+        }
+
+        r = self.make_request(method='post', url=url, json=js)
+        return r
+
 
     def set_price(self, game: str, item_id: str, price: int, currency: str):
         """
@@ -873,6 +905,31 @@ class TmMarketApi():
 
         r = self.make_request(method='post', url=url, headers=headers, json=json)
         return r['data']['history']
+
+    @staticmethod
+    def buy_from_sell_orders(sell_orders: list, buy_amount: int) -> list:
+        """
+        'Buy' from the given sell_orders and get the result \n
+        Sell orders are from `self.get_item_sell_orders` method
+        """
+        lindex = 0
+
+        new_sell_orders = copy.deepcopy(sell_orders)
+
+        while buy_amount > 0:
+            if lindex == len(new_sell_orders):
+                break
+            
+            if new_sell_orders[lindex]['extra']['volume'] <= buy_amount:
+                buy_amount -= new_sell_orders[lindex]['extra']['volume']
+                lindex += 1
+            else:
+                new_sell_orders[lindex]['extra']['volume'] -= buy_amount
+                buy_amount = 0
+        
+        return new_sell_orders[lindex:]
+
+
 
     def get_item_listings(self, app_id: int, hash_name: str):
         game = SteamApi.get_game(app_id)

@@ -2,7 +2,7 @@
 
 This project is responsible for trading mostly on csgo tm market.
 
-The idea was to make money by finding "good" (high roi) skins on first platform (gamerpay, bitskins, steam) to sell them on second platform (tm market).
+The idea was to make money by finding "good" (high roi) skins on first platform (gamerpay, bitskins, steam) to sell them on the second platform (tm market).
 
 ## Installation
 ```bash

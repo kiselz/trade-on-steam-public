@@ -24,11 +24,42 @@ def open_spreadsheet(sh_name: str):
         except Exception as e:
             print(e)
             if 'invalid_grant' in str(e):
-                print('Refresh the token for google spreadsheets')
-                return
+                raise Exception('Refresh the token for google spreadsheets')
             print('Error happened while opening a spreadsheet. Trying to open again...')
             time.sleep(10)
 
+
+def update_trading_item(hash_name: str, buy_price: str, buy_place_url: str,
+                        sell_price: str, sell_place_url: str):
+    """
+    Update or add a new trading item
+    """
+    sh = open_spreadsheet('steam investment')
+    if sh is None:
+        return 
+
+    # sometimes an error appears during an opening of a worksheet 
+    while True:
+        try:
+            wh = sh.worksheet('trading')
+            break
+        except Exception as e:
+            print('error while getting a worksheet, trying again')
+            time.sleep(3)
+
+    values = list(map(lambda entry: entry[0], wh.get_values('A1:A999')))
+    row_number = len(values) + 1
+    for index, value in enumerate(values):
+        if value == hash_name:
+            row_number = index + 1
+            break
+
+    hash_name_cell = Cell(row_number, 1, hash_name)
+    buy_price_cell = Cell(row_number, 5, buy_price)
+    sell_price_cell = Cell(row_number, 8, sell_price)
+    cells_list = [hash_name_cell, buy_price_cell, sell_price_cell]
+    wh.update_cells(cells_list, ValueInputOption.user_entered)
+    
 
 def get_trading_items(tracking_id: str = None):
     """
@@ -46,7 +77,15 @@ def get_trading_items(tracking_id: str = None):
     sh = open_spreadsheet('steam investment')
     if sh is None:
         return 
-    wh = sh.worksheet('trading')
+
+    # sometimes an error appears during an opening of a worksheet 
+    while True:
+        try:
+            wh = sh.worksheet('trading')
+            break
+        except Exception as e:
+            print('error while getting a worksheet, trying again')
+            time.sleep(3)
 
     wh_items = wh.get(f'A2:M200')
 
@@ -156,35 +195,43 @@ def add_trading_item(hash_name: str, buy_price: str, sell_price: str,
     wh.update_cells(cells_list, ValueInputOption.user_entered) # 0 0 0
 
 
-def get_in_game_items():
+def get_in_game_items(worksheet_name: str):
     sh = open_spreadsheet('steam investment')
     if sh is None:
         return
-    wh = sh.worksheet('in-game items')
+    wh = sh.worksheet(worksheet_name)
     
     items = []
-    wh_items = wh.get(f'A2:A200')
+    wh_items = wh.get(f'A2:A999')
     for row in wh_items:
         hash_name = row[0]
         items.append(hash_name)
     
     return items
 
-def update_in_game_item_sale_volume(row: int, sale_volume: int):
+def update_in_game_item_sale_volume(worksheet_name: str, row: int, sale_volume: int):
     sh = open_spreadsheet('steam investment')
     if sh is None:
         return
-    wh = sh.worksheet('in-game items')
+    wh = sh.worksheet(worksheet_name)
 
     wh.update(f'G{row}', sale_volume)
 
-def add_in_game_item(app_id: int, hash_name: str, item_id: int, price: int, currency: str,
+def update_in_game_item_avg_price(worksheet_name: str, row: int, avg_price: int):
+    sh = open_spreadsheet('steam investment')
+    if sh is None:
+        return
+    wh = sh.worksheet(worksheet_name)
+
+    wh.update(f'H{row}', avg_price)
+
+def add_in_game_item(worksheet_name: str, app_id: int, hash_name: str, item_id: int, price: int, currency: str,
                      steam_url: str, tm_url: str, tm_montly_sale_volume: int = 0):
     sh = open_spreadsheet('steam investment')
     if sh is None:
         return
 
-    wh = sh.worksheet('in-game items')
+    wh = sh.worksheet(worksheet_name)
 
     values = wh.get_values('A1:A999')
     last_row_count = len(values)
