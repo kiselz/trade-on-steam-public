@@ -1,5 +1,8 @@
 import os
 import json
+from datetime import datetime
+import traceback
+
 
 def open_json(filename: str):
     dir_ = os.path.abspath(os.path.dirname(__file__))
@@ -33,3 +36,22 @@ def play_coin_sound():
     Plays a coin sound
     """
     _ = os.system('mpg123 src/api/tm_market/scripts/coin.mp3')
+
+
+# decorator that calculates how long the function was running
+def measure_time(func):
+    def inner(*args, **kwargs):
+        start_time = datetime.now()
+        try:
+            func(*args, **kwargs)
+        except Exception:
+            traceback.print_exc()
+
+        end_time = datetime.now()
+        work_time_seconds = (end_time - start_time).total_seconds()
+        work_time_hours = int(work_time_seconds / 3600) 
+        work_time_minutes = int((work_time_seconds % 3600) / 60)
+        work_time_seconds =  (work_time_seconds % 3600) % 60
+        print(f'Method worked for {work_time_hours} hours {work_time_minutes} mins and {work_time_seconds:.2f} seconds')
+
+    return inner

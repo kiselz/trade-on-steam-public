@@ -1,4 +1,5 @@
 from ..tm_market_api import TmMarketApi
+from ...steam.enums import AppIds
 from threading import Thread
 import time
 
@@ -33,7 +34,7 @@ def seach_for_float(hash_name: str, max_price: int,
             float_ = float(sell_order['extra']['float'])
             item_id = sell_order['id']
             if float_ >= min_float and float_ <= max_float:
-                tm_market.buy_item('csgo', hash_name, price, item_id, track_id)
+                tm_market.buy_item(AppIds.CSGO, hash_name, price, item_id, track_id)
                 bought_amount += 1
                 print(f'[{hash_name}] [{bought_amount}/{buy_amount}] Bought 1 item with {float_:2} float.')
 

@@ -1,5 +1,6 @@
 import gspread
 import time
+from ..api.steam.enums import AppIds
 from google.auth.exceptions import RefreshError
 from gspread.cell import Cell
 from gspread.utils import ValueInputOption
@@ -29,7 +30,7 @@ def open_spreadsheet(sh_name: str):
             time.sleep(10)
 
 
-def update_trading_item(hash_name: str, buy_price: str, buy_place_url: str,
+def update_trading_item(hash_name: str, app_id: AppIds, buy_price: str, buy_place_url: str,
                         sell_price: str, sell_place_url: str):
     """
     Update or add a new trading item
@@ -48,6 +49,7 @@ def update_trading_item(hash_name: str, buy_price: str, buy_place_url: str,
             time.sleep(3)
 
     values = list(map(lambda entry: entry[0], wh.get_values('A1:A999')))
+    # if a hash name wasn't found, add the item to the end of the table
     row_number = len(values) + 1
     for index, value in enumerate(values):
         if value == hash_name:
@@ -55,13 +57,16 @@ def update_trading_item(hash_name: str, buy_price: str, buy_place_url: str,
             break
 
     hash_name_cell = Cell(row_number, 1, hash_name)
+    app_id_cell = Cell(row_number, 3, app_id.name.lower())
     buy_price_cell = Cell(row_number, 5, buy_price)
+    buy_place_url_cell = Cell(row_number, 7, buy_place_url)
     sell_price_cell = Cell(row_number, 8, sell_price)
-    cells_list = [hash_name_cell, buy_price_cell, sell_price_cell]
+    sell_place_url_cell = Cell(row_number, 10, sell_place_url)
+    cells_list = [hash_name_cell, app_id_cell, buy_price_cell, buy_place_url_cell, sell_price_cell, sell_place_url_cell]
     wh.update_cells(cells_list, ValueInputOption.user_entered)
     
 
-def get_trading_items(tracking_id: str = None):
+def get_trading_items(tracking_id: str = ''):
     """
     Get all items bought for trading and their information
 
@@ -104,12 +109,12 @@ def get_trading_items(tracking_id: str = None):
         
         buy_price = row[4].replace(',', '').split()[0]
         buy_price = int(float(buy_price) * 100)
-        buy_price_currency = row[4].split()[1]
+        # buy_price_currency = row[4].split()[1]
         buy_place = row[6]
         
         sell_price = row[7].replace(',', '').split()[0]
         sell_price = int(float(sell_price) * 100)
-        sell_price_currency = row[8].split()[1]
+        # sell_price_currency = row[7].split()[1]
         sell_place = row[9]
 
         item_tracking_id = row[12] if len(row) >= 13 else None
@@ -117,7 +122,7 @@ def get_trading_items(tracking_id: str = None):
         if hash_name == '':
             continue
 
-        if tracking_id is not None and item_tracking_id != tracking_id:
+        if tracking_id != '' and item_tracking_id != tracking_id:
             continue
 
         if hash_name not in items:
@@ -127,10 +132,10 @@ def get_trading_items(tracking_id: str = None):
                 'platform': platform,
                 'account': account,
                 'buy_price': buy_price,
-                'buy_price_currency': buy_price_currency,
+                # 'buy_price_currency': buy_price_currency,
                 'buy_place': buy_place,
                 'sell_price': sell_price,
-                'sell_price_currency': sell_price_currency,
+                # 'sell_price_currency': sell_price_currency,
                 'sell_place': sell_place,
                 'tracking_id': item_tracking_id,
             }
@@ -195,17 +200,21 @@ def add_trading_item(hash_name: str, buy_price: str, sell_price: str,
     wh.update_cells(cells_list, ValueInputOption.user_entered) # 0 0 0
 
 
-def get_in_game_items(worksheet_name: str):
+def get_in_game_items(worksheet_name: str) -> list:
     sh = open_spreadsheet('steam investment')
-    if sh is None:
-        return
     wh = sh.worksheet(worksheet_name)
     
     items = []
-    wh_items = wh.get(f'A2:A999')
+    wh_items = wh.get(f'A2:G999')
     for row in wh_items:
         hash_name = row[0]
-        items.append(hash_name)
+        item_id = int(row[1])
+        in_game_price = int(float(row[2].split(' ')[0]) * 100)
+        items.append({
+            'hash_name': hash_name,
+            'item_id': item_id,
+            'price': in_game_price
+        })
     
     return items
 

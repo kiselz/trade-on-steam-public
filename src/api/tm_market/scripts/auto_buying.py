@@ -1,69 +1,139 @@
 from ..tm_market_api import TmMarketApi
 from ...steam.steam_api import SteamApi
+from ...steam.scripts.auto_selling import relist_steam_sell_orders
+from ...steam.enums import AppIds, Currency
 from ....db.db import Database
 from ....utils import *
+from datetime import datetime, timedelta
 import time
 
 
-def buy_profit_items(min_price: float, max_price: float, min_roi: int, min_last_week_sales: int):
-    """
-    Buy profit items to sale on steam
+# how much (maximum) does it take for confirmator to create a new listing
+CONFIRMATOR_CHECK_PAUSE_SEC = 60
 
-    Params:
-        `min_price (float)`: min price in rubles \n
-        `max_price (float)`: max price in rubles \n
-        `min_roi (int)`: min roi in percentage \n
-        `min_last_week_sales (int)`: minimum amount of sales on steam last week
+def buy_profit_items(app_id: AppIds, min_roi: float, balance_threshold: int = 10000, min_item_price: int = 1000,
+                     min_last_month_sales_count: int = 300):
+    """
+    Buy profit items to sell on steam
     """
     
+    PAUSE_SECONDS = 5 * 60
+
     steam = SteamApi()
     tm = TmMarketApi()
-    db = Database()
+    balance = tm.get_balance()
+    
+    total_spent_balance = 0
 
-    hash_names = db.get_hash_names()
-    page_number = 0
-    buy_info = []
-    for hash_name in hash_names:
-        steam_info = db.get_steam_market_info(hash_name)
-        
-        if steam_info is None:
-            print(f'[{hash_name}]: No steam info')
-            continue
-        
-        steam_avg_price, last_week_sales, steam_url = steam_info[1], steam_info[2], steam_info[3]
-        steam_avg_price = SteamApi.get_seller_receive_price(steam_avg_price)
-        if last_week_sales < min_last_week_sales:
-            print(f'[{hash_name}]: Only {last_week_sales} sales last ')
-            continue
+    bought_hash_names = set()
+    sell_listings = steam.get_my_sell_listings()
+    for listing in sell_listings:
+        bought_hash_names.add(listing['hash_name'])
 
-        tm_url = TmMarketApi.get_market_url('csgo', hash_name)
+    inventory = steam.get_user_inventory(app_id.value, 2)
+    for hash_name in inventory:
+        bought_hash_names.add(hash_name)
+    
+    steam_price_table = steam.get_price_table(app_id.value)
+
+    try_count = 0
+    while balance >= balance_threshold:
+        print(f'Current balance: {balance}')
+
+        if try_count % 10 == 0:
+            steam_price_table = steam.get_price_table(app_id.value)
+
+        tm_items_arr = tm.get_item_prices(app_id.name.lower(), 'RUB')['items']
+        tm_price_table = {item['market_hash_name']: int(float(item['price']) * 100) for item in tm_items_arr}
+        roi_table = {}
+
+        for hash_name, tm_price in tm_price_table.items():
+            if hash_name not in steam_price_table:
+                continue
+            
+            steam_price = steam_price_table[hash_name]
+            steam_price = SteamApi.get_seller_receive_price(steam_price)
+            roi = (steam_price - tm_price) / tm_price * 100
+            roi_table[hash_name] = roi
         
-        good_sell_orders = []
-        sell_orders = tm.get_item_sell_orders('csgo', hash_name)
-        for sell_order in sell_orders:
-            buy_price = sell_order['price']
-            roi = ((steam_avg_price - buy_price) / buy_price) * 100
-            if roi < min_roi:
+        # items that cost less than a current balance and roi of these items is more than min roi
+        roi_table = {key: roi_table[key] for key in roi_table 
+                     if roi_table[key] >= min_roi and tm_price_table[key] <= balance and tm_price_table[key] >= min_item_price}
+        print(f'Count of potentially good items: {len(roi_table)}')
+
+        for hash_name, roi in roi_table.items():
+            if balance < balance_threshold:
                 break
+
+            if hash_name in bought_hash_names:
+                continue
+
+            steam_sale_info = steam.get_sale_info(app_id.value, hash_name)
+            tm_orders = tm.get_item_listings(app_id.value, hash_name)
+
+            last_month_avg_price = SteamApi.get_seller_receive_price(steam_sale_info['last_month_avg_price'])
+            last_month_sale_count = steam_sale_info['last_month_sales_count']
+            tm_price = tm_price_table[hash_name]
+            last_month_roi = (last_month_avg_price - tm_price) / tm_price * 100
+            steam_price = steam_price_table[hash_name]
+            steam_price = SteamApi.get_seller_receive_price(steam_price)
+
+            tm_orders = list(filter(
+                lambda order: order['price'] != 0 and ((last_month_avg_price - order['price']) / order['price'] * 100 >= min_roi), 
+                tm_orders))
+            
+            buy_count = int(steam_sale_info['last_month_sales_count'] / 30)
+
+            if last_month_avg_price <= steam_price and \
+                last_month_sale_count >= min_last_month_sales_count and len(tm_orders) > 0:
+                bought_hash_names.add(hash_name)
+
+                index = 0
+                while buy_count > 0 and index < len(tm_orders) and balance >= balance_threshold: 
+                    curr_buy_count = min(tm_orders[index]['is_tradable_amount'], buy_count)
+                    curr_price = tm_orders[index]['price']
+                    curr_buy_count = min(curr_buy_count, int(balance / curr_price))
+                    if curr_buy_count == 0:
+                        break
+
+                    print(f'Buying {hash_name}: {curr_buy_count}x')
+                    for _ in range(curr_buy_count):
+                        tm.buy_item(app_id, hash_name, curr_price)
+                        time.sleep(5)
+
+                    balance -= curr_price * curr_buy_count
+                    total_spent_balance += curr_price * curr_buy_count
+                    buy_count -= curr_buy_count
+                    index += 1
+
             else:
-                good_sell_orders.append(sell_order)
-        
-        if len(good_sell_orders) == 0:
-            print(f'[{hash_name}]: No good sell orders')
-        else:
-            buy_info.append({
-                'hash_name': hash_name,
-                'buy_url': tm_url,
-                'sell_url': steam_url,
-                'steam_avg_price': steam_avg_price,
-                'min_roi': (steam_avg_price - good_sell_orders[-1]['price']) / good_sell_orders[-1]['price'] * 100,
-                'good_orders': good_sell_orders,
-            })
-            save_json(buy_info, 'api/tm_market/info/buy_info.json')
-            # os.system('mpg123 src/api/tm_market/scripts/coin.mp3')
-            print(f'[{hash_name}]: Perfect')
+                print(f'Not buying {hash_name}')
+
+            print(f'Total spent balance: {total_spent_balance}')
+
+        if balance < balance_threshold:
+            break
+
+        print(f'Sleeping for {PAUSE_SECONDS} seconds')
+        time.sleep(PAUSE_SECONDS)
+        balance = tm.get_balance()
+        try_count += 1
+
+
+def relist_steam_sell_orders_new(app_id: AppIds, min_roi: float):
+    tm = TmMarketApi()
+    # getting buy prices from tm market
+    end_date = datetime.now()
+    start_date = end_date - timedelta(days=11)
+
+    buy_prices = tm.get_buy_prices(app_id, start_date, end_date)
+
+    relist_steam_sell_orders(app_id, min_roi, buy_prices)
+
 
 if __name__ == "__main__":
-    steam = SteamApi()
-    # print(steam.get_last_week_sale_info(730, 'Snakebite Case', 2456, None))
-    buy_profit_items(0, 0, 40, 100)
+    min_roi = 35
+
+    buy_profit_items(AppIds.CSGO, min_roi)
+    # time.sleep(5 * 60)
+    # relist_steam_sell_orders_new(AppIds.DOTA2, min_roi)

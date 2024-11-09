@@ -1,6 +1,9 @@
 .vscode/
-*_data_dir/
+
+data_dirs/
+
 venv/
+
 __pycache__/
 
 

@@ -75,7 +75,7 @@ def check(items_status):
         
         platform = item['platform']
         account = item['account']
-        tm_market = items_status['accounts'][account]
+        tm_market: TmMarketApi = items_status['accounts'][account]
         
         sell_orders = tm_market.get_item_sell_orders(platform, hash_name)
         lowest_price = sell_orders[0]['price']
@@ -100,7 +100,10 @@ def check(items_status):
                         time.sleep(1)
                     print(f'Relisted {hash_name}: curr price = {lowest_price-1}')
                 else:
-                    print(f'Do nothing with {hash_name}: lowest price = {lowest_price}, min sell price = {min_sell_price}')
+                    for item_id in item['item_ids_on_sale']:
+                        tm_market.set_price(platform, item_id, 0, 'RUB')
+                        time.sleep(1)
+                    print(f'Removed from the sale {hash_name}: lowest price = {lowest_price}, min sell price = {min_sell_price}')
             else:
                 print(f'Do nothing with {hash_name}: its good')
 
@@ -151,22 +154,22 @@ def auto_selling():
 def ping(accounts: list):
     tm_markets: list[TmMarketApi] = []
     for account in accounts:
-        tm_markets.append(TmMarketApi(account, refresh_access_token=True))
+        tm_markets.append(TmMarketApi(account, refresh_access_token=False))
     
     while True:
         # this ping works on all platforms
         for tm_market in tm_markets:
             r = tm_market.ping_new('csgo')
             print(f'[{tm_market.account}]: {r}')
-            if not r['success']:
-                tm_market.refresh_access_token()
+            # if not r['success']:
+            #     tm_market.refresh_access_token()
         
         time.sleep(3 * 60)
 
 def trade_request(accounts: list):
     tm_markets: list[TmMarketApi] = []
     for account in accounts:
-        tm_markets.append(TmMarketApi(account, refresh_access_token=True))
+        tm_markets.append(TmMarketApi(account, refresh_access_token=False))
     
     while True:
         for tm_market in tm_markets:

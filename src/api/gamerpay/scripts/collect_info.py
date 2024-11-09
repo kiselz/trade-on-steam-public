@@ -7,7 +7,7 @@ from ....db.db import Database
 
 def get_hash_name(item_info: dict):
     """
-    item_info – js object obtained by search function
+    item_info – js object obtained by the search function
     """
     
     if item_info['wearName'] is None:

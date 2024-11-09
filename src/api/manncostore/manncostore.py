@@ -1,16 +1,17 @@
+from ..steam.enums.enums import AppIds
 from ...browser.undetected_browser import UndetectedWedDriver 
 from selenium import webdriver
-from urllib.parse import urlencode
 from bs4 import BeautifulSoup
 from typing import Literal
 from datetime import datetime, timedelta
-from pyvirtualdisplay import Display
+from ...config import get_config
+from .enums import StatRequestType
+from datetime import datetime
+import re
 import pytz
 import time
-import brotli
-import os
-import requests
 import re
+import cloudscraper
 
 
 class Manncostore:
@@ -20,43 +21,34 @@ class Manncostore:
     SALE_FEE = 0.05
 
     def __init__(self):
-        self.driver: UndetectedWedDriver = None
+        config = get_config()
+        cookie = config['manncostore']['cookie']
 
-    def init_display(self):
-        pass
-        # self.display = Display(size=(1920, 1080))
-        # self.display.start()
+        self.scraper = cloudscraper.create_scraper()
+        self.scraper.headers['Cookie'] = cookie
 
+        self.steam_id = self.get_logged_user_steam_id()
 
-    def init_browser(self) -> UndetectedWedDriver:
-        options = webdriver.ChromeOptions()
-        options.add_argument(f'--user-data-dir=./manncostore_data_dir')
-        options.add_argument('--headless=new')
-        options.add_argument("--user-agent=Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.3")
-        options.add_argument('--no-sandbox')
-        driver = UndetectedWedDriver(headless=False, use_subprocess=False, 
-                                     options=options, )
+    def get_logged_user_steam_id(self):
+        """
+        Get steam id for the current logged in user
+        """
+        url = f'{Manncostore.MARKET_URL}profile'
+        html = self.make_request(url=url, method='get', get_json=False)
+        
+        soup = BeautifulSoup(html, 'html.parser')
+        export_btn = soup.select('button[type="submit"]')[1]
+        export_btn_onclick = export_btn.get('onclick')
+        if export_btn_onclick is None or type(export_btn_onclick) is list:
+            raise Exception(f'cant get steam id for the logged in user! export btn onclick: {export_btn_onclick}')
 
-        # user_agent = driver.execute_script('return navigator.userAgent')
-        # print(user_agent) # Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.3
-        # time.sleep(999999)
-
-        # driver.get(Manncostore.TF2_MARKET_URL)
-
-        return driver
-
-    def __enter__(self):
-        self.init_display()
-        self.driver = self.init_browser()
-        return self
-
-    def __exit__(self, *args: any):
-        self.driver.close()
-        if self.display:
-            self.display.stop()
+        steam_id_regex = r'steamid=(\d+)'
+        results = re.search(steam_id_regex, export_btn_onclick)
+        steam_id = results.group(1)
+        return steam_id
 
     @staticmethod
-    def get_price_with_fee(price: int):
+    def get_price_with_fee(price: float):
         return price * (1 - Manncostore.SALE_FEE)
 
     @staticmethod
@@ -64,8 +56,13 @@ class Manncostore:
         """
         Get hash name used in item's url
         """
+        hash_name = hash_name.replace('é', 'e')
+        hash_name = hash_name.replace('ò', 'o')
+        hash_name = hash_name.replace('ü', 'u')
+        hash_name = hash_name.replace('ä', 'a')
+
         characters_to_delete = [
-            '.', '(', ')', "'", ':', ',', '#'
+            '.', '(', ')', "'", ':', ',', '#', '!'
         ]
         for character in characters_to_delete:
             hash_name = hash_name.replace(character, '')
@@ -76,7 +73,7 @@ class Manncostore:
         return url_hash_name 
 
     @staticmethod
-    def get_market_url(app_id: int, hash_name: str) -> str:
+    def get_market_url(app_id: int, hash_name: str) -> str | None:
         """
         Get market url for the given hash name
         """
@@ -96,14 +93,12 @@ class Manncostore:
                 "http": "http://127.0.0.1:8080/",
                 "https": "https://127.0.0.1:8080/",
             },
-            "verify": False,
+            "verify": "/Users/aleksandr/.mitmproxy/mitmproxy-ca-cert.pem",
         }
 
         # kwargs.update(debug_enabled)
-        requests.packages.urllib3.disable_warnings(
-            requests.packages.urllib3.exceptions.InsecureRequestWarning)
 
-        r = self.driver.request(**kwargs)
+        r = self.scraper.request(**kwargs)
         if r.status_code == 302 or r.status_code == 404:
             print(f'Bad url: {kwargs["url"]}')
             return None
@@ -112,7 +107,17 @@ class Manncostore:
         else:
             return r.text
 
+    def get_balance(self) -> int:
+        url = Manncostore.MARKET_URL
+
+        html = self.make_request(url=url, method='get', get_json=False)
+        soup = BeautifulSoup(html, 'html.parser')
+        span_balance = soup.select_one('span.account-balance')
+        balance = int(float(span_balance.text.split(' ')[1]) * 100)
+        return balance
+
     def get_items(self, app_id: int, query: str, skip: int, 
+                  page: int,
                   price_order: Literal['DESC', 'ASC']=None,
                   deals_order: Literal['DESC', 'ASC']=None,
                   ):
@@ -123,36 +128,144 @@ class Manncostore:
             `app_id (int)` app id of the game
             `query (str)`: query
             `skip (int)`: how much items to skip
-            `
         """
-        url = 'https://mannco.store/items'
+        url = 'https://mannco.store/items/'
 
         params = {
-            'a': '', # ?
-            'b': '', # ?
-            'c': '', # ?
-            'd': '', # ?
-            'e': query, # query
-            'f': '' if price_order is None else price_order, # price order 
-            'g': '' if deals_order is None else deals_order, # deal order
-            'h': 1, # ?
-            'i': 0, # ?
-            'game': app_id, # app id
-            'j': 1, # ?
-            'k': '', # ?
-            'l': '', # ?
-            'm': '', # ?
-            'n': '', # ?
-            'o': '', # ?
-            'p': '', # ?
-            'q': '-', # ?
-            's': '', # ?
-            't': '', # ?
-            'skip': skip # how much items to skip
+                'game': app_id,
+                'search': query,
+                'page': page,
+                'i': 0,
+                'price': price_order,
+                'deals': deals_order,
+                'skip': skip,
         }
 
-        items = self.make_request(url=url, method='post', query=params)
+        items = self.make_request(url=url, method='get', params=params)
         return items
+
+    def buy_items(self, item_ids: list[int|str]):
+        url = f'{Manncostore.MARKET_URL}requests/cart.php?'
+
+        params = {
+                'type': 'balance'
+        }
+        data = {
+                'last': ','.join(item_ids) + ',',
+                'mail': '',
+        }
+        
+        r = self.make_request(url=url, method='post', get_json=False, params=params, data=data)
+        return r
+
+    def get_price_table(self, app_id: AppIds) -> dict[str, int]:
+        """
+        Get current minimal prices for all items on manncostore
+        """
+
+        buy_prices = {}
+        page = 1
+        items = self.get_items(app_id.value, '', 100 * page, page, deals_order='DESC')
+        while len(items) != 0:
+            for item in items:
+                name: str = item['name']
+                price: int = item['price']
+                if not buy_prices.get(name):
+                    buy_prices[name] = price
+                else:
+                    buy_prices[name] = min(buy_prices[name], price)
+
+
+            page += 1
+            items = self.get_items(app_id.value, '', 100 * page, page, deals_order='DESC')
+                
+        return buy_prices
+
+    def get_stats(self, type_: StatRequestType, page: int, search: str = '', searchbo: str = ''):
+        url = f'{Manncostore.MARKET_URL}requests/stats.php'
+        body = {
+            'type': type_.value,
+            'page': page,
+            'steamid': self.steam_id,
+            'search': search,
+            'searchbo': searchbo,
+        }
+        r = self.make_request(url=url, method='post', data=body)
+        return r 
+
+    def get_site_inventory(self) -> dict[str, list]:
+        url = f'{Manncostore.MARKET_URL}inventory/'
+        html = self.make_request(url=url, method='get', get_json=False)
+
+        soup = BeautifulSoup(html, 'html.parser')
+        list_items = soup.select('li[data-h-game]')
+
+        inventory = {}
+        for list_item in list_items:
+            hash_name = list_item.get('data-name')
+            ids = list_item.get('data-id').split(',')
+
+            inventory[hash_name] = ids
+
+        return inventory
+
+
+    def get_transaction_history(self, page: int, search: str = '', searchbo: str = ''):
+        history = self.get_stats(StatRequestType.TRANSACTION_HISTORY, page, search, searchbo)
+        return history
+
+    def get_buy_prices(self, start_date: datetime, end_date: datetime) -> dict[str, float]:
+        """
+        Get buy prices for all items that were bought in a period between `start_date` and `end_date` \n
+        For several identical items avg price is returned
+
+        `start_date (int)`: start date of the period (should be less than end date), datetime object
+        `end_date (int)`: end date of the period, datetime object
+        """
+        if start_date > end_date:
+            raise Exception('start_date parameter should be less than end_date!')
+
+        buy_prices = {}
+        page = 1
+        to_break = False
+        while True:
+            history = self.get_transaction_history(page)
+            for entry in history:
+                hash_name = entry['1']
+                price = int(entry['2'])
+
+                # if price is greater than 0, it's a buy operation
+                # we need only sell operations 
+                if price > 0:
+                    continue
+
+                # from now on it's sell operation for sure
+                # get postive value from price
+                price = -price
+
+                date = datetime.fromtimestamp(int(entry['date']))
+                if date > end_date:
+                    continue
+                elif date <= end_date and date >= start_date:
+                    if not buy_prices.get(hash_name):
+                        buy_prices[hash_name] = [price]
+                    else:
+                        buy_prices[hash_name].append(price)
+                else:
+                    to_break = True
+                    break
+
+            page += 1
+            if to_break:
+                break
+        
+        # at this moment, buy price table saves a list of all buy prices for a conrete hash name
+        # calculate an avg buy price for every hash name
+        buy_prices = {
+                hash_name: sum(buy_prices[hash_name]) / len(buy_prices[hash_name]) for hash_name in buy_prices
+        }
+
+        return buy_prices
 
     @staticmethod
     def get_item_id(html: str) -> int:
@@ -198,8 +311,7 @@ class Manncostore:
                 'nbPerPage': 25,
                 'id': item_id,
             }
-            listings_html = self.make_request(get_json=False, method='post', 
-                                          url=pagination_url, data=body) 
+            listings_html = self.make_request(get_json=False, method='post', url=pagination_url, data=body) 
 
             soup = BeautifulSoup(listings_html, 'html.parser')
             item_paginations = soup.find_all('tr', attrs={'class': 'itemListPagination'})
@@ -207,10 +319,13 @@ class Manncostore:
                 break
         
             for item_pagination in item_paginations:
-                price = float(item_pagination.find('td', attrs={'class': 'ecurrency'}).text.strip()[1:])
+                price_text = item_pagination.find('td', attrs={'class': 'ecurrency'}).text.strip()[1:]
+                price = float(price_text.replace(',', ''))
                 price = int(price * 100)
 
                 steam_url = item_pagination.find_all('a', attrs={'class': 'btn-secondary'})[2]['href']
+
+                item_id = item_pagination.select_one('a.acCart').get('itemid')
 
                 if price == last_price:
                     listings[-1]['is_tradable_amount'] += 1
@@ -218,6 +333,7 @@ class Manncostore:
                 else:
                     listings.append({
                         'price': price,
+                        'id': item_id,
                         'is_tradable_amount': 1,
                         'steam_item_urls': [steam_url]
                     })
@@ -237,11 +353,20 @@ class Manncostore:
         Get item's sale 
         """
 
-        url = Manncostore.get_market_url(app_id, hash_name)
-        item_page_html = self.make_request(get_json=False, method='get', url=url)
+        try_count = 0
+        item_page_html = None
+        while try_count < 2:
+            url = Manncostore.get_market_url(app_id, hash_name)
+            item_page_html = self.make_request(get_json=False, method='get', url=url)
+            if item_page_html is None:
+                print(f'No item\'s html {hash_name}')
+                hash_name = 'Uncraftable ' + hash_name
+                try_count += 1
+            else:
+                break
+
         if item_page_html is None:
-            print(f'No item\'s html {hash_name}')
-            return []
+            return None
 
         soup = BeautifulSoup(item_page_html, 'html.parser')
         scripts = soup.find_all('script')
@@ -252,7 +377,7 @@ class Manncostore:
                 break
         
         if chart_js_script is None:
-            print(f'No sale graph was found at {url}')
+            print(f'No sale graph was found at {url}. You need to be logged in to see a graph')
             return []
 
         dates_pattern = r"let Jdate = \[(('[^']+',)+) \]"
@@ -303,10 +428,10 @@ class Manncostore:
         numbers_sold = sum(map(lambda entry: entry['count'], history_data))
         return numbers_sold / len(history_data)
 
-    def get_avg_price(self, history_data: list):
+    def get_avg_price(self, history_data: list) -> float:
         numbers_sold = sum(map(lambda entry: entry['count'], history_data))
         total_price = sum(map(lambda entry: entry['price'] * entry['count'], history_data))
-        return total_price / numbers_sold
+        return total_price / numbers_sold if numbers_sold != 0 else 0
 
     
     def filter_history(self, history_data: list, filter_type: Literal['week', 'month', 'year', 'timestamp'],

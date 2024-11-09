@@ -1,3 +1,6 @@
+from typing import Literal
+from ...utils import save_json
+from ..steam.enums.enums import AppIds
 from ...config import get_config
 from ...browser.browser import Browser
 import requests
@@ -18,19 +21,21 @@ import math
 import time
 
 
-MARKET_BASE_URL = 'https://lis-skins.ru/market/'
+BASE_URL = 'https://lis-skins.ru/'
+MARKET_URL = f'{BASE_URL}market/'
+
+SupportedAppIds = Literal[
+        AppIds.CSGO,
+        AppIds.DOTA2,
+        AppIds.RUST
+]
 
 class Lis_Skins:
     def __init__(self) -> None:
         config = get_config()
         self.user_agent = config['lis_skins']['user_agent']
         self.cookies = config['lis_skins']['cookies']
-
-        self.session = requests.session()
-        self.session.headers.update({
-            'user-agent': self.user_agent,
-            'cookies': self.cookies,
-        })
+        self.scraper = cloudscraper.create_scraper()
 
     def make_request(self, get_json=True, **kwargs):
         """
@@ -47,77 +52,81 @@ class Lis_Skins:
             },
             'verify': False,
         }
-        kwargs.update(debug_enabled)
+        # kwargs.update(debug_enabled)
+
+        # if not kwargs.get('headers'):
+        #     kwargs['headers'] = {}
+        #
+        # kwargs['headers'].update({
+        #     'user-agent': self.user_agent,
+        #     'cookies': self.cookies
+        # })
 
         while True:
-            r = self.session.request(**kwargs)
+            r = self.scraper.request(**kwargs)
             if r.status_code == 429:
+                print(f'response status = 429, waiting 10 sec')
                 time.sleep(10)
             elif r.status_code == 200:
                 break
-            elif r.status_code == 403:
-                self.refresh_cookies(None)
+            else:
+                r.raise_for_status()
         if get_json:
             return r.json()
         else:
             return r.text
     
-    def refresh_cookies(self, browser: Browser):
-        """
-        Refresh cookies to avoid getting 403 status code
+    def get_market_export(self, app_id: SupportedAppIds, type_: Literal['full', 'unlocked', 'locked'],
+                          days_lock_count: int | None = None, format_response: bool = True):
+        if type_ == 'locked'and days_lock_count is None:
+            raise Exception('Expected parameter `days_lock_count`, because you try to retireve locked skins')
 
-        Params:
-            `browser (Browser)`: browser instance
-        """
+        url = f'{BASE_URL}market_export_json/api_{app_id.name.lower()}'
+        if type_ == 'full' or type_ == 'unlocked':
+            url += f'_{type_}.json'
+        elif type_ == 'locked':
+            url += f'_lock_{days_lock_count}_days.json'
+        else:
+            raise Exception(f'Wrong value for `type` ({type_}), expected `full`, `unlocked`, `locked`')
 
-        options = webdriver.ChromeOptions()
-        options.add_argument(f'--user-data-dir=./some_data_dir_yes')
+        filename = url[url.rindex('/')+1:]
 
-        driver = uc.Chrome(headless=False, use_subprocess=False,
-                           options=options)
+        export = self.make_request(method='get', url=url)
+        if export['status'] != 'success':
+            raise Exception(f'did not manage to get market export, response: {export}')
+
+        # convert from list of items to dict of items
+        if not format_response:
+            save_json(export, f'api/lis_skins/info/{filename}')
+            return export
         
-        # finding all pids of google chrome
-        stream = os.popen('ps aux | grep "some_data_dir_yes" | grep -v grep')
-        lines = stream.readlines()
-        pids = [line.split()[1] for line in lines]
+        items = {}    
+        for item in export['items']:
+            hash_name = item['name']
+            price = item['price']
+            id_ = item['id']
+            
+            if hash_name in items:
+                items[hash_name]['item_listings'].append({
+                    'price': price,
+                    'id': id_,
+                })
+            else:
+                items[hash_name] = {
+                    'hash_name': hash_name,
+                    'item_listings': [{
+                        'price': price,
+                        'id': id_,
+                    }]
+                }
 
-        print(f'pids = {pids}')
+        for _, entry in items.items():
+            entry['item_listings'].sort(key=lambda listing: listing['price'])
+        save_json(items, f'api/lis_skins/info/formatted_{filename}')
+        return items
 
-        driver.get('https://lis-skins.ru/')
 
-        time.sleep(10)
-
-        # choosing the right one pid
-        good_pid = None
-        for pid in pids:
-            stream = os.popen(f'sendkeys -p {pid} -c "a"')
-            output = stream.readlines()
-            print(f'just output = {output}')
-            if 'Application with process id' not in output:
-                print(f'yes, output = {output}')
-                good_pid = pid
-                break
-
-        if len(driver.find_elements(By.CSS_SELECTOR, 'div.block')) == 0:
-            os.system(f'sendkeys -p {good_pid} -c "<c:t:command>"')
-            time.sleep(2)
-            os.system(f'sendkeys -p {good_pid} -c "<c:a:command><c:delete><p:1>https://lis-skins.ru<c:enter>"')
-            time.sleep(5)
-
-        cookies_set = driver.get_cookies()
-        cookies_list = [f'{cookie["name"]}={cookie["value"]}' for cookie in cookies_set]
-        cookies_str = "; ".join(cookies_list)
-        self.session.headers['cookie'] = cookies_str
-        
-        user_agent = driver.execute_script("return navigator.userAgent")
-        self.session.headers['user-agent'] = user_agent
-
-        driver.switch_to.window(driver.window_handles[0])
-        driver.close()
-
-        os.system(f'kill -9 {good_pid}')
-
-    def get_items_with_most_discount(self, game: str, page: int):
+    def get_items_with_most_discount(self, game: str, page: int, without_hold: bool = True):
         """
         Get items with their listings on the given page
 
@@ -126,7 +135,7 @@ class Lis_Skins:
             `page (int)`: page number
         """
 
-        url = MARKET_BASE_URL + f'{game}/'
+        url = MARKET_URL + f'{game}/'
 
         params = {
             'sort_by': 'hot',
@@ -149,17 +158,18 @@ class Lis_Skins:
             
             hash_name = " ".join(names_parts)
             market_url = card.get('data-link')
-            listings = self.get_item_listings(market_url)
+            listings = self.get_item_listings(market_url, without_hold)
 
             items.append({
                 'market_hash_name': hash_name,
                 'lis_skins_url': market_url,
                 'item_listings': listings,
             })
+            print(f'added the item: {items}')
             time.sleep(1)
         return items
 
-    def get_item_listings(self, item_market_url: str):
+    def get_item_listings(self, item_market_url: str, without_hold: bool = False):
         """
         Get item listings
         
@@ -170,33 +180,43 @@ class Lis_Skins:
         params = {
             'page': 1,
             'ajax': 1,
-            'hold': -1,
             'sort_by': 'price_asc',
         }
+
+        if without_hold:
+            params['hold'] = -1
+
         r = self.make_request(method='get', url=item_market_url, params=params)
         total_pages = math.ceil(int(r['total_text'].split()[0]) / 50)
 
         if total_pages == 0:
             return []
-        else:
-            listings = []
-            for page in range(1, total_pages+1):
-                params['page'] = page
-                r = self.make_request(method='get', url=item_market_url, params=params)
-                soup = BeautifulSoup(r['skins'], 'html.parser')
 
-                prices_div = soup.find_all('div', attrs={'class': 'price'})
-                for price_div in prices_div:
-                    price = int(float(price_div.text.split()[0]) * 100)
-                    if len(listings) == 0 or listings[-1]['price'] != price:
-                        listings.append({
-                            'price': price,
-                            'amount': 1
-                        })
-                    else:
-                        listings[-1]['amount'] += 1
-                
-                time.sleep(1)
+        listings = []
+        for page in range(1, total_pages+1):
+            params['page'] = page
+            r = self.make_request(method='get', url=item_market_url, params=params)
 
-            return listings
+            soup = BeautifulSoup(r['skins'], 'html.parser')
+
+            items_div = soup.select('div.item.row')
+            for item_div in items_div:
+                # get hold days
+                hold_date_div = item_div.select_one('div.unhold-date')
+                if 'unholded' in hold_date_div.get('class'):
+                    hold_days = 0
+                else:
+                    hold_days = int(hold_date_div.select_one('span').text.split()[0])
+
+                price_div = item_div.select_one('div.price')
+                price = int(float(price_div.text.split()[0]) * 100)
+                listings.append({
+                    'price': price,
+                    'amount': 1,
+                    'hold_days': hold_days,
+                })
+
+            # time.sleep(1)
+
+        return listings
             

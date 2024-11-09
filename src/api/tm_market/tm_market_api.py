@@ -14,9 +14,11 @@ from urllib.parse import quote
 from requests.exceptions import ProxyError
 from ...googledocs.googledocs import get_trading_items
 from ..steam.steam_api import SteamApi
+from ..steam.enums import AppIds, Currency
 from datetime import datetime, timedelta
 import copy
 import time
+import cloudscraper
 
 
 CSGO_API_URL = 'https://market.csgo.com/api/'
@@ -38,17 +40,25 @@ class TmMarketApi():
     SALE_FEE = 0.05
 
     def __init__(self, account: str = 'chatthong', browser: Browser = None, 
-                 refresh_access_token: bool = False):
+                 refresh_access_token: bool = False, create_cloud_scraper: bool = False):
         self.browser = browser
         self.account = account
-        self.api_key = get_config()['csgo-tm']['api_key'][account]
+
+        config = get_config()
+        self.api_key = config['csgo-tm']['api_key'][account]
+        self.pay_pass = config['csgo-tm']['pay_pass'][account]
 
         self.access_token = None
         if refresh_access_token:
             steam = SteamApi(account)
             self.access_token = steam.get_webapi_token()
+
+        if create_cloud_scraper:
+            self.scraper = cloudscraper.create_scraper()
     
-    def make_request(self, get_json=True, put_api_key=True, *options, **kwargs):
+
+    def make_request(self, get_json=True, put_api_key=True, use_cloud_scraper=False,
+                     *options, **kwargs):
         """
         General function for requests. It just adds api-key to query
         """
@@ -71,9 +81,19 @@ class TmMarketApi():
         }
         # kwargs.update(debug_enabled)
 
+        # kwargs['headers'] = {}
+        # kwargs['headers']['user-agent'] = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.3'
+        
+        if not use_cloud_scraper:
+            request_lib = requests
+        else:
+            if not self.scraper:
+                raise Exception('Called function make_request with `use_cloud_scaper` but there doesnt exist one. You should create TmMarketApi with enabled `create_cloud_scraper` option')
+            request_lib = self.scraper
+
         while True:
             try:
-                r = requests.request(*options, **kwargs)
+                r = request_lib.request(*options, **kwargs)
                 if r.status_code == 200:
                     break
                 elif r.status_code == 404:
@@ -149,12 +169,26 @@ class TmMarketApi():
         steam = SteamApi(self.account)
         self.access_token = steam.get_webapi_token()
 
-    def get_balance(self):
+    def get_balance(self) -> int:
         """
         Get balance on the site
         """
         url = self.get_api_url('csgo') + '/get-money'
         r = self.make_request(url=url, method='get')
+        return int(r['money'] * 100)
+
+    def money_send(self, receiver_api_key: str, amount: int):
+        """
+        Send money from current tm market account to the given
+        """
+        url = f'{self.get_api_url(AppIds.CSGO.name.lower())}/money-send/{amount}/{self.api_key}'
+
+        params = {
+            'key': receiver_api_key,
+            'pay_pass': self.pay_pass,
+        }
+
+        r = self.make_request(url=url, method='get', params=params)
         return r
 
     def get_operation_history(self, start_date: int, end_date: int, game: str):
@@ -179,7 +213,7 @@ class TmMarketApi():
         }
 
         js = self.make_request(method='get', url=URL, params=params)
-        return js
+        return js['data']
     
     def get_item_prices(self, game: str, currency: str):
         """
@@ -274,6 +308,30 @@ class TmMarketApi():
         sale_stat['roi'] = (sale_stat['total_profit'] / sale_stat['total_cost']) * 100
         return sale_stat
 
+    def get_buy_prices(self, app_id: AppIds, start_date: datetime, end_date: datetime) -> dict[str, float]:
+        operations_history = self.get_operation_history(int(start_date.timestamp()), int(end_date.timestamp()), app_id.name.lower())
+        buy_prices = {}
+        for operation in operations_history:
+            if operation['event'] != 'buy':
+                continue
+
+            hash_name = operation['market_hash_name']
+            buy_price = int(operation['paid'])
+
+            if buy_prices.get(hash_name):
+                buy_prices[hash_name].append(buy_price)
+                pass
+            else:
+                buy_prices[hash_name] = [buy_price]
+
+        for hash_name, prices in buy_prices.items():
+            s = sum(prices)
+            count = len(prices)
+            avg_price = s / count
+            buy_prices[hash_name] = avg_price
+
+        return buy_prices
+
 
     def get_price_list(self, game: str, currency: str):
         """
@@ -281,7 +339,7 @@ class TmMarketApi():
 
         Params:
             `game (str)`: name of the platform (csgo, dota2, ...) \n
-            `currency (str)`: currency to display prices (RUB, USD, EUR)
+            `currency (str)`: currency to display prices (rub, usd, eur)
         """
 
         URL = f'{self.get_api_url(game)}/prices/{currency.upper()}.json'
@@ -290,7 +348,44 @@ class TmMarketApi():
         dir = os.path.dirname(os.path.abspath(__file__))
         with open(f'{dir}/{currency.upper()}.json', 'w') as file:
             file.write(r)
-    
+
+    def get_all_offers(self, app_id: AppIds, currency: Currency) -> dict:
+        """
+        Get all offers on tm market
+
+        Params:
+            `app_id (AppIds)`: app id \n
+            `currency (str)`: currency to display prices (rub, usd, eur)
+        """
+        url = f'{self.get_api_url(app_id.name.lower(), "")}/full-export/{currency.name.upper()}.json'
+        
+        js = self.make_request(url=url, method='get', put_api_key=False)
+
+        # map each index to the corresponding key
+        keys_mapping = {}
+        for index, key in enumerate(js['format']):
+            keys_mapping[index] = key
+
+        items_offers = {}
+        for item in js['items']:
+            url = f'{self.get_api_url(app_id.name.lower(), "")}full-export/{item}'
+
+            offers = self.make_request(url=url, method='get', put_api_key=False)
+            for offer in offers:
+                offer_dict = {}
+                for index, value in enumerate(offer):
+                    key = keys_mapping[index]
+                    offer_dict[key] = value
+
+                hash_name = offer_dict['market_hash_name']
+                if not items_offers.get(hash_name):
+                    items_offers[hash_name] = []
+                items_offers[hash_name].append(offer_dict)
+
+        for hash_name, offers in items_offers.items():
+            offers.sort(key=lambda offer: offer['price'])
+        return items_offers
+
     def get_item_sale_info_browser(self, game: str, market_hash_name: str):
         """
         Get buy and sell orders with sales history by market hash name \n
@@ -419,14 +514,20 @@ class TmMarketApi():
         page.close()
         return sale_data
     
-    def get_sales_per_day(self, history_data: list):
+    def get_sales_per_day(self, history_data: list, days_count: int = 0):
         """
         Get average amount of sales per day last week \n
 
         Params:
-            `history_data (list)`: last week history data (list of objects with at least "time" key)
+            `history_data (list)`: history data (list of objects with at least "time" key)
+            `days_cout (int)`: how many days the history contains 
+
         """
-        return len(history_data) / 7
+        last_date = datetime.fromtimestamp(history_data[0]['time'])
+        first_date = datetime.fromtimestamp(history_data[-1]['time'])
+        days_diff = last_date - first_date
+        days = max(days_diff.days, 1)
+        return len(history_data) / days
     
     def get_avg_price(self, history_data: list) -> int:
         """
@@ -439,6 +540,8 @@ class TmMarketApi():
         for entry in history_data:
             total_price += int(entry['price'] * 100) * entry['count']
             total_count += entry['count']
+        if total_count == 0:
+            return 0
         return int(total_price / total_count)
 
     def filter_history(self, history_data: list, filter_type: Literal['week', 'month', 'year', 'timestamp'],
@@ -671,36 +774,77 @@ class TmMarketApi():
         r = self.make_request(method='get', url=url)
         return r
     
-    def buy_item(self, game: str, hash_name: str, price: int, item_id: int = None,
+    def buy_item(self, app_id: AppIds, hash_name: str, price: int, order_id: int = None,
                  custom_id: str = None):
         """
         Buy item
         
         Params:
-            `game (str)`: name of the platform (csgo, dota2, tf2, rust) \n
+            `app_id (AppIds)`: name of the platform (csgo, dota2, tf2, rust) \n
             `hash_name (str)`: market hash name \n
             `price (int)`: price in kopeiki, and 1/10 cents in case of usd or eur \n
-            `item_id (int)`: item id to buy \n
-            `custom_id (str)`: id to track buy information. Max number of characters is 50.
+            `order_id (int)`: item id to buy. The price argument should match to the price in the order \n
+            `custom_id (str)`: id to track buy information. Max number of characters is 50. \n
         
         If item_id is not set, the most cheapest item will be bought (but with the price not greater than given)
         Otherwise the price should be equal to the price in the order with this item_id
         """
-        url = self.get_api_url(game) + '/buy'
+        url = self.get_api_url(app_id.name.lower()) + '/buy'
         
         params = {
             'hash_name': hash_name,
             'price': price,
         }
         
-        if item_id is not None:
-            params['id'] = item_id
+        if order_id is not None:
+            params['id'] = order_id
         if custom_id is not None:
             params['custom_id'] = custom_id
 
         r = self.make_request(method='get', url=url, params=params)
         return r
     
+    def buy_item_for(self, app_id: AppIds, hash_name: str, price: int, 
+                     order_id: int | None = None,
+                     custom_id: str | None = None,
+                     partner: str | None = None,
+                     token: str | None = None):
+        """
+        Buy item for (https://market.csgo.com/en/api/content/sell_buy#buy) \n
+        
+        Params:
+            `app_id (AppIds)`: name of the platform (csgo, dota2, tf2, rust) \n
+            `hash_name (str)`: market hash name \n
+            `price (int)`: price in kopeiki, and 1/10 cents in case of usd or eur \n
+            `item_id (int)`: item id to buy \n
+            `custom_id (str)`: id to track buy information. Max number of characters is 50. \n
+            `partner (str)`: parameter 'partner' of the trade link of the account the trade shuold be sent to \n
+            `token (str)`: parameter 'token' of the trade link of the account the trade shuold be sent to \n
+        
+        If item_id is not set, the most cheapest item will be bought (but with the price not greater than given)
+        Otherwise the price should be equal to the price in the order with this item_id
+        """
+        if (partner is None and token is not None) or (partner is not None and token is None):
+            raise Exception('buy item for method: "partner" and "token" parameters shuold be set together!')
+
+        url = self.get_api_url(app_id.name.lower()) + '/buy'
+        
+        params = {
+            'hash_name': hash_name,
+            'price': price,
+        }
+        
+        if order_id is not None:
+            params['id'] = order_id
+        if custom_id is not None:
+            params['custom_id'] = custom_id
+        if partner is not None:
+            params['partner'] = partner
+            params['token'] = token
+
+        r = self.make_request(method='get', url=url, params=params)
+        return r
+
     def get_buy_info_by_custom_id(self, game: str, custom_id: str):
         """
         Get buy info by custom id
@@ -777,17 +921,19 @@ class TmMarketApi():
         r = self.make_request(method='get', url=url, params=params)
         return r
     
-    def get_item_sales(self, app_id: int, hash_name: str):
+    def get_item_sales(self, app_id: int, hash_name: str) -> list:
         game = SteamApi.get_game(app_id)
-        if game == '':
-            return []
         
         if game == 'rust' or game == 'tf2':
             return self.get_item_sale_history_old(game, hash_name)
-        elif game == 'dota2':
+        elif game == 'dota2' or game == 'csgo':
             return self.get_item_last_50_sales(game, hash_name)[1]
+        # too much requests make site unaccessible for some time
+        # so for now i will get only last 50 sales for csgo
         elif game == 'csgo':
             return self.get_item_latest_sales(game, hash_name)
+        else:
+            raise Exception(f'unsupported game: {game}')
 
     def get_item_sale_history_old(self, game: str, hash_name: str):
         """
@@ -869,7 +1015,7 @@ class TmMarketApi():
             })
         return r['data'][hash_name]['average'], history
 
-    def get_item_latest_sales(self, game: str, market_hash_name: str):
+    def get_item_latest_sales(self, game: str, market_hash_name: str) -> list:
         """
         Get item's sell history (graphql request)
 
@@ -877,6 +1023,9 @@ class TmMarketApi():
             `game (str)`: name of the platform (csgo, dota2, tf2, rust) \n
             `market_hash_name (str)`: item name
         """
+        if not self.scraper:
+            Exception('To request a graphql api of tm market, create tm market api instance with enabled `create_cloud_scraper` flag')
+
         url = self.get_api_url(game, 'graphql')
 
         query = """
@@ -903,7 +1052,7 @@ class TmMarketApi():
             'Referer': CSGO_MARKET_URL
         }
 
-        r = self.make_request(method='post', url=url, headers=headers, json=json)
+        r = self.make_request(use_cloud_scraper=True, method='post', url=url, headers=headers, json=json)
         return r['data']['history']
 
     @staticmethod
@@ -931,9 +1080,9 @@ class TmMarketApi():
 
 
 
-    def get_item_listings(self, app_id: int, hash_name: str):
+    def get_item_listings(self, app_id: int, hash_name: str, format_output: bool = True):
         game = SteamApi.get_game(app_id)
-        return self.get_item_sell_orders(game, hash_name)
+        return self.get_item_sell_orders(game, hash_name, format_output)
 
     def get_item_bid_ask(self, game: str, market_hash_name: str):
         """

@@ -1,9 +1,10 @@
+from traceback import print_exc
 from ..info_handler.info_handler import set_tm_market_info, set_steam_info
 from ..info_handler.info_handler import filter_items_info
 from ..info_handler.info_handler import choose_skins_for_buying
 from ..info_handler.info_handler import calculate_overall_info
 from ..info_handler.info_handler import collect_items_info_steam
-from ..utils import open_json, save_json, get_last_modification_date
+from ..utils import open_json, play_coin_sound, save_json, get_last_modification_date
 from ..info_handler.utils import get_output_filename
 from ..api.skinport.skinport import Skinport
 from ..api.steam.steam_api import SteamApi
@@ -12,6 +13,7 @@ from ..api.gamerpay.gamerpay import GamerPayMarket
 from ..api.manncostore.manncostore import Manncostore
 from ..api.steam.enums import AppIds
 from ..db.db import Database
+from typing import Callable
 from datetime import datetime
 import os
 import time
@@ -19,38 +21,50 @@ import time
 
 
 """TM MARKET"""
-def buy_list_steam_to_tm(balance: int, game: str):
+def buy_list_steam_to_tm(app_id: AppIds, filter_item_func: Callable, 
+                         collect_buy_place_sale_info: bool = False):
     """
     Get list of skins to buy on steam to sale on tm
     """
     # collect info from both steam and tm market
     start_time = datetime.now()
 
-    filter_item_func = lambda item: item['buy_place_price'] >= 700 and \
-                                    item['buy_place_price'] <= 3000 and \
-                                    item['buy_place_item_listings'][0]['roi'] >= 0 and \
-                                    item['sell_place_daily_sale_rate'] >= 10
+    # filter_item_func = lambda item: item['buy_place_price'] >= 300 and \
+    #                                 item['buy_place_price'] <= 10000 and \
+    #                                 item['buy_place_item_listings'][0]['roi'] >= 0 and \
+    #                                 item['sell_place_daily_sale_rate'] >= 5
 
     steam = SteamApi()
     tm_market = TmMarketApi()
-    # collect_items_info_steam(steam, tm_market, game, 
-    #                          steam_search_count=32000, 
-    #                          workers_count=3, 
-    #                          buy_place_rate_to_rub=1.0, 
-    #                          sell_place_rate_to_rub=1.0,
-    #                          filter_item_func=filter_item_func)
+    try:
+        collect_items_info_steam(steam, tm_market, app_id, 
+                                 steam_search_count=32000, 
+                                 workers_count=1, 
+                                 buy_place_rate_to_rub=1.0, 
+                                 sell_place_rate_to_rub=1.0,
+                                 filter_item_func=filter_item_func,
+                                 collect_buy_place_sale_info=collect_buy_place_sale_info
+        )
+    except Exception:
+        print_exc()
+
     end_time = datetime.now()
     work_time_seconds = (end_time - start_time).total_seconds()
     work_time_hours = int(work_time_seconds / 3600) 
     work_time_minutes = int((work_time_seconds % 3600) / 60)
     work_time_seconds =  (work_time_seconds % 3600) % 60
     print(f'Method worked for {work_time_hours} hours {work_time_minutes} mins and {work_time_seconds} seconds')
+    print(f'saved all data to {get_output_filename(steam, tm_market, app_id.name.lower())}')
 
 
-    steam_to_tm = open_json(f'info_handler/{get_output_filename(steam, tm_market, game)}')
+    steam_to_tm = open_json(f'info_handler/{get_output_filename(steam, tm_market, app_id.name.lower())}')
+    
+    filtered_output_filename = get_output_filename(steam, tm_market, app_id.name.lower(), 'filtered')
     filter_items_info(steam_to_tm,
-                      True, output_filename=get_output_filename(steam, tm_market, game, 'filtered'),
+                      True, output_filename=filtered_output_filename,
                       filter_item_func=filter_item_func)
+
+    print(f'saved all filtered data to {filtered_output_filename}')
     
     # choose_skins_for_buying(balance, get_output_filename(steam, tm_market, game, 'filtered'), 
                             # [
@@ -149,24 +163,24 @@ def buy_list_steam_to_manncostore(balance: int, game: str, usd_to_rub_rate: floa
     """
     # collect info from both steam and tm market
     start_time = datetime.now()
-    filter_item_func = lambda item: item['buy_place_price'] >= 1000 and \
-                            item['buy_place_item_listings'][0]['roi'] >= 40 and \
-                            item['sell_place_daily_sale_rate'] >= 10
+    filter_item_func = lambda item: item['buy_place_price'] >= 500 and \
+                            item['buy_place_item_listings'][0]['roi'] >= 0 and \
+                            item['sell_place_daily_sale_rate'] >= 5
     steam = SteamApi()
-    with Manncostore() as manncostore:
-        collect_items_info_steam(steam, manncostore, game, 
-                                steam_search_count=52000,
-                                workers_count=1,
-                                buy_place_rate_to_rub=1.0,
-                                sell_place_rate_to_rub=usd_to_rub_rate,
-                                filter_item_func=filter_item_func)
+    manncostore = Manncostore()
+    collect_items_info_steam(steam, manncostore, game, 
+                            steam_search_count=52000,
+                            workers_count=3,
+                            buy_place_rate_to_rub=1.0,
+                            sell_place_rate_to_rub=usd_to_rub_rate,
+                            filter_item_func=filter_item_func)
 
-        end_time = datetime.now()
-        work_time_seconds = (end_time - start_time).total_seconds()
-        work_time_hours = int(work_time_seconds / 3600) 
-        work_time_minutes = int((work_time_seconds % 3600) / 60)
-        work_time_seconds =  (work_time_seconds % 3600) % 60
-        print(f'Method worked for {work_time_hours} hours {work_time_minutes} mins and {work_time_seconds} seconds')
+    end_time = datetime.now()
+    work_time_seconds = (end_time - start_time).total_seconds()
+    work_time_hours = int(work_time_seconds / 3600) 
+    work_time_minutes = int((work_time_seconds % 3600) / 60)
+    work_time_seconds =  (work_time_seconds % 3600) % 60
+    print(f'Method worked for {work_time_hours} hours {work_time_minutes} mins and {work_time_seconds} seconds')
 
 
     steam_to_manncostore = open_json(f'info_handler/{get_output_filename(steam, manncostore, game)}')
@@ -175,8 +189,7 @@ def buy_list_steam_to_manncostore(balance: int, game: str, usd_to_rub_rate: floa
                       output_filename=get_output_filename(steam, manncostore, game, 'filtered'))
     
     choose_skins_for_buying(balance, get_output_filename(steam, manncostore, game, 'filtered'), 
-                            [
-                            ])
+                            [])
     calculate_overall_info()
 
 def buy_list_mannco_to_steam(balance: int, game: str, usd_to_rub_rate: float):
@@ -184,32 +197,32 @@ def buy_list_mannco_to_steam(balance: int, game: str, usd_to_rub_rate: float):
     Get list of skins to buy on mannco to sale on steam
     """
     steam = SteamApi()
-    filter_item_func = lambda item: item['buy_place_price'] >= 1000 and \
-                                    item['buy_place_item_listings'][0]['roi'] >= 40 and \
+    filter_item_func = lambda item: item['buy_place_price'] >= 500 and \
+                                    item['buy_place_item_listings'][0]['roi'] >= 30 and \
                                     item['sell_place_daily_sale_rate'] >= 0
-    with Manncostore() as manncostore:
-        collect_items_info_steam(manncostore, steam, game,
-                                 steam_search_count=52000,
-                                 workers_count=1,
-                                 buy_place_rate_to_rub=usd_to_rub_rate,
-                                 sell_place_rate_to_rub=1.0,
-                                 good_item_conditions=filter_item_func,
-                                 coin_sound=True
-                                 )
+    manncostore = Manncostore()
+    collect_items_info_steam(manncostore, steam, game,
+                             steam_search_count=52000,
+                             workers_count=3,
+                             buy_place_rate_to_rub=usd_to_rub_rate,
+                             sell_place_rate_to_rub=1.0,
+                             filter_item_func=filter_item_func,
+                             coin_sound=True
+                             )
 
-        mannco_to_steam = open_json(f'info_handler/{get_output_filename(manncostore, steam, game)}')
-        filter_items_info(mannco_to_steam,
-                        False, filter_item_func=filter_item_func, 
-                        output_filename=get_output_filename(manncostore, steam, game, 'filtered'))
+    mannco_to_steam = open_json(f'info_handler/{get_output_filename(manncostore, steam, game)}')
+    filter_items_info(mannco_to_steam,
+                    False, filter_item_func=filter_item_func, 
+                    output_filename=get_output_filename(manncostore, steam, game, 'filtered'))
+    
+    filtered_mannco_to_steam = open_json(f'info_handler/{get_output_filename(manncostore, steam, game, "filtered")}')
+    choose_skins_for_buying(balance, get_output_filename(manncostore, steam, game, "filtered"), [
         
-        filtered_mannco_to_steam = open_json(f'info_handler/{get_output_filename(manncostore, steam, game, "filtered")}')
-        choose_skins_for_buying(balance, get_output_filename(manncostore, steam, game, "filtered"), [
-            
-        ])
-        calculate_overall_info()
+    ])
+    calculate_overall_info()
 
 """SKINPORT MARKET"""
-def buy_list_skinport_to_tm(balance: int, game: str, use_cached_info: bool = False):
+def buy_list_skinport_to_tm(balance: int, app_id: int, use_cached_info: bool = False):
     """
     Get list of skins to buy on steam to sale on tm
     """
@@ -217,13 +230,13 @@ def buy_list_skinport_to_tm(balance: int, game: str, use_cached_info: bool = Fal
     items_info = open_json('api/skinport/info/items_info.json')
     last_modif_date = get_last_modification_date('src/api/skinport/info/items_info.json')
 
-    set_tm_market_info(items_info, game, f'{game}_skinport_to_tm.json')
+    set_tm_market_info(items_info, app_id, f'{app_id}_skinport_to_tm.json')
 
-    skinport_to_tm = open_json(f'info_handler/{game}_skinport_to_tm.json')
-    filter_items_info(skinport_to_tm, True, 10, 999, 1000, 150000, f'filtered_{game}_skinport_to_tm.json', 5)
+    skinport_to_tm = open_json(f'info_handler/{app_id}_skinport_to_tm.json')
+    filter_items_info(skinport_to_tm, True, 10, 999, 1000, 150000, f'filtered_{app_id}_skinport_to_tm.json', 5)
 
-    filtered_skinport_to_tm = open_json(f'info_handler/filtered_{game}_skinport_to_tm.json')
-    choose_skins_for_buying(balance, f'filtered_{game}_skinport_to_tm.json', [
+    filtered_skinport_to_tm = open_json(f'info_handler/filtered_{app_id}_skinport_to_tm.json')
+    choose_skins_for_buying(balance, f'filtered_{app_id}_skinport_to_tm.json', [
 
     ])
     calculate_overall_info()
@@ -253,25 +266,30 @@ def buy_list_skinport_to_steam(balance: int, game: str, use_cached_info: bool = 
     calculate_overall_info()
 
 """LIS SKINS MARKET"""
-def buy_list_lis_skins_to_tm(balance: int, game: str, use_cached_info: bool = False):
+def buy_list_lis_skins_to_tm(balance: int, app_id: int, use_cached_info: bool = False):
     """
     Get list of skins to buy on steam to sale on tm
     """
 
     items_info = open_json('api/lis_skins/info/items_info.json')
     last_modif_date = get_last_modification_date('src/api/lis_skins/info/items_info.json')
+    print(f'last modification date of lis skins items: {last_modif_date}')
 
-    # set_tm_market_info(items_info, game, f'{game}_lis_skins_to_tm.json')
+    set_tm_market_info(items_info, app_id, f'{app_id}_lis_skins_to_tm.json', 0.01)
 
-    lis_skins_to_tm = open_json(f'info_handler/{game}_lis_skins_to_tm.json')
-    filter_items_info(lis_skins_to_tm, True, 0, 999, 1, 150000, f'filtered_{game}_lis_skins_to_tm.json', 0)
+    lis_skins_to_tm = open_json(f'info_handler/{app_id}_lis_skins_to_tm.json')
 
-    filtered_skinport_to_tm = open_json(f'info_handler/filtered_{game}_lis_skins_to_tm.json')
-    choose_skins_for_buying(balance, f'filtered_{game}_lis_skins_to_tm.json', [
-        'StatTrak™ SCAR-20 | Poultrygeist (Field-Tested)',
+    MIN_ROI = 40
+    has_minimum_roi = lambda listings: len(listings) >= 1 and MIN_ROI <= list(map(lambda listing: listing['roi'], listings))[0]
+    include_item_conditions = lambda item: has_minimum_roi(item['item_listings'])
+    filter_items_info(lis_skins_to_tm, True, 0, 999, 1, 150000, f'filtered_{app_id}_lis_skins_to_tm.json', 0,
+                      include_item_conditions)
 
+    filtered_skinport_to_tm = open_json(f'info_handler/filtered_{app_id}_lis_skins_to_tm.json')
+    choose_skins_for_buying(balance, f'filtered_{app_id}_lis_skins_to_tm.json', [
     ])
     calculate_overall_info()
+
 
 """GAMERPAY MARKET"""
 def buy_list_gamerpay_to_tm(balance: int, game: str):

@@ -1,6 +1,7 @@
 from ...config import get_config
 from ...utils import save_json, open_json, get_last_modification_date
 from urllib.parse import urlencode, quote
+import cloudscraper
 import base64
 import httpx
 import time
@@ -30,7 +31,10 @@ class Skinport:
             },
             'verify': False,
         }
-        self.client = httpx.Client(http2=True, default_encoding='utf-8', timeout=None, **debug_enabled)
+        # enable debug here
+        # self.client = httpx.Client(http2=True, default_encoding='utf-8', timeout=None, **debug_enabled)
+
+        self.scraper = cloudscraper.create_scraper()
         # self.client = httpx.Client(http2=True, timeout=None)
 
     
@@ -43,7 +47,6 @@ class Skinport:
         """
 
         additional_headers = {
-            'cookie': self.cookies,
             'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36'
         }
 
@@ -59,7 +62,8 @@ class Skinport:
         
         while True:
             try:
-                r = self.client.request(**kwargs)
+                r = self.scraper.request(**kwargs)
+                print(f'respone: {r.text}')
             except Exception as e:
                 print(e)
                 time.sleep(10)
@@ -68,8 +72,12 @@ class Skinport:
             if r.status_code == 429:
                 # too many requests
                 time.sleep(10)
+            elif r.status_code == 200:
+                break
             else:
-                return r.json()
+                r.raise_for_status()
+
+        return r.json()
     
     @staticmethod
     def get_market_url(game: str, hash_name: str):

@@ -1,3 +1,4 @@
+from traceback import print_exc
 import requests
 import re
 import math
@@ -15,9 +16,11 @@ from ...browser.browser import Browser
 from ...browser.async_browser import AsyncBrowser
 from playwright.sync_api import TimeoutError
 from playwright.sync_api import Error
-from .steam_session import get_cookies 
+from .steam_session import get_cookies, get_cookies_exp_date
 from ...proxies_handler import ProxiesHandler
 from .enums import Currency, AppIds
+from .exceptions import TooMuchRequestsException
+
 
 # turn off warnings when debugging
 requests.packages.urllib3.disable_warnings()
@@ -36,25 +39,32 @@ CSFLOAT_INSPECT_PORT = '80'
 
 
 class SteamApi:
-    def __init__(self, nickname: str = 'chatthong', browser: Browser = None):
+    def __init__(self, nickname: str = 'chatthong', refresh_cookies: bool = True, browser: Browser = None,
+                 use_proxy_handler: bool = False, force_refresh_cookies: bool = False):
         config = get_config()
         self.nickname = nickname
 
         self.session = requests.session()
+        # user-agent should be the same as in the LoginSession class
         self.session.headers = {
-            "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36",
+           "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/118.0.0.0 Safari/537.36",
         }
-        self.refresh_cookie()
+        
+        if refresh_cookies:
+            self.refresh_cookie(force_refresh_cookies)
 
         self.browser = browser
 
         self.api_key = config['steam-api']['api_key']
 
-        self.proxies_handler = ProxiesHandler()
-        self.proxy = self.proxies_handler.get_current_proxy()
+        self.proxy = None
+        if use_proxy_handler:
+            self.proxies_handler = ProxiesHandler()
+            self.proxy = self.proxies_handler.get_current_proxy()
 
     def make_request(self, get_json=True, too_much_requests_pause_sec: int = 3, 
-                     use_proxy: bool = False, enable_debug: bool = False,
+                     enable_debug: bool = False,
+                     too_much_requests_try_count: int = 5,
                      *options, **kwargs):
         """
         General function for making request. It just sets headers.
@@ -67,7 +77,7 @@ class SteamApi:
             JSON if `get_json` is true, plain text otherwise
         """
 
-        if enable_debug and use_proxy:
+        if enable_debug and self.proxy:
             raise Exception('Only 1 option (enable_deubg, use_proxy) should be true, but not both at the same time')
 
         debug_enabled = {
@@ -79,14 +89,19 @@ class SteamApi:
         }
 
         # turn on/off debug here
-        #kwargs.update(debug_enabled)
+        # kwargs.update(debug_enabled)
         
         if enable_debug:
             kwargs.update(debug_enabled)
 
-        if use_proxy:
+        if self.proxy:
             kwargs['proxies'] = self.proxy
                 
+        curr_date = datetime.now()
+        cookies_exp_date = get_cookies_exp_date(self.cookies, '; ')
+        if cookies_exp_date <= curr_date:
+            self.refresh_cookie()
+
         try_count = 0
         while True:
             try:
@@ -120,26 +135,40 @@ class SteamApi:
                 """
                 #"""
                 pause_sec = too_much_requests_pause_sec
-                if try_count >= 15:
+                if try_count >= too_much_requests_try_count:
+                    # print(f'Too much requests to steam, waiting 600 sec')
+                    # time.sleep(600)
+                    # try_count = 0
+                    # continue
+                    raise TooMuchRequestsException('Too much requests to steam')
+                print(f'Too much requests to steam, waiting {pause_sec} sec')
+                time.sleep(pause_sec)
+                #"""
+            elif r.status_code == 502 or r.status_code == 500:
+                pause_sec = too_much_requests_pause_sec
+                if try_count >= 5:
                     #print(f'Too much requests to steam, waiting 600 sec')
                     #time.sleep(600)
                     #try_count = 0
                     #continue
-                    raise Exception('Too much requests to steam')
-                print(f'Too much requests to steam, waiting {pause_sec} sec')
+                    raise Exception('50x status code error')
+                print(f'50x status code error')
                 time.sleep(pause_sec)
-                #"""
             else:
                 print(f'Response returned {r.status_code} status code. Don\'t know what to do')
-                break
+                return
         
         if get_json:
             return r.json()
         else:
             return r.text
+
+    def set_new_proxies(self):
+        self.proxy = self.proxies_handler.get_next_proxy()
     
-    def refresh_cookie(self):
-        self.cookies = get_cookies(self.nickname).replace(',', '; ')
+
+    def refresh_cookie(self, force: bool = False):
+        self.cookies = get_cookies(self.nickname, force).replace(',', '; ')
         self.session.headers['Cookie'] = self.cookies
 
         splitted_cookies = self.cookies.split(';')
@@ -149,7 +178,9 @@ class SteamApi:
 
         steam_login_secure_cookie = list(filter(lambda cookie: 'steamLoginSecure' in cookie, splitted_cookies))[0]
         steam_user_id = steam_login_secure_cookie.split('=')[1].split('%7C%7C')[0]
+        access_token = steam_login_secure_cookie.split('=')[1].split('%7C%7C')[1]
         self.steam_user_id = steam_user_id
+        self.access_token = access_token
 
     @staticmethod
     def get_app_id(game: str) -> int:
@@ -203,49 +234,62 @@ class SteamApi:
         url = f'{STEAM_LISTINGS_BASE_URL}{app_id}/{quote(market_hash_name)}'
         return url
     
-    def get_price_table(self, app_id: int) -> dict[str, int]:
+    def get_price_table(self, app_id: int, total_skin_count: int | None = None) -> dict[str, int]:
         """
         Get a dictionary with a hash name as a key and a current market price as a value
         """
         
         # getting amount of listed items
-        url = STEAM_MARKET_BASE_URL + f'search/?appid={app_id}'
-        html = self.make_request(url=url, method='get', get_json=False, too_much_requests_pause_sec=10, use_proxy=False)
-        soup = bs(html, 'html.parser')
-        total_results_str = soup.select_one('span#searchResults_total').text.replace(',', '')
-        total_results = int(int(total_results_str) / 100) * 100
+        if not total_skin_count:
+            url = STEAM_MARKET_BASE_URL + f'search/?appid={app_id}'
+            html = self.make_request(url=url, method='get', get_json=False, too_much_requests_pause_sec=10)
+            soup = bs(html, 'html.parser')
+            total_results_str = soup.select_one('span#searchResults_total').text.replace(',', '')
+            total_skin_count = int(int(total_results_str) / 100) * 100
 
         steam_prices = {}
-        # NOTE: I NEED EXACT AMOUNT OF PAGES!!!!! OTHERWISE IT WILL STUCK FOREVER IN WHILE LOOP
-        for search_count in range(0, total_results, 100):
-            print(f'[{search_count}/{total_results}]')
+        # NOTE: I NEED EXACT AMOUNT OF PAGES!!!!! (or less than actual) 
+        # OTHERWISE IT WILL STUCK FOREVER IN WHILE LOOP
+        for search_count in range(0, total_skin_count, 100):
+            print(f'[{search_count}/{total_skin_count}]')
             
+            try_count = 0
             while True:
                 try:
                     search_results = self.search_biggest_supply_items('', search_count, 100, app_id, 5)
+                    try_count += 1
+                except requests.exceptions.JSONDecodeError:
+                    search_results = None
+                    break
                 except Exception as e:
-                    print(e)
+                    print_exc()
                     print('too much requesets to steam, waiting 60 secs')
                     time.sleep(60)
                     continue
 
                 if len(search_results['results']) == 0:
+                    if try_count == 5:
+                        break
+
                     print('no listings, trying again...')
                     time.sleep(2)
                     continue
 
-                if 'pуб' not in search_results['results'][0]['sell_price_text']:
+                if 'руб' not in search_results['results'][0]['sell_price_text']:
                     print('refreshing cookies')
-                    self.refresh_cookie()
+                    self.refresh_cookie(force=True)
                     continue
 
                 break
             
+            if search_results is None:
+                continue
+
             for listing_index, results in enumerate(search_results['results']):
                 hash_name = results['hash_name']
                 steam_prices[hash_name] = results['sell_price']
-                print(f'[{search_count+listing_index}/{total_results}] Added price info of {hash_name}')
-
+                print(f'[{search_count+listing_index}/{total_skin_count}] Added price info of {hash_name}')
+            
         return steam_prices 
 
     def get_webapi_token(self):
@@ -294,23 +338,35 @@ class SteamApi:
         ))
         return filtered_history
 
-    def get_sale_history(self, app_id: int, hash_name: str):
+    def get_sale_history(self, app_id: int, hash_name: str, currency: Currency | None = Currency.RUB):
         """
         Get sales history
         """
 
         url = SteamApi.get_market_url(app_id, hash_name)
-        sale_history = None
+        sale_history = []
         item_nameid = None
         rg_wallet_info = None
+
         while True:
-            html = self.make_request(get_json=False, method='get', url=url, use_proxy=False, too_much_requests_pause_sec=10)
+            html = self.make_request(get_json=False, method='get', url=url, too_much_requests_pause_sec=10)
             soup = bs(html, 'html.parser')
+
+            # with open('item_page.html', 'w') as file:
+            #     file.write(html)
+
+            table_message = soup.select_one('div.market_listing_table_message')
+            if table_message is not None:
+                text = table_message.text.strip()
+                # the item is actually not marketable
+                if text == 'There are no listings for this item.':
+                    return [], None
 
             scripts = soup.find_all('script')
             sale_history_regex = r"var line1=(.+);"
             item_nameid_regex = r"Market_LoadOrderSpread\(\s+(\d+)\s+\)"
             rg_wallet_info_regex = r"var g_rgWalletInfo = (.+);"
+
             for script in scripts:
                 if 'var line1' in str(script.string):
                     m = re.search(sale_history_regex, script.string)
@@ -320,19 +376,23 @@ class SteamApi:
                     m = re.search(item_nameid_regex, script.string)
                     item_nameid = int(m.group(1))
 
-                """
-                if 'rgWalletInfo' in (str(script.string)):
+                if 'var g_rgWalletInfo' in str(script.string):
                     m = re.search(rg_wallet_info_regex, script.string)
                     rg_wallet_info = json.loads(m.group(1))
-                """
 
                 if sale_history and item_nameid:
                     break
 
-            if sale_history is None or item_nameid is None:
+            if sale_history is None and item_nameid is None:
                 time.sleep(3)
             else:
                 break
+
+        if currency is not None:
+            if rg_wallet_info is None:
+                raise Exception('did not manage to retrieve rg wallet info, cookies are invalid')
+            elif rg_wallet_info['wallet_currency'] != currency.value:
+                raise Exception(f'wrong currency, expected {currency.value} ({currency.name}), got {rg_wallet_info["wallet_currency"]}')
 
         return sale_history, item_nameid 
 
@@ -349,7 +409,7 @@ class SteamApi:
         Returns:
             week_sale_info: (list) – [sale_volume, total_price, avg_price]
         """
-        sale_history = self.get_sale_history(app_id, market_hash_name)
+        sale_history = self.get_sale_history(app_id, market_hash_name)[0]
         last_week_sales = self.filter_history(sale_history, 'week') 
         # 0 - how many items were sold
         # 1 – overall price for all items that were sold
@@ -374,7 +434,7 @@ class SteamApi:
         Returns:
             week_sale_info: (list) – [sale_volume, total_price, avg_price]
         """
-        sale_history = self.get_sale_history(app_id, market_hash_name)
+        sale_history = self.get_sale_history(app_id, market_hash_name)[0]
         last_month_sales = self.filter_history(sale_history, 'month') 
 
         # 0 - how many items were sold
@@ -440,12 +500,11 @@ class SteamApi:
         return sale_info
 
 
-
     def get_price_history(self, app_id: int, hash_name: str, price_suffix: str = 'руб'):
         """
         Get price history for a given item and app id. \n
         Basically the same as `get_sale_info` but this method uses another api. \n
-        Cookies are needed for that method.
+        Cookies are needed for that method. \n
         """
         url = STEAM_MARKET_BASE_URL + 'pricehistory/'
 
@@ -454,11 +513,14 @@ class SteamApi:
                 'market_hash_name': hash_name
         }
 
-        r = self.make_request(url=url, method='get', params=params, too_much_requests_pause_sec=10, use_proxy=False)
+        r = self.make_request(url=url, method='get', params=params, too_much_requests_pause_sec=10,)
+        if r is None:
+            return {}
+
         if not r['success']:
             raise Exception(f'Could not get a price history for {hash_name}. Reponse: {r}')
 
-        if price_suffix in r['price_suffix']:
+        if price_suffix not in r['price_suffix']:
             raise Exception(f'Got price in {r["price_suffix"]}, but expected in {price_suffix}')
 
         price_history = r['prices']
@@ -494,13 +556,15 @@ class SteamApi:
         sale_info['last_week_avg_price'] = last_week_avg_price
         return sale_info
 
-    def get_price_overview(self, app_id: int, hash_name: str, currency: Currency = Currency.RUB):
+    def get_price_overview(self, app_id: int, hash_name: str, currency: Currency = Currency.RUB,
+                           country: str = 'RU'):
         url = STEAM_MARKET_BASE_URL + 'priceoverview/'
 
         params = {
                 'appid': app_id,
                 'market_hash_name': hash_name,
                 'currency': currency.value,
+                'country': country,
         }
 
         r = self.make_request(url=url, method='get', params=params)
@@ -551,7 +615,7 @@ class SteamApi:
         r = self.make_request(url=url, method='get', params=params)
         return r
 
-    def sell_item(self, app_id: int, context_id: str, asset_id: str, amount: int, price: int):
+    def sell_item(self, app_id: int, context_id: int, asset_id: int, amount: int, price: int):
         """
         Sell item on marketplace
 
@@ -559,8 +623,8 @@ class SteamApi:
             `app_id (int)`: appid \n
             `context_id (str)`: contextid (usually comes with assetid) \n
             `asset_id (str)`: assetid of the item to sale \n
-            `amount (int)`: amount of item to sell
-            `price (int)`: price which sellere receives in kopeki or cents (i.e. with fees)
+            `amount (int)`: amount of items to sell (always 1????) \n
+            `price (int)`: price which seller receives in kopeki or cents (that is price with fees) \n
         """
         url = STEAM_MARKET_BASE_URL + 'sellitem/'
 
@@ -612,7 +676,59 @@ class SteamApi:
         r = self.make_request(method='post', url=url, data=data, headers=headers)
         return r
 
-    
+    def scrape_in_game_items(self, app_id: AppIds, currency: str = 'RUB', 
+                             remove_non_marketable: bool = True):
+        """
+        Scrape buyable in game items for the given app_id
+
+        Params:
+            `app_id (AppIds)`: app id enum
+            `currency (str)`: price currency
+            `remove_non_marketable (bool)`: return only marketable items (doesnt work for cs2)
+        """
+        items = []
+        in_game_items = self.get_asset_prices(app_id.value, currency=currency)
+        for asset in in_game_items['result']['assets']:
+            # i want price in hundrenths
+            asset_price = asset['prices'][currency] / 100
+            asset_def_index = asset['class'][0]['value']
+            asset_classid = asset['classid']
+            
+            # if asset_def_index in parsed_items_id:
+            #     print(f'item_id: {asset_def_index} already parsed')
+            #     continue
+            
+            if asset_price == 0:
+                print(f'skip the the item with item_id: {asset_def_index} - the price is 0')
+                continue
+            
+            asset_class_info = self.get_asset_class_info(app_id.value, [asset_classid])
+            market_hash_name = asset_class_info['result'][asset_classid]['market_hash_name']
+            is_marketable = int(asset_class_info['result'][asset_classid]['marketable'])
+
+            # marketable field doesnt work for cs2 items (but it does for at least dota2 items)
+            # i dont know why, ask gaben
+            if remove_non_marketable and not is_marketable and app_id != AppIds.CSGO:
+                print(f'item_id: {asset_def_index} is not marketable')
+                continue
+                
+            items.append({
+                'item_id': asset_def_index,
+                'class_id': asset_classid,
+                'price': asset_price,
+                'hash_name': market_hash_name
+            })
+            print(f'item_id: {asset_def_index}, market name: {market_hash_name}, price: {asset_price}')
+        return items
+
+    def buy_in_game_item(self, app_id: AppIds, item_id: int, count: int):
+        url = f'https://store.steampowered.com/buyitem/{app_id.value}/{item_id}/{count}'
+
+        html = self.make_request(method='get', url=url, get_json=False)
+        with open('ingame.html', 'w') as file:
+            file.write(html)
+
+
     def create_buy_order(self, app_id: AppIds, market_hash_name: str, currency: Currency, price_per_item: int,
                          quantity: int):
         """
@@ -673,25 +789,30 @@ class SteamApi:
 
     def get_my_sell_listings(self) -> list[dict]:
         """
-        Note: doesn't work yet if there are several pages of buy orders
+        Note: doesn't work yet if there are several pages of sell orders
         """
-        r = self.get_my_listings()
-
-        soup = bs(r['results_html'], 'html.parser')
-        sell_listing_divs = soup.select('div[id^="mylisting"]')
-        
         sell_listings = []
-        for sell_listing_div in sell_listing_divs:
-            id_ = sell_listing_div.get('id').split('_')[1]
-            hash_name = sell_listing_div.select_one('a.market_listing_item_name_link').text
-            price_str = sell_listing_div.select_one('span.market_listing_price').select_one('span').select_one('span').text
-            price = int(float(price_str.split(' ')[0].replace(',', '.')) * 100)
-            sell_listings.append({
-                'hash_name': hash_name,
-                'price': price,
-                'quantity': 1,
-                'id': id_,
-            })
+
+        for offset in range(0, 100001, 100):
+            r = self.get_my_listings(offset)
+
+            soup = bs(r['results_html'], 'html.parser')
+            sell_listing_divs = soup.select('div[id^="mylisting"]')
+            
+            if len(sell_listing_divs) == 0:
+                break
+
+            for sell_listing_div in sell_listing_divs:
+                id_ = sell_listing_div.get('id').split('_')[1]
+                hash_name = sell_listing_div.select_one('a.market_listing_item_name_link').text
+                price_str = sell_listing_div.select_one('span.market_listing_price').select_one('span').select_one('span').text
+                price = int(float(price_str.split(' ')[0].replace(',', '.')) * 100)
+                sell_listings.append({
+                    'hash_name': hash_name,
+                    'price': price,
+                    'quantity': 1,
+                    'id': id_,
+                })
         return sell_listings
  
     def cancel_buy_order(self, app_id: int, hash_name: str, order_id: int):
@@ -711,10 +832,13 @@ class SteamApi:
 
     def remove_listing(self, listing_id: str):
         url = STEAM_MARKET_BASE_URL + f'removelisting/{listing_id}'
+        headers = {
+            'Referer': STEAM_MARKET_BASE_URL,
+        }
         data = {
             'sessionid': self.session_id,
         }
-        r =  self.make_request(url=url, method='post', data=data)
+        r =  self.make_request(url=url, method='post', headers=headers, data=data)
         return r
 
     def get_balance(self) -> int:
@@ -750,10 +874,22 @@ class SteamApi:
         r = requests.get(url=CSFLOAT_INSPECT_URL, params=params).json()
         return r['iteminfo']['floatvalue']
     
-    def get_user_inventory(self, app_id: int, context_id: int, format_response: bool = True):
+    def get_user_inventory(self, app_id: int, context_id: int, format_response: bool = True,
+                           filter_options: dict[str, bool] = {}) -> dict:
         """
         Get user's inventory
+
+        filter_options = {
+                'marketable': true | false,
+                'tradable': true | false
+        }
+        If no filter options are given, output all items (non-marketable and marketable, non-tradable and tradable)
+
         """
+        if filter_options.get('marketable'):
+            assert(type(filter_options['marketable']) is bool)
+        if filter_options.get('tradable'):
+            assert(type(filter_options['tradalbe']) is bool)
 
         url = f'{STEAM_PROFILE_BASE_URL}{self.steam_user_id}/inventory/json/{app_id}/{context_id}/'
         params = {
@@ -772,15 +908,23 @@ class SteamApi:
                 'app_id': app_id,
                 'context_id': context_id,
         }
-        class_id_to_hash_name = {}
+        item_descriptions = r['rgDescriptions']
         for key, entry in r['rgInventory'].items():
             class_id = entry['classid']
-            if not class_id_to_hash_name.get(class_id):
-                asset_info = self.get_asset_class_info(app_id, [class_id])
-                market_hash_name = asset_info['result'][class_id]['market_hash_name']
-                class_id_to_hash_name[class_id] = market_hash_name
-            
-            market_hash_name = class_id_to_hash_name[class_id]
+            instance_id = entry['instanceid']
+
+            item_description = item_descriptions[f'{class_id}_{instance_id}']
+
+            market_hash_name = item_description['market_hash_name']
+            marketable = item_description['marketable']
+            tradable = item_description['tradable']
+
+            if filter_options.get('marketable') and bool(marketable) != filter_options['marketable']:
+                continue
+
+            if filter_options.get('tradable') and bool(tradable) != filter_options['tradable']:
+                continue
+
             if not inventory.get(market_hash_name):
                 inventory[market_hash_name] = {
                         'amount': int(entry['amount']),
@@ -991,10 +1135,17 @@ class SteamApi:
             'two_factor': two_factor,
         }
 
-        r = self.make_request(method='get', url=URL, headers=headers, params=params, too_much_requests_pause_sec=60)
-        return r
+        try_count = 0
+        while True:
+            r = self.make_request(method='get', url=URL, headers=headers, params=params, too_much_requests_pause_sec=60)
+            if isinstance(r, dict) and r.get('highest_buy_order') is not None:
+                return r
+            elif try_count >= 5:
+                return {}
+            else:
+                try_count += 1
+                time.sleep(10)
     
-
     @staticmethod
     def get_price_with_fee(price: int):
         return SteamApi.get_seller_receive_price(price)

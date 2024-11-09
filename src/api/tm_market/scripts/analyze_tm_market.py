@@ -14,8 +14,7 @@ import copy
 SUPPLY_DEMAND_INFO_FILE_PATH = 'api/tm_market/info/supply_demand.json'
 FILTERED_SUPPLY_DEMAND_INFO_FILE_PATH = SUPPLY_DEMAND_INFO_FILE_PATH.replace('supply_demand', 'filtered_supply_demand') 
 
-def calculate_supply_asset_ids(old_sell_orders: list, sale_history: list, current_sell_orders: list,
-                     max_sell_price: int) -> int:
+def calculate_supply_asset_ids(old_sell_orders: list, current_sell_orders: list) -> int:
     """
     Version with asset ids.
     The first problem is that not all items on tm have asset ids...
@@ -29,25 +28,15 @@ def calculate_supply_asset_ids(old_sell_orders: list, sale_history: list, curren
 
     Params:
         old_sell_orders (list): past sell orders (for example 24h ago) \n FROM LOWEST PRICE TO HIGHEST
-        sale_history (list): sale history during new and old sell orders were made (for example history for 24 hours) \n FROM EARLIEST TO LATEST
         current_sell_orders (list): current sell orders \n FROM LOWEST PRICE TO HIGHEST
-        max_sell_price (int): upper bound of a price when a sell order is still accounted \n
     
     Expected type of params:
         sell_orders = [
             {
-                'price': '4667',
-                'extra': {
-                    'asset': '33414304485',
-                    'volume': 1,
-                }
-            },
-            ...
-        ]
-        sale_history = [
-            {
-                'price': 5.5
-                'count': 1,
+                'price': ...,
+                'market_hash_name': '...',
+                'asset': ...,
+               }
             },
             ...
         ]
@@ -63,22 +52,18 @@ def calculate_supply_asset_ids(old_sell_orders: list, sale_history: list, curren
         """
         data_dict = {}
         for entry in data:
-            print(entry)
-            price = int(entry['price'])
-            asset_id = entry['extra']['asset']
-            # volume usually equals 1
-            volume = entry['extra']['volume']
+            price = entry['price']
+            asset_id = entry['asset']
             
             if asset_id not in data_dict:
                 data_dict[asset_id] = {
                     'price': price,
-                    'count': volume,
                 }
             else:
                 print(f'wtf asset ids are not unique')
         return data_dict
 
-    # asset -> price + count
+    # asset -> price
     old_orders_dict = make_asset_price_dict(old_sell_orders)
     curr_orders_dict = make_asset_price_dict(current_sell_orders)
 
@@ -97,8 +82,7 @@ def calculate_supply_asset_ids(old_sell_orders: list, sale_history: list, curren
     
     return new_items_count 
 
-def calculate_supply_order_ids(old_sell_orders: list, current_sell_orders: list,
-                     max_sell_price: int = 0) -> int:
+def calculate_supply_order_ids(old_sell_orders: list, current_sell_orders: list) -> int:
     """
     Version with order ids.
     
@@ -116,23 +100,13 @@ def calculate_supply_order_ids(old_sell_orders: list, current_sell_orders: list,
         old_sell_orders (list): past sell orders (for example 24h ago) \n FROM LOWEST PRICE TO HIGHEST
         sale_history (list): sale history during new and old sell orders were made (for example history for 24 hours) \n FROM EARLIEST TO LATEST
         current_sell_orders (list): current sell orders \n FROM LOWEST PRICE TO HIGHEST
-        max_sell_price (int): upper bound of a price when a sell order is still accounted \n
     
     Expected type of params:
         sell_orders = [
             {
                 'id': 5043578067,
-                'price': '4667',
-                'extra': {
-                    ...
-                }
-            },
-            ...
-        ]
-        sale_history = [
-            {
-                'price': 5.5
-                'count': 1,
+                'price': ...,
+                ...
             },
             ...
         ]
@@ -148,15 +122,12 @@ def calculate_supply_order_ids(old_sell_orders: list, current_sell_orders: list,
         """
         data_dict = {}
         for entry in data:
-            price = int(entry['price'])
+            price = entry['price']
             order_id = entry['id']
-            # volume usually equals 1
-            volume = entry['extra']['volume']
             
             if order_id not in data_dict:
                 data_dict[order_id] = {
                     'price': price,
-                    'count': volume,
                 }
             else:
                 print(f'wtf order ids are not unique')
@@ -194,7 +165,7 @@ def calculate_supply_sell_orders_count(old_sell_orders: list, sale_history: list
 def get_market_supply(calc_supply_functions: list[Callable], version_names: list[str],
                              version_sorting_key: str):
     """
-    Get for all skins on tm market their supply and demand
+    For all skins on tm market get their supply and demand
 
     Params:
         `include_item_conditions (function)`: 
@@ -583,7 +554,7 @@ if __name__ == "__main__":
                             #  (entry['price_change_7d'] is not None and entry['price_change_7d'] <= -10) #and \
 
     # get_market_supply_demand([calculate_supply_order_ids, ], 
-                            #  ['order_ids_count',], 'order_ids_count')
+    #                          ['order_ids_count',], 'order_ids_count')
     # filter_supply_demand(include_item_conditions)
 
     choose_items_to_buy_v2(0)
