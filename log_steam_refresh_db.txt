@@ -1,0 +1,1290 @@
+Add to PATH node's location
+Activating a virtual environment
+Starting a script, input number: 
+getting steam price table
+[0/22452] Added info about Sticker | BLAST.tv | Paris 2023 to db
+[1/22452] Added info about Sticker | The MongolZ | Paris 2023 to db
+[2/22452] Added info about Sticker | ENCE | Paris 2023 to db
+[3/22452] Added info about Sticker | Grayhound Gaming | Paris 2023 to db
+[4/22452] Added info about Sticker | Team Liquid | Paris 2023 to db
+[5/22452] Added info about Sticker | Complexity Gaming | Paris 2023 to db
+[6/22452] Added info about Sticker | Fluxo | Paris 2023 to db
+[7/22452] Added info about Sticker | FaZe Clan | Paris 2023 to db
+[8/22452] Added info about Sticker | Bad News Eagles | Paris 2023 to db
+[9/22452] Added info about Sticker | Heroic | Paris 2023 to db
+[10/22452] Added info about Sticker | Vitality | Paris 2023 to db
+[11/22452] Added info about Sticker | OG | Paris 2023 to db
+[12/22452] Added info about Sticker | Ninjas in Pyjamas | Paris 2023 to db
+[13/22452] Added info about Sticker | Into The Breach | Paris 2023 to db
+[14/22452] Added info about Sticker | FURIA | Paris 2023 to db
+[15/22452] Added info about Snakebite Case to db
+[16/22452] Added info about Paris 2023 Contenders Sticker Capsule to db
+[17/22452] Added info about Sticker | paiN Gaming | Paris 2023 to db
+[18/22452] Added info about Paris 2023 Legends Sticker Capsule to db
+[19/22452] Added info about Sticker | GamerLegion | Paris 2023 to db
+[20/22452] Added info about Sticker | forZe eSports | Paris 2023 to db
+[21/22452] Added info about Fracture Case to db
+[22/22452] Added info about Sticker | 9INE | Paris 2023 to db
+[23/22452] Added info about Recoil Case to db
+[24/22452] Added info about Paris 2023 Challengers Sticker Capsule to db
+[25/22452] Added info about Revolution Case to db
+[26/22452] Added info about Sticker | Fnatic | Paris 2023 to db
+[27/22452] Added info about Sticker | Natus Vincere | Paris 2023 to db
+[28/22452] Added info about Dreams & Nightmares Case to db
+[29/22452] Added info about Sticker | Evil Geniuses | 2020 RMR to db
+[30/22452] Added info about Sticker | Vitality | 2020 RMR to db
+[31/22452] Added info about Sticker | Spinx (Champion) | Paris 2023 to db
+[32/22452] Added info about Sticker | Magisk (Champion) | Paris 2023 to db
+[33/22452] Added info about Clutch Case to db
+[34/22452] Added info about Sticker | Monte | Paris 2023 to db
+[35/22452] Added info about Sticker | Ninjas in Pyjamas | 2020 RMR to db
+[36/22452] Added info about Sticker | apEX (Champion) | Paris 2023 to db
+[37/22452] Added info about Sticker | BLAST.tv (Glitter) | Paris 2023 to db
+[38/22452] Added info about Sticker | vexite | Paris 2023 to db
+Too much requests to steam, waiting 3 sec
+[39/22452] Added info about Sticker | dupreeh (Champion) | Paris 2023 to db
+[40/22452] Added info about Danger Zone Case to db
+[41/22452] Added info about Sticker | Liazz | Paris 2023 to db
+[42/22452] Added info about Sticker | hallzerk | Paris 2023 to db
+[43/22452] Added info about Sticker | G2 Esports | Paris 2023 to db
+[44/22452] Added info about Sticker | INS | Paris 2023 to db
+[45/22452] Added info about Sticker | aliStair | Paris 2023 to db
+[46/22452] Added info about Sticker | Heroic | 2020 RMR to db
+[47/22452] Added info about Sticker | FURIA | 2020 RMR to db
+[48/22452] Added info about Sticker | Sico | Paris 2023 to db
+[49/22452] Added info about Sticker | ANNIHILATION | Paris 2023 to db
+[50/22452] Added info about Sticker | FaNg | Paris 2023 to db
+[51/22452] Added info about Sticker | 100 Thieves | 2020 RMR to db
+[52/22452] Added info about Sticker | Apeks | Paris 2023 to db
+[53/22452] Added info about Sticker | IEM | Rio 2022 to db
+[54/22452] Added info about Sticker | Grim | Paris 2023 to db
+[55/22452] Added info about Sticker | EliGE | Paris 2023 to db
+[56/22452] Added info about Sticker | Bart4k | Paris 2023 to db
+[57/22452] Added info about Sticker | Twistzz | Paris 2023 to db
+[58/22452] Added info about Sticker | maden | Paris 2023 to db
+Too much requests to steam, waiting 3 sec
+[59/22452] Added info about Sticker | Dycha | Paris 2023 to db
+[60/22452] Added info about Sticker | torzsi | Paris 2023 to db
+[61/22452] Added info about Sticker | Techno4K | Paris 2023 to db
+[62/22452] Added info about Sticker | Snappi | Paris 2023 to db
+[63/22452] Added info about Sticker | NAF | Paris 2023 to db
+[64/22452] Added info about Sticker | NertZ | Paris 2023 to db
+[65/22452] Added info about Sticker | bLitz | Paris 2023 to db
+[66/22452] Added info about Sticker | MOUZ | Paris 2023 to db
+[67/22452] Added info about Prisma 2 Case to db
+[68/22452] Added info about Sticker | sk0R | Paris 2023 to db
+[69/22452] Added info about Sticker | xertioN | Paris 2023 to db
+[70/22452] Added info about Sticker | YEKINDAR | Paris 2023 to db
+[71/22452] Added info about Sticker | oSee | Paris 2023 to db
+[72/22452] Added info about Sticker | nitr0 | Paris 2023 to db
+[73/22452] Added info about Prisma Case to db
+[74/22452] Added info about Sticker | Lucaozy | Paris 2023 to db
+[75/22452] Added info about Sticker | ZywOo (Champion) | Paris 2023 to db
+[76/22452] Added info about Sticker | frozen | Paris 2023 to db
+[77/22452] Added info about Sticker | STYKO | Paris 2023 to db
+[78/22452] Added info about Sticker | felps | Paris 2023 to db
+[79/22452] Added info about Sticker | History | Paris 2023 to db
+[80/22452] Added info about Sticker | JDC | Paris 2023 to db
+[81/22452] Added info about Sticker | rain | Paris 2023 to db
+[82/22452] Added info about Sticker | Gen.G | 2020 RMR to db
+[83/22452] Added info about Sticker | broky | Paris 2023 to db
+[84/22452] Added info about Sticker | ESPADA | 2020 RMR to db
+[85/22452] Added info about Sticker | skullz | Paris 2023 to db
+[86/22452] Added info about Sticker | SunPayus | Paris 2023 to db
+[87/22452] Added info about Sticker | biguzera | Paris 2023 to db
+[88/22452] Added info about Sticker | Brollan | Paris 2023 to db
+[89/22452] Added info about Sticker | NEKiZ | Paris 2023 to db
+[90/22452] Added info about Sticker | NEOFRAG | Paris 2023 to db
+[91/22452] Added info about Sticker | karrigan | Paris 2023 to db
+[92/22452] Added info about Sticker | kyxsan | Paris 2023 to db
+[93/22452] Added info about Sticker | acoR | Paris 2023 to db
+[94/22452] Added info about Sticker | FlameZ | Paris 2023 to db
+[95/22452] Added info about Sticker | F1KU | Paris 2023 to db
+[96/22452] Added info about Sticker | jkaem | Paris 2023 to db
+[97/22452] Added info about Sticker | k0nfig | Paris 2023 to db
+[98/22452] Added info about Sticker | degster | Paris 2023 to db
+[99/22452] Added info about Sticker | hardzao | Paris 2023 to db
+[100/22452] Added info about Sticker | JT | Paris 2023 to db
+[101/22452] Added info about Sticker | nawwk | Paris 2023 to db
+[102/22452] Added info about Sticker | zevy | Paris 2023 to db
+[103/22452] Added info about Sticker | isak | Paris 2023 to db
+[104/22452] Added info about Sticker | WOOD7 | Paris 2023 to db
+[105/22452] Added info about Sticker | Jerry | Paris 2023 to db
+[106/22452] Added info about Sticker | shalfey | Paris 2023 to db
+[107/22452] Added info about Sticker | headtr1ck | Paris 2023 to db
+[108/22452] Added info about Sticker | Grayhound Gaming (Glitter) | Paris 2023 to db
+[109/22452] Added info about Sticker | zorte | Paris 2023 to db
+[110/22452] Added info about Sticker | BIG | 2020 RMR to db
+[111/22452] Added info about Spectrum 2 Case to db
+[112/22452] Added info about Sticker | Keoz | Paris 2023 to db
+[113/22452] Added info about Sticker | IHC Esports | Rio 2022 to db
+[114/22452] Added info about Sticker | REZ | Paris 2023 to db
+[115/22452] Added info about Sticker | Aleksib | Paris 2023 to db
+[116/22452] Added info about Sticker | North | 2020 RMR to db
+Too much requests to steam, waiting 3 sec
+[117/22452] Added info about Sticker | floppy | Paris 2023 to db
+[118/22452] Added info about Paris 2023 Contenders Autograph Capsule to db
+[119/22452] Added info about Sticker | huNter- | Paris 2023 to db
+[120/22452] Added info about Sticker | PGL | Antwerp 2022 to db
+[121/22452] Added info about Sticker | Renegades | 2020 RMR to db
+[122/22452] Added info about Sticker | Krad | Paris 2023 to db
+[123/22452] Added info about Sticker | Perfecto | Stockholm 2021 to db
+[124/22452] Added info about Sticker | electroNic | Stockholm 2021 to db
+[125/22452] Added info about Sticker | BIG | Antwerp 2022 to db
+[126/22452] Added info about Sticker | jL | Paris 2023 to db
+[127/22452] Added info about Sticker | mezii | Paris 2023 to db
+[128/22452] Added info about Tec-9 | Groundwater (Field-Tested) to db
+[129/22452] Added info about Sticker | DemQQ | Paris 2023 to db
+[130/22452] Added info about Sticker | HooXi | Paris 2023 to db
+[131/22452] Added info about Sticker | nicoodoz | Paris 2023 to db
+[132/22452] Added info about Sticker | siuhy | Paris 2023 to db
+[133/22452] Added info about Sticker | SENER1 | Paris 2023 to db
+[134/22452] Added info about Glove Case to db
+[135/22452] Added info about MP7 | Army Recon (Field-Tested) to db
+[136/22452] Added info about Sticker | ENCE (Glitter) | Paris 2023 to db
+Too much requests to steam, waiting 3 sec
+[137/22452] Added info about Paris 2023 Challengers Autograph Capsule to db
+[138/22452] Added info about Sticker | Natus Vincere | 2020 RMR to db
+[139/22452] Added info about Sticker | BIG | Rio 2022 to db
+[140/22452] Added info about Sticker | Woro2k | Paris 2023 to db
+[141/22452] Added info about Horizon Case to db
+[142/22452] Added info about Sticker | gxx- | Paris 2023 to db
+[143/22452] Added info about Sticker | kRaSnaL | Paris 2023 to db
+[144/22452] Added info about Sealed Graffiti | NaCl (Shark White) to db
+[145/22452] Added info about Sticker | rallen | Paris 2023 to db
+[146/22452] Added info about Sticker | niko  | Paris 2023 to db
+[147/22452] Added info about Gamma 2 Case to db
+[148/22452] Added info about Sticker | rigoN | Paris 2023 to db
+[149/22452] Added info about Sticker | b1t | Stockholm 2021 to db
+[150/22452] Added info about Sticker | Bad News Eagles | Rio 2022 to db
+[151/22452] Added info about Chroma 3 Case to db
+[152/22452] Added info about Sticker | Liquid | 2020 RMR to db
+[153/22452] Added info about P250 | Sand Dune (Field-Tested) to db
+[154/22452] Added info about Sticker | jks | Paris 2023 to db
+[155/22452] Added info about Sticker | sdy | Paris 2023 to db
+[156/22452] Added info about Sticker | GamerLegion | Rio 2022 to db
+Too much requests to steam, waiting 3 sec
+[157/22452] Added info about Sticker | Magisk | Paris 2023 to db
+[158/22452] Added info about Sticker | iM | Paris 2023 to db
+[159/22452] Added info about CS20 Case to db
+[160/22452] Added info about PP-Bizon | Sand Dashed (Field-Tested) to db
+[161/22452] Added info about Sticker | sjuush | Paris 2023 to db
+[162/22452] Added info about FAMAS | Colony (Field-Tested) to db
+[163/22452] Added info about 2020 RMR Legends to db
+[164/22452] Added info about P250 | Boreal Forest (Field-Tested) to db
+[165/22452] Added info about Sticker | sinnopsyy | Paris 2023 to db
+[166/22452] Added info about Sticker | Cypher | Paris 2023 to db
+[167/22452] Added info about Sticker | KRIMZ | Paris 2023 to db
+[168/22452] Added info about Sticker | CRUC1AL | Paris 2023 to db
+[169/22452] Added info about Sticker | Grayhound Gaming | Rio 2022 to db
+[170/22452] Added info about Galil AR | Sage Spray (Field-Tested) to db
+[171/22452] Added info about Paris 2023 Legends Autograph Capsule to db
+[172/22452] Added info about Sticker | Boombl4 | Stockholm 2021 to db
+[173/22452] Added info about Sticker | Thomas | Paris 2023 to db
+[174/22452] Added info about Sticker | FASHR | Paris 2023 to db
+[175/22452] Added info about AK-47 | Safari Mesh (Field-Tested) to db
+[176/22452] Added info about Sticker | Kylar | Paris 2023 to db
+Too much requests to steam, waiting 3 sec
+[177/22452] Added info about Sticker | Spinx | Paris 2023 to db
+[178/22452] Added info about Sticker | roeJ | Paris 2023 to db
+[179/22452] Added info about Sticker | volt | Paris 2023 to db
+[180/22452] Added info about Sticker | OG | 2020 RMR to db
+[181/22452] Added info about Sticker | OG | Rio 2022 to db
+[182/22452] Added info about Sticker | stavn | Paris 2023 to db
+[183/22452] Added info about Sticker | mynio | Paris 2023 to db
+[184/22452] Added info about Sticker | KEi | Paris 2023 to db
+[185/22452] Added info about SSG 08 | Blue Spruce (Field-Tested) to db
+[186/22452] Added info about Sticker | Boom | 2020 RMR to db
+[187/22452] Added info about SCAR-20 | Contractor (Field-Tested) to db
+[188/22452] Added info about AUG | Contractor (Field-Tested) to db
+[189/22452] Added info about Sticker | TeSeS | Paris 2023 to db
+[190/22452] Added info about Sticker | jabbi | Paris 2023 to db
+[191/22452] Added info about G3SG1 | Desert Storm (Field-Tested) to db
+[192/22452] Added info about Chroma 2 Case to db
+[193/22452] Added info about Sticker | apEX | Paris 2023 to db
+[194/22452] Added info about SG 553 | Waves Perforated (Field-Tested) to db
+[195/22452] Added info about Sticker | rain (Champion) | Antwerp 2022 to db
+[196/22452] Added info about MP9 | Sand Dashed (Field-Tested) to db
+Too much requests to steam, waiting 3 sec
+[197/22452] Added info about G3SG1 | Jungle Dashed (Field-Tested) to db
+[198/22452] Added info about Sticker | Evil Geniuses | Rio 2022 to db
+[199/22452] Added info about Sticker | Spirit | 2020 RMR to db
+[200/22452] Added info about Sticker | LNZ | Stockholm 2021 to db
+[201/22452] Added info about Sealed Graffiti | Speechless (Frog Green) to db
+[202/22452] Added info about Sealed Graffiti | Death Sentence (Brick Red) to db
+[203/22452] Added info about Sticker | floppy | Antwerp 2022 to db
+[204/22452] Added info about Sealed Graffiti | Cocky (Princess Pink) to db
+[205/22452] Added info about Sealed Graffiti | King Me (Dust Brown) to db
+[206/22452] Added info about Sealed Graffiti | Quickdraw (Battle Green) to db
+[207/22452] Added info about Souvenir MAC-10 | Sienna Damask (Battle-Scarred) to db
+[208/22452] Added info about Souvenir MAC-10 | Sienna Damask (Factory New) to db
+[209/22452] Added info about Five-SeveN | Scrawl (Well-Worn) to db
+Warning: no lowest_price key in price overview for Negev | Ultralight (Battle-Scarred), using median_price key
+[210/22452] Added info about Negev | Ultralight (Battle-Scarred) to db
+[211/22452] Added info about Sealed Graffiti | Ninja (Violent Violet) to db
+[212/22452] Added info about Sticker | FURIA (Holo) | 2020 RMR to db
+Warning: no lowest_price key in price overview for P2000 | Granite Marbleized (Field-Tested), using median_price key
+[213/22452] Added info about P2000 | Granite Marbleized (Field-Tested) to db
+[214/22452] Added info about Sealed Graffiti | QQ (Princess Pink) to db
+[215/22452] Added info about Souvenir MP7 | Prey (Field-Tested) to db
+[216/22452] Added info about Glock-18 | Death Rattle (Field-Tested) to db
+Too much requests to steam, waiting 3 sec
+[217/22452] Added info about Sealed Graffiti | Sheriff (SWAT Blue) to db
+[218/22452] Added info about Sealed Graffiti | Sorry (Princess Pink) to db
+[219/22452] Added info about Sticker | Press Start to db
+[220/22452] Added info about Sealed Graffiti | GGEZ (Cash Green) to db
+[221/22452] Added info about Sticker | magixx | Rio 2022 to db
+[222/22452] Added info about Sealed Graffiti | Popdog (Blood Red) to db
+[223/22452] Added info about Souvenir P90 | Desert DDPAT (Field-Tested) to db
+[224/22452] Added info about Sticker | apEX (Glitter, Champion) | Paris 2023 to db
+[225/22452] Added info about Nova | Caged Steel (Factory New) to db
+[226/22452] Added info about Sealed Graffiti | 8-Ball (Wire Blue) to db
+[227/22452] Added info about Sealed Graffiti | GGEZ (Princess Pink) to db
+[228/22452] Added info about Sealed Graffiti | Worry (Bazooka Pink) to db
+[229/22452] Added info about Sealed Graffiti | QQ (Monarch Blue) to db
+[230/22452] Added info about MAC-10 | Palm (Field-Tested) to db
+[231/22452] Added info about Sealed Graffiti | Quickdraw (Wire Blue) to db
+[232/22452] Added info about Sealed Graffiti | Backstab (Bazooka Pink) to db
+[233/22452] Added info about Sealed Graffiti | 8-Ball (Battle Green) to db
+[234/22452] Added info about SCAR-20 | Contractor (Well-Worn) to db
+[235/22452] Added info about Sealed Graffiti | QQ (War Pig Pink) to db
+[236/22452] Added info about Sealed Graffiti | Karambit (Tiger Orange) to db
+Too much requests to steam, waiting 3 sec
+[237/22452] Added info about SG 553 | Army Sheen (Field-Tested) to db
+[238/22452] Added info about Tec-9 | Army Mesh (Battle-Scarred) to db
+[239/22452] Added info about Sealed Graffiti | Take Flight (Bazooka Pink) to db
+[240/22452] Added info about Sticker | REZ | Stockholm 2021 to db
+[241/22452] Added info about Sealed Graffiti | GGEZ (Tracer Yellow) to db
+[242/22452] Added info about Sealed Graffiti | Chess King (Monster Purple) to db
+[243/22452] Added info about Sealed Graffiti | Quickdraw (Violent Violet) to db
+Warning: no lowest_price key in price overview for P250 | Sand Dune (Well-Worn), using median_price key
+[244/22452] Added info about P250 | Sand Dune (Well-Worn) to db
+[245/22452] Added info about Sticker | Choose Wisely to db
+[246/22452] Added info about MP7 | Sunbaked (Minimal Wear) to db
+[247/22452] Added info about Sealed Graffiti | Cocky (Desert Amber) to db
+[248/22452] Added info about Sealed Graffiti | Speechless (Monster Purple) to db
+[249/22452] Added info about Tec-9 | Urban DDPAT (Well-Worn) to db
+[250/22452] Added info about Sealed Graffiti | Quickdraw (Princess Pink) to db
+[251/22452] Added info about Sealed Graffiti | Sorry (Bazooka Pink) to db
+[252/22452] Added info about MP7 | Sunbaked (Battle-Scarred) to db
+[253/22452] Added info about Sealed Graffiti | Speechless (Princess Pink) to db
+[254/22452] Added info about MAC-10 | Candy Apple (Factory New) to db
+[255/22452] Added info about Sealed Graffiti | Sorry (Cash Green) to db
+[256/22452] Added info about M4A1-S | Boreal Forest (Well-Worn) to db
+Too much requests to steam, waiting 3 sec
+[257/22452] Added info about Sealed Graffiti | King Me (Wire Blue) to db
+[258/22452] Added info about Desert Eagle | Trigger Discipline (Well-Worn) to db
+[259/22452] Added info about Sealed Graffiti | GGEZ (Violent Violet) to db
+[260/22452] Added info about XM1014 | Blue Steel (Field-Tested) to db
+[261/22452] Added info about Sealed Graffiti | Quickdraw (War Pig Pink) to db
+[262/22452] Added info about Sealed Graffiti | Mr. Teeth (Blood Red) to db
+[263/22452] Added info about Sealed Graffiti | GGEZ (Monarch Blue) to db
+[264/22452] Added info about Sealed Graffiti | Speechless (Tracer Yellow) to db
+[265/22452] Added info about Antwerp 2022 Challengers Autograph Capsule to db
+[266/22452] Added info about Dual Berettas | Cobalt Quartz (Field-Tested) to db
+[267/22452] Added info about Sealed Graffiti | Karambit (Desert Amber) to db
+[268/22452] Added info about Sealed Graffiti | GLHF (Shark White) to db
+[269/22452] Added info about Sealed Graffiti | Loser (War Pig Pink) to db
+[270/22452] Added info about P2000 | Gnarled (Battle-Scarred) to db
+[271/22452] Added info about Shattered Web Case to db
+[272/22452] Added info about Sealed Graffiti | Still Happy (Blood Red) to db
+[273/22452] Added info about Sealed Graffiti | 8-Ball (Tiger Orange) to db
+[274/22452] Added info about Tec-9 | Red Quartz (Minimal Wear) to db
+[275/22452] Added info about Sealed Graffiti | Popdog (Princess Pink) to db
+[276/22452] Added info about Sticker | Complexity Gaming | Antwerp 2022 to db
+Too much requests to steam, waiting 3 sec
+[277/22452] Added info about Sealed Graffiti | Karambit (Shark White) to db
+[278/22452] Added info about Sealed Graffiti | Rage Mode (Blood Red) to db
+[279/22452] Added info about Sealed Graffiti | Eat It (Bazooka Pink) to db
+[280/22452] Added info about Sticker | FaZe Clan | Rio 2022 to db
+[281/22452] Added info about Glock-18 | Clear Polymer (Well-Worn) to db
+[282/22452] Added info about Sealed Graffiti | Cocky (War Pig Pink) to db
+[283/22452] Added info about Sealed Graffiti | Cocky (Tracer Yellow) to db
+[284/22452] Added info about Sticker | Save Me to db
+[285/22452] Added info about Sticker | FaNg (Glitter) | Paris 2023 to db
+[286/22452] Added info about Sealed Graffiti | Cocky (Violent Violet) to db
+[287/22452] Added info about Sealed Graffiti | Quickdraw (Jungle Green) to db
+[288/22452] Added info about Sealed Graffiti | Cocky (Dust Brown) to db
+[289/22452] Added info about Sealed Graffiti | GLHF (Frog Green) to db
+[290/22452] Added info about Nova | Polar Mesh (Well-Worn) to db
+[291/22452] Added info about Sticker | Mastermind (Holo) to db
+[292/22452] Added info about Sticker | FalleN | Antwerp 2022 to db
+[293/22452] Added info about Sealed Graffiti | Karambit (Bazooka Pink) to db
+[294/22452] Added info about AK-47 | Uncharted (Minimal Wear) to db
+[295/22452] Added info about M4A4 | Mainframe (Field-Tested) to db
+[296/22452] Added info about Sealed Graffiti | Tombstone (Dust Brown) to db
+[297/22452] Added info about Sticker | BLAST.tv (Holo) | Paris 2023 to db
+[298/22452] Added info about Sealed Graffiti | Sorry (War Pig Pink) to db
+[299/22452] Added info about Five-SeveN | Flame Test (Field-Tested) to db
+[300/22452] Added info about P90 | Grim (Field-Tested) to db
+[301/22452] Added info about Sealed Graffiti | Mr. Teeth (Bazooka Pink) to db
+[302/22452] Added info about Sealed Graffiti | Worry (Frog Green) to db
+[303/22452] Added info about Sealed Graffiti | GGEZ (Blood Red) to db
+[304/22452] Added info about Sticker | s1mple | Paris 2023 to db
+[305/22452] Added info about Sealed Graffiti | King Me (Battle Green) to db
+[306/22452] Added info about Sticker | Monte (Glitter) | Paris 2023 to db
+[307/22452] Added info about Sealed Graffiti | Sorry (SWAT Blue) to db
+[308/22452] Added info about Sealed Graffiti | Sheriff (Shark White) to db
+[309/22452] Added info about Sealed Graffiti | Tombstone (Tracer Yellow) to db
+[310/22452] Added info about M4A1-S | Boreal Forest (Battle-Scarred) to db
+[311/22452] Added info about Sealed Graffiti | GLHF (Blood Red) to db
+[312/22452] Added info about Sticker | paiN Gaming (Glitter) | Paris 2023 to db
+[313/22452] Added info about Sealed Graffiti | Karambit (Frog Green) to db
+[314/22452] Added info about Sealed Graffiti | Sheriff (Monarch Blue) to db
+[315/22452] Added info about Sticker | Explosive Strength to db
+Too much requests to steam, waiting 3 sec
+[316/22452] Added info about Sticker | drop | Antwerp 2022 to db
+[317/22452] Added info about StatTrak™ Swap Tool to db
+[318/22452] Added info about Sealed Graffiti | King Me (Cash Green) to db
+[319/22452] Added info about Sealed Graffiti | Cocky (Battle Green) to db
+[320/22452] Added info about Sticker | NEOFRAG (Glitter) | Paris 2023 to db
+[321/22452] Added info about Sealed Graffiti | Lambda (Brick Red) to db
+[322/22452] Added info about Sticker | ANNIHILATION (Glitter) | Paris 2023 to db
+[323/22452] Added info about Sticker | buster | Antwerp 2022 to db
+[324/22452] Added info about Sealed Graffiti | Lambda (Violent Violet) to db
+[325/22452] Added info about UMP-45 | Gunsmoke (Field-Tested) to db
+[326/22452] Added info about Sealed Graffiti | Cocky (Jungle Green) to db
+[327/22452] Added info about Glock-18 | Oxide Blaze (Field-Tested) to db
+[328/22452] Added info about Sticker | Terrorist-Tech to db
+[329/22452] Added info about Sealed Graffiti | Tilt (Shark White) to db
+[330/22452] Added info about Sticker | Xyp9x | Antwerp 2022 to db
+[331/22452] Added info about Sticker | Techno4K | Rio 2022 to db
+[332/22452] Added info about G3SG1 | Polar Camo (Well-Worn) to db
+[333/22452] Added info about Sawed-Off | Spirit Board (Battle-Scarred) to db
+Warning: no lowest_price key in price overview for Tec-9 | Groundwater (Well-Worn), using median_price key
+[334/22452] Added info about Tec-9 | Groundwater (Well-Worn) to db
+[335/22452] Added info about Sealed Graffiti | QQ (Tracer Yellow) to db
+Too much requests to steam, waiting 3 sec
+[336/22452] Added info about Stockholm 2021 Champions Autograph Capsule to db
+[337/22452] Added info about Sticker | zorte (Glitter) | Paris 2023 to db
+[338/22452] Added info about Sealed Graffiti | GLHF (Brick Red) to db
+[339/22452] Added info about Sticker | Natus Vincere (Holo) | 2020 RMR to db
+[340/22452] Added info about Sticker | Krimbo | Rio 2022 to db
+[341/22452] Added info about Sealed Graffiti | Tilt (Bazooka Pink) to db
+[342/22452] Added info about Sealed Graffiti | Karambit (Blood Red) to db
+[343/22452] Added info about Nova | Predator (Well-Worn) to db
+[344/22452] Added info about Sealed Graffiti | Lambda (Shark White) to db
+[345/22452] Added info about MP9 | Featherweight (Well-Worn) to db
+[346/22452] Added info about Sealed Graffiti | Worry (Wire Blue) to db
+[347/22452] Added info about Sealed Graffiti | Speechless (SWAT Blue) to db
+[348/22452] Added info about Sealed Graffiti | Death Sentence (Bazooka Pink) to db
+[349/22452] Added info about SG 553 | Ol' Rusty (Battle-Scarred) to db
+[350/22452] Added info about M4A4 | Poly Mag (Field-Tested) to db
+[351/22452] Added info about Sealed Graffiti | Sheriff (Princess Pink) to db
+[352/22452] Added info about Negev | Army Sheen (Field-Tested) to db
+[353/22452] Added info about Souvenir M249 | Contrast Spray (Field-Tested) to db
+[354/22452] Added info about Sealed Graffiti | GGWP (Blood Red) to db
+[355/22452] Added info about Sticker | ZywOo | Antwerp 2022 to db
+Too much requests to steam, waiting 3 sec
+Warning: no lowest_price key in price overview for P90 | Freight (Battle-Scarred), using median_price key
+[356/22452] Added info about P90 | Freight (Battle-Scarred) to db
+[357/22452] Added info about Sealed Graffiti | GGEZ (Shark White) to db
+[358/22452] Added info about SG 553 | Heavy Metal (Well-Worn) to db
+[359/22452] Added info about Sealed Graffiti | Speechless (Wire Blue) to db
+[360/22452] Added info about Sticker | Stone Scales to db
+[361/22452] Added info about Sealed Graffiti | Sorry (Monarch Blue) to db
+[362/22452] Added info about Sealed Graffiti | 8-Ball (Desert Amber) to db
+[363/22452] Added info about PP-Bizon | Urban Dashed (Well-Worn) to db
+[364/22452] Added info about Sealed Graffiti | Sheriff (Bazooka Pink) to db
+[365/22452] Added info about R8 Revolver | Junk Yard (Well-Worn) to db
+[366/22452] Added info about USP-S | Forest Leaves (Battle-Scarred) to db
+[367/22452] Added info about Sealed Graffiti | Worry (Princess Pink) to db
+[368/22452] Added info about Sealed Graffiti | Take Flight (Blood Red) to db
+[369/22452] Added info about Sealed Graffiti | Tilt (SWAT Blue) to db
+[370/22452] Added info about Sealed Graffiti | 8-Ball (Dust Brown) to db
+[371/22452] Added info about UMP-45 | Mudder (Well-Worn) to db
+[372/22452] Added info about Sticker | IEM (Glitter) | Rio 2022 to db
+[373/22452] Added info about Negev | Drop Me (Field-Tested) to db
+[374/22452] Added info about Sticker | NAF (Glitter) | Paris 2023 to db
+[375/22452] Added info about Sticker | k0nfig (Glitter) | Paris 2023 to db
+Too much requests to steam, waiting 3 sec
+[376/22452] Added info about Sticker | zevy (Glitter) | Paris 2023 to db
+[377/22452] Added info about Sticker | imoRR | Antwerp 2022 to db
+[378/22452] Added info about Desert Eagle | Blue Ply (Well-Worn) to db
+[379/22452] Added info about PP-Bizon | Runic (Field-Tested) to db
+[380/22452] Added info about PP-Bizon | Facility Sketch (Field-Tested) to db
+[381/22452] Added info about Operation Breakout Weapon Case to db
+[382/22452] Added info about Dual Berettas | Contractor (Field-Tested) to db
+[383/22452] Added info about Sticker | arT | Paris 2023 to db
+[384/22452] Added info about Sticker | Heroic | Antwerp 2022 to db
+[385/22452] Added info about Sticker | broky (Champion) | Antwerp 2022 to db
+[386/22452] Added info about Sticker | saffee | Paris 2023 to db
+[387/22452] Added info about Nova | Sand Dune (Field-Tested) to db
+[388/22452] Added info about UMP-45 | Mudder (Field-Tested) to db
+[389/22452] Added info about P90 | Sand Spray (Field-Tested) to db
+[390/22452] Added info about Gamma Case to db
+[391/22452] Added info about Sticker | BOROS | Paris 2023 to db
+[392/22452] Added info about Sticker | Vitality | Rio 2022 to db
+[393/22452] Added info about Sticker | yuurih | Paris 2023 to db
+[394/22452] Added info about Sticker | KSCERATO | Paris 2023 to db
+[395/22452] Added info about MP9 | Slide (Field-Tested) to db
+Too much requests to steam, waiting 3 sec
+[396/22452] Added info about MP5-SD | Dirt Drop (Field-Tested) to db
+[397/22452] Added info about Sticker | Ninjas in Pyjamas | Antwerp 2022 to db
+[398/22452] Added info about Revolver Case to db
+[399/22452] Added info about SCAR-20 | Sand Mesh (Field-Tested) to db
+Warning: no lowest_price key in price overview for Five-SeveN | Forest Night (Field-Tested), using median_price key
+[400/22452] Added info about Five-SeveN | Forest Night (Field-Tested) to db
+[401/22452] Added info about Sticker | dupreeh | Paris 2023 to db
+[402/22452] Added info about Sealed Graffiti | Keep the Change (Frog Green) to db
+[403/22452] Added info about G3SG1 | Polar Camo (Field-Tested) to db
+[404/22452] Added info about Sticker | Goofy | Paris 2023 to db
+[405/22452] Added info about Sticker | drop | Paris 2023 to db
+[406/22452] Added info about Sticker | ropz (Champion) | Antwerp 2022 to db
+[407/22452] Added info about Paris 2023 Champions Autograph Capsule to db
+[408/22452] Added info about Five-SeveN | Coolant (Field-Tested) to db
+[409/22452] Added info about Sealed Graffiti | Keep the Change (Cash Green) to db
+[410/22452] Added info about UMP-45 | Urban DDPAT (Field-Tested) to db
+[411/22452] Added info about Souvenir MAC-10 | Sienna Damask (Field-Tested) to db
+[412/22452] Added info about P250 | Facility Draft (Field-Tested) to db
+[413/22452] Added info about Sticker | npl | Paris 2023 to db
+[414/22452] Added info about Nova | Polar Mesh (Field-Tested) to db
+[415/22452] Added info about AUG | Sweeper (Field-Tested) to db
+[416/22452] Added info about Sticker | Perfecto | Paris 2023 to db
+[417/22452] Added info about Sticker | FaZe Clan (Glitter) | Paris 2023 to db
+[418/22452] Added info about Tec-9 | Army Mesh (Field-Tested) to db
+[419/22452] Added info about Sticker | juanflatroo | Paris 2023 to db
+[420/22452] Added info about Sticker | Fnatic | 2020 RMR to db
+[421/22452] Added info about Souvenir MAG-7 | Navy Sheen (Field-Tested) to db
+[422/22452] Added info about Sticker | karrigan (Champion) | Antwerp 2022 to db
+[423/22452] Added info about XM1014 | Blue Spruce (Field-Tested) to db
+[424/22452] Added info about Sticker | b1t | Paris 2023 to db
+[425/22452] Added info about PP-Bizon | Urban Dashed (Field-Tested) to db
+[426/22452] Added info about Dual Berettas | Colony (Field-Tested) to db
+[427/22452] Added info about Sticker | Fnatic | Rio 2022 to db
+[428/22452] Added info about AWP | Safari Mesh (Field-Tested) to db
+[429/22452] Added info about AUG | Storm (Field-Tested) to db
+[430/22452] Added info about Sticker | Nemiga | 2020 RMR to db
+[431/22452] Added info about Sticker | r3salt | Paris 2023 to db
+[432/22452] Added info about Sticker | hades | Paris 2023 to db
+[433/22452] Added info about Falchion Case to db
+[434/22452] Added info about MP7 | Forest DDPAT (Field-Tested) to db
+[435/22452] Added info about Sticker | forZe eSports | Antwerp 2022 to db
+Too much requests to steam, waiting 3 sec
+[436/22452] Added info about Sticker | Vitality | Antwerp 2022 to db
+[437/22452] Added info about Sticker | Bad News Eagles | Antwerp 2022 to db
+[438/22452] Added info about Sticker | v$m | Paris 2023 to db
+[439/22452] Added info about Sticker | ENCE | Rio 2022 to db
+[440/22452] Added info about UMP-45 | Facility Dark (Field-Tested) to db
+[441/22452] Added info about Sealed Graffiti | Keep the Change (Battle Green) to db
+[442/22452] Added info about Nova | Predator (Field-Tested) to db
+[443/22452] Added info about Sticker | Tuurtle | Antwerp 2022 to db
+[444/22452] Added info about Tec-9 | Urban DDPAT (Field-Tested) to db
+[445/22452] Added info about Spectrum Case to db
+[446/22452] Added info about Sticker | Astralis | 2020 RMR to db
+[447/22452] Added info about Sticker | k0nfig | Antwerp 2022 to db
+[448/22452] Added info about R8 Revolver | Bone Mask (Field-Tested) to db
+[449/22452] Added info about Shadow Case to db
+[450/22452] Added info about Souvenir PP-Bizon | Anolis (Field-Tested) to db
+[451/22452] Added info about Sticker | chelo | Antwerp 2022 to db
+[452/22452] Added info about Sawed-Off | Forest DDPAT (Field-Tested) to db
+[453/22452] Added info about Sticker | Heroic | Rio 2022 to db
+[454/22452] Added info about Sticker | MIBR | Antwerp 2022 to db
+[455/22452] Added info about Sticker | electronic | Paris 2023 to db
+Too much requests to steam, waiting 3 sec
+[456/22452] Added info about Sticker | Fluxo (Glitter) | Paris 2023 to db
+[457/22452] Added info about Sticker | Renegades | Antwerp 2022 to db
+[458/22452] Added info about Sticker | sinnopsyy | Antwerp 2022 to db
+[459/22452] Added info about Sticker | misutaaa | Antwerp 2022 to db
+[460/22452] Added info about Sticker | Virtus.pro | 2020 RMR to db
+[461/22452] Added info about Sticker | Vitality | Stockholm 2021 to db
+[462/22452] Added info about Sticker | The MongolZ (Glitter) | Paris 2023 to db
+[463/22452] Added info about Operation Phoenix Weapon Case to db
+[464/22452] Added info about Sticker | rigoN | Antwerp 2022 to db
+[465/22452] Added info about Sticker | Norwi | Antwerp 2022 to db
+[466/22452] Added info about Sticker | blameF | Antwerp 2022 to db
+[467/22452] Added info about Operation Wildfire Case to db
+[468/22452] Added info about Sticker | GODSENT | 2020 RMR to db
+[469/22452] Added info about Nova | Mandrel (Field-Tested) to db
+[470/22452] Added info about Sticker | Ninjas in Pyjamas | Rio 2022 to db
+[471/22452] Added info about Souvenir SSG 08 | Prey (Field-Tested) to db
+[472/22452] Added info about Sticker | Evil Geniuses | Stockholm 2021 to db
+[473/22452] Added info about Sticker | SENER1 | Antwerp 2022 to db
+[474/22452] Added info about Sticker | ENCE | Antwerp 2022 to db
+[475/22452] Added info about Rio 2022 Challengers Sticker Capsule to db
+Too much requests to steam, waiting 3 sec
+[476/22452] Added info about Sticker | JOTA | Antwerp 2022 to db
+[477/22452] Added info about Sticker | gxx- | Antwerp 2022 to db
+[478/22452] Added info about Sticker | TYLOO | 2020 RMR to db
+[479/22452] Added info about MAG-7 | Rust Coat (Field-Tested) to db
+[480/22452] Added info about Sticker | IHC Esports | Antwerp 2022 to db
+[481/22452] Added info about Sticker | FURIA | Rio 2022 to db
+[482/22452] Added info about Rio 2022 Legends Sticker Capsule to db
+[483/22452] Added info about Sticker | FURIA | Antwerp 2022 to db
+[484/22452] Added info about Sticker | s1mple | Stockholm 2021 to db
+[485/22452] Added info about SG 553 | Army Sheen (Minimal Wear) to db
+[486/22452] Added info about Sticker | JaCkz | Antwerp 2022 to db
+[487/22452] Added info about SG 553 | Army Sheen (Factory New) to db
+[488/22452] Added info about Sticker | Bad News Eagles (Glitter) | Paris 2023 to db
+[489/22452] Added info about Sticker | Spinx | Antwerp 2022 to db
+[490/22452] Added info about Sticker | Complexity Gaming (Glitter) | Paris 2023 to db
+[491/22452] Added info about Sticker | Team Liquid | Rio 2022 to db
+[492/22452] Added info about 2020 RMR Contenders to db
+[493/22452] Added info about Sticker | juanflatroo | Antwerp 2022 to db
+[494/22452] Added info about Souvenir P250 | Drought (Field-Tested) to db
+[495/22452] Added info about AWP | Safari Mesh (Battle-Scarred) to db
+Too much requests to steam, waiting 3 sec
+Too much requests to steam, waiting 3 sec
+[496/22452] Added info about Negev | Ultralight (Field-Tested) to db
+[497/22452] Added info about Sticker | Cloud9 | Rio 2022 to db
+[498/22452] Added info about Sticker | tiziaN | Antwerp 2022 to db
+[499/22452] Added info about Sticker | G2 | 2020 RMR to db
+[500/22452] Added info about Tec-9 | Army Mesh (Minimal Wear) to db
+[501/22452] Added info about Sticker | dycha | Antwerp 2022 to db
+[502/22452] Added info about Sticker | faveN | Antwerp 2022 to db
+[503/22452] Added info about Sticker | syrsoN | Antwerp 2022 to db
+[504/22452] Added info about Sticker | NAF | Antwerp 2022 to db
+[505/22452] Added info about M249 | Submerged (Field-Tested) to db
+[506/22452] Added info about Sticker | Magisk | Antwerp 2022 to db
+[507/22452] Added info about Sticker | shalfey | Antwerp 2022 to db
+[508/22452] Added info about Sticker | sjuush | Antwerp 2022 to db
+[509/22452] Added info about Sticker | m0NESY | Paris 2023 to db
+[510/22452] Added info about Sticker | Aim And Fire to db
+[511/22452] Added info about SSG 08 | Blue Spruce (Minimal Wear) to db
+[512/22452] Added info about Sealed Graffiti | Toasted (Dust Brown) to db
+[513/22452] Added info about Rio 2022 Contenders Sticker Capsule to db
+[514/22452] Added info about M4A1-S | Boreal Forest (Field-Tested) to db
+[515/22452] Added info about Negev | Army Sheen (Minimal Wear) to db
+Too much requests to steam, waiting 3 sec
+Too much requests to steam, waiting 3 sec
+[516/22452] Added info about Sticker | Ninjas in Pyjamas | Stockholm 2021 to db
+[517/22452] Added info about Sticker | EliGE | Antwerp 2022 to db
+[518/22452] Added info about Sealed Graffiti | Toasted (War Pig Pink) to db
+[519/22452] Added info about Sticker | Team Liquid | Antwerp 2022 to db
+[520/22452] Added info about Sticker | Cloud9 | Antwerp 2022 to db
+[521/22452] Added info about AK-47 | Uncharted (Field-Tested) to db
+[522/22452] Added info about 2020 RMR Challengers to db
+[523/22452] Added info about Sticker | gla1ve | Antwerp 2022 to db
+[524/22452] Added info about Sticker | Twistzz (Champion) | Antwerp 2022 to db
+[525/22452] Added info about Sticker | Copenhagen Flames | Antwerp 2022 to db
+[526/22452] Added info about Sticker | FaZe Clan | Antwerp 2022 to db
+[527/22452] Added info about Sticker | NiKo | Paris 2023 to db
+[528/22452] Added info about Sticker | roeJ | Antwerp 2022 to db
+[529/22452] Added info about Five-SeveN | Coolant (Factory New) to db
+[530/22452] Added info about Sticker | ins | Antwerp 2022 to db
+[531/22452] Added info about Sealed Graffiti | Toasted (Brick Red) to db
+[532/22452] Added info about Sticker | ZywOo | Paris 2023 to db
+[533/22452] Added info about Sticker | Outsiders | Rio 2022 to db
+[534/22452] Added info about MAG-7 | Rust Coat (Well-Worn) to db
+[535/22452] Added info about Sealed Graffiti | Toasted (Tiger Orange) to db
+Too much requests to steam, waiting 3 sec
+[536/22452] Added info about Sealed Graffiti | Toasted (Desert Amber) to db
+[537/22452] Added info about Sticker | Team Liquid (Glitter) | Paris 2023 to db
+[538/22452] Added info about P250 | Facility Draft (Factory New) to db
+[539/22452] Added info about Sticker | FURIA (Glitter) | Paris 2023 to db
+[540/22452] Added info about Sticker | Batter Up to db
+[541/22452] Added info about Sticker | Liazz (Glitter) | Paris 2023 to db
+[542/22452] Added info about Sticker | Sprout Esports | Rio 2022 to db
+[543/22452] Added info about Anubis Collection Package to db
+[544/22452] Added info about Sticker | 9z Team | Rio 2022 to db
+[545/22452] Added info about AUG | Sweeper (Minimal Wear) to db
+[546/22452] Added info about Sticker | bLitz | Antwerp 2022 to db
+[547/22452] Added info about Sealed Graffiti | Toasted (Princess Pink) to db
+[548/22452] Added info about Sticker | Jerry | Antwerp 2022 to db
+[549/22452] Added info about Sticker | Krimbo | Antwerp 2022 to db
+[550/22452] Added info about Sticker | Astralis | Antwerp 2022 to db
+[551/22452] Added info about Glock-18 | High Beam (Factory New) to db
+Warning: no lowest_price key in price overview for Five-SeveN | Coolant (Minimal Wear), using median_price key
+[552/22452] Added info about Five-SeveN | Coolant (Minimal Wear) to db
+Warning: no lowest_price key in price overview for Negev | Army Sheen (Factory New), using median_price key
+[553/22452] Added info about Negev | Army Sheen (Factory New) to db
+[554/22452] Added info about PP-Bizon | Facility Sketch (Factory New) to db
+[555/22452] Added info about Sticker | Heroic (Glitter) | Paris 2023 to db
+[556/22452] Added info about Sealed Graffiti | Toasted (Monster Purple) to db
+[557/22452] Added info about Sticker | Farlig | Antwerp 2022 to db
+[558/22452] Added info about Sticker | aliStair (Glitter) | Paris 2023 to db
+[559/22452] Added info about R8 Revolver | Inlay (Field-Tested) to db
+[560/22452] Added info about Sealed Graffiti | Toasted (Bazooka Pink) to db
+[561/22452] Added info about Sticker | Snappi | Antwerp 2022 to db
+[562/22452] Added info about Sticker | Natus Vincere (Glitter) | Paris 2023 to db
+[563/22452] Added info about Sticker | Heroic (Holo) | 2020 RMR to db
+[564/22452] Added info about PP-Bizon | Facility Sketch (Minimal Wear) to db
+[565/22452] Added info about Dual Berettas | Contractor (Minimal Wear) to db
+[566/22452] Added info about Sticker | Vitality (Glitter) | Paris 2023 to db
+[567/22452] Added info about Sticker | maden | Antwerp 2022 to db
+[568/22452] Added info about Sticker | Techno4K | Antwerp 2022 to db
+[569/22452] Added info about Sticker | 100 Thieves (Holo) | 2020 RMR to db
+[570/22452] Added info about Sealed Graffiti | Bling (Cash Green) to db
+[571/22452] Added info about Souvenir PP-Bizon | Anolis (Minimal Wear) to db
+[572/22452] Added info about Sticker | Knife's Edge to db
+[573/22452] Added info about Antwerp 2022 Legends Sticker Capsule to db
+[574/22452] Added info about Nova | Sand Dune (Minimal Wear) to db
+[575/22452] Added info about AUG | Contractor (Battle-Scarred) to db
+Too much requests to steam, waiting 3 sec
+Too much requests to steam, waiting 3 sec
+Too much requests to steam, waiting 3 sec
+Too much requests to steam, waiting 3 sec
+switching steam api proxies
+[576/22452] Added info about Sticker | Evil Geniuses (Holo) | 2020 RMR to db
+[577/22452] Added info about Nova | Mandrel (Minimal Wear) to db
+[578/22452] Added info about Nova | Sand Dune (Battle-Scarred) to db
+[579/22452] Added info about Sealed Graffiti | Toasted (Tracer Yellow) to db
+Warning: no lowest_price key in price overview for SCAR-20 | Contractor (Minimal Wear), using median_price key
+[580/22452] Added info about SCAR-20 | Contractor (Minimal Wear) to db
+[581/22452] Added info about P250 | Boreal Forest (Minimal Wear) to db
+[582/22452] Added info about Sticker | G2 Esports | Antwerp 2022 to db
+[583/22452] Added info about Sticker | KENSi | Antwerp 2022 to db
+[584/22452] Added info about P250 | Facility Draft (Minimal Wear) to db
+[585/22452] Added info about Antwerp 2022 Contenders Sticker Capsule to db
+[586/22452] Added info about MP7 | Army Recon (Minimal Wear) to db
+[587/22452] Added info about Sticker | Natus Vincere | Antwerp 2022 to db
+[588/22452] Added info about Sticker | ropz | Paris 2023 to db
+[589/22452] Added info about AUG | Storm (Battle-Scarred) to db
+[590/22452] Added info about Sticker | dupreeh | Antwerp 2022 to db
+[591/22452] Added info about Sticker | FURIA | Stockholm 2021 to db
+[592/22452] Added info about Sealed Graffiti | Toasted (Blood Red) to db
+[593/22452] Added info about Sticker | Ancient Beast to db
+[594/22452] Added info about Sticker | MOUZ | Rio 2022 to db
+[595/22452] Added info about Souvenir MAC-10 | Sienna Damask (Minimal Wear) to db
+[596/22452] Added info about AUG | Snake Pit (Field-Tested) to db
+[597/22452] Added info about Galil AR | Sage Spray (Minimal Wear) to db
+[598/22452] Added info about Sealed Graffiti | Bling (Wire Blue) to db
+[599/22452] Added info about Sticker | refrezh | Antwerp 2022 to db
+[600/22452] Added info about Sticker | TeSeS | Antwerp 2022 to db
+[601/22452] Added info about Sealed Graffiti | X-Axes (War Pig Pink) to db
+[602/22452] Added info about AK-47 | Safari Mesh (Well-Worn) to db
+[603/22452] Added info about Sticker | PGL | Stockholm 2021 to db
+[604/22452] Added info about Sticker | INS (Glitter) | Paris 2023 to db
+[605/22452] Added info about Sticker | stavn | Antwerp 2022 to db
+[606/22452] Added info about Sticker | tabseN | Antwerp 2022 to db
+[607/22452] Added info about Sticker | Imperial Esports | Rio 2022 to db
+[608/22452] Added info about Sticker | apEX | Antwerp 2022 to db
+[609/22452] Added info about FAMAS | Colony (Minimal Wear) to db
+[610/22452] Added info about Sealed Graffiti | Bling (Desert Amber) to db
+[611/22452] Added info about Souvenir SSG 08 | Prey (Minimal Wear) to db
+[612/22452] Added info about SSG 08 | Mainframe 001 (Well-Worn) to db
+[613/22452] Added info about Sticker | es3tag | Antwerp 2022 to db
+[614/22452] Added info about Sticker | OG (Glitter) | Paris 2023 to db
+[615/22452] Added info about Sealed Graffiti | Jump Shot (Cash Green) to db
+[616/22452] Added info about Sticker | Sting Like A Butterfly to db
+[617/22452] Added info about AK-47 | Safari Mesh (Battle-Scarred) to db
+[618/22452] Added info about Sealed Graffiti | Mr. Teeth (Dust Brown) to db
+[619/22452] Added info about MAC-10 | Ensnared (Field-Tested) to db
+[620/22452] Added info about P250 | Metallic DDPAT (Factory New) to db
+[621/22452] Added info about Sticker | Dycha (Glitter) | Paris 2023 to db
+[622/22452] Added info about Paris 2023 Mirage Souvenir Package to db
+[623/22452] Added info about Sticker | 360 No Scope to db
+[624/22452] Added info about G3SG1 | Jungle Dashed (Battle-Scarred) to db
+[625/22452] Added info about Sealed Graffiti | X-Axes (Dust Brown) to db
+[626/22452] Added info about Sticker | Team Liquid | Stockholm 2021 to db
+[627/22452] Added info about Sticker | Calyx | Antwerp 2022 to db
+[628/22452] Added info about SSG 08 | Blue Spruce (Battle-Scarred) to db
+[629/22452] Added info about Sealed Graffiti | Bling (War Pig Pink) to db
+[630/22452] Added info about Sealed Graffiti | Bling (Shark White) to db
+[631/22452] Added info about Sealed Graffiti | Mr. Teeth (Tiger Orange) to db
+[632/22452] Added info about Sticker | Enemy Spotted to db
+[633/22452] Added info about Sticker | WOOD7 | Antwerp 2022 to db
+[634/22452] Added info about Sticker | FaZe | 2020 RMR to db
+[635/22452] Added info about Sticker | Team Spirit | Rio 2022 to db
+[636/22452] Added info about Sticker | Outsiders | Antwerp 2022 to db
+[637/22452] Added info about UMP-45 | Facility Dark (Minimal Wear) to db
+[638/22452] Added info about Sticker | Jame (Champion) | Rio 2022 to db
+[639/22452] Added info about Chroma Case to db
+[640/22452] Added info about PP-Bizon | Sand Dashed (Minimal Wear) to db
+[641/22452] Added info about Sticker | hampus | Antwerp 2022 to db
+[642/22452] Added info about Sealed Graffiti | Double (Frog Green) to db
+[643/22452] Added info about Sticker | Perfecto | Antwerp 2022 to db
+[644/22452] Added info about UMP-45 | Facility Dark (Factory New) to db
+[645/22452] Added info about Sticker | electronic | Antwerp 2022 to db
+[646/22452] Added info about Sticker | Bart4k (Glitter) | Paris 2023 to db
+[647/22452] Added info about G3SG1 | Desert Storm (Battle-Scarred) to db
+[648/22452] Added info about Galil AR | Sage Spray (Battle-Scarred) to db
+[649/22452] Added info about Sealed Graffiti | Bling (Frog Green) to db
+[650/22452] Added info about MAG-7 | Metallic DDPAT (Factory New) to db
+[651/22452] Added info about Sticker | FaNg | Antwerp 2022 to db
+[652/22452] Added info about Sticker | nitr0 | Antwerp 2022 to db
+[653/22452] Added info about Sealed Graffiti | Double (Dust Brown) to db
+[654/22452] Added info about Sealed Graffiti | Bling (Dust Brown) to db
+[655/22452] Added info about Sticker | fame (Champion) | Rio 2022 to db
+[656/22452] Added info about Sealed Graffiti | Mr. Teeth (Desert Amber) to db
+[657/22452] Added info about Sticker | REZ | Antwerp 2022 to db
+[658/22452] Added info about FAMAS | Colony (Battle-Scarred) to db
+[659/22452] Added info about Sealed Graffiti | Bling (Monarch Blue) to db
+[660/22452] Added info about Sticker | NEKiZ (Glitter) | Paris 2023 to db
+[661/22452] Added info about Sealed Graffiti | Bling (Tiger Orange) to db
+[662/22452] Added info about MP9 | Sand Dashed (Minimal Wear) to db
+[663/22452] Added info about G3SG1 | Jungle Dashed (Minimal Wear) to db
+[664/22452] Added info about M4A4 | Urban DDPAT (Field-Tested) to db
+[665/22452] Added info about P90 | Freight (Well-Worn) to db
+[666/22452] Added info about Sealed Graffiti | Rage Mode (Dust Brown) to db
+[667/22452] Added info about MP9 | Slide (Battle-Scarred) to db
+[668/22452] Added info about Sticker | biguzera (Glitter) | Paris 2023 to db
+[669/22452] Added info about Sealed Graffiti | Ninja (Tracer Yellow) to db
+[670/22452] Added info about Sealed Graffiti | X-Knives (Monarch Blue) to db
+[671/22452] Added info about Sticker | dupreeh (Glitter, Champion) | Paris 2023 to db
+[672/22452] Added info about Sticker | kabal | Antwerp 2022 to db
+[673/22452] Added info about Sticker | Patsi | Antwerp 2022 to db
+[674/22452] Added info about SG 553 | Waves Perforated (Battle-Scarred) to db
+[675/22452] Added info about Sealed Graffiti | X-Axes (Cash Green) to db
+[676/22452] Added info about Nova | Mandrel (Factory New) to db
+[677/22452] Added info about Souvenir P250 | Drought (Minimal Wear) to db
+[678/22452] Added info about Sealed Graffiti | Mr. Teeth (Cash Green) to db
+[679/22452] Added info about Antwerp 2022 Challengers Sticker Capsule to db
+[680/22452] Added info about Sticker | nicoodoz | Antwerp 2022 to db
+[681/22452] Added info about PP-Bizon | Runic (Well-Worn) to db
+[682/22452] Added info about Sticker | oSee | Antwerp 2022 to db
+[683/22452] Added info about Sealed Graffiti | X-Knives (Bazooka Pink) to db
+[684/22452] Added info about Sealed Graffiti | Still Happy (Dust Brown) to db
+[685/22452] Added info about P250 | Sand Dune (Battle-Scarred) to db
+[686/22452] Added info about Sealed Graffiti | Jump Shot (Dust Brown) to db
+[687/22452] Added info about SCAR-20 | Contractor (Battle-Scarred) to db
+[688/22452] Added info about Sticker | maden (Glitter) | Paris 2023 to db
+[689/22452] Added info about Sealed Graffiti | Chess King (Cash Green) to db
+[690/22452] Added info about G3SG1 | Desert Storm (Minimal Wear) to db
+[691/22452] Added info about Desert Eagle | Mudder (Field-Tested) to db
+[692/22452] Added info about SCAR-20 | Fragments (Field-Tested) to db
+[693/22452] Added info about Sealed Graffiti | GTG (Desert Amber) to db
+[694/22452] Added info about Sealed Graffiti | X-Axes (Bazooka Pink) to db
+[695/22452] Added info about Sealed Graffiti | Chess King (Frog Green) to db
+[696/22452] Added info about Sticker | Zyphon | Antwerp 2022 to db
+[697/22452] Added info about Sticker | aliStair | Antwerp 2022 to db
+[698/22452] Added info about Sticker | Ninjas in Pyjamas (Glitter) | Paris 2023 to db
+[699/22452] Added info about Sealed Graffiti | X-Axes (Tracer Yellow) to db
+[700/22452] Added info about Sealed Graffiti | Chess King (Dust Brown) to db
+[701/22452] Added info about Sealed Graffiti | X-Knives (Cash Green) to db
+[702/22452] Added info about Sticker | vexite (Glitter) | Paris 2023 to db
+[703/22452] Added info about Sealed Graffiti | X-Axes (Jungle Green) to db
+[704/22452] Added info about Sticker | G2 Esports | Stockholm 2021 to db
+[705/22452] Added info about Sticker | Plopski | Antwerp 2022 to db
+[706/22452] Added info about Sticker | exit | Antwerp 2022 to db
+[707/22452] Added info about Sealed Graffiti | GTG (Cash Green) to db
+[708/22452] Added info about Tec-9 | Groundwater (Minimal Wear) to db
+[709/22452] Added info about USP-S | Forest Leaves (Field-Tested) to db
+[710/22452] Added info about Sealed Graffiti | Double (Desert Amber) to db
+[711/22452] Added info about Sealed Graffiti | X-Axes (Wire Blue) to db
+[712/22452] Added info about Sticker | xfl0ud | Antwerp 2022 to db
+[713/22452] Added info about Sealed Graffiti | GTG (Dust Brown) to db
+[714/22452] Added info about Sealed Graffiti | Jump Shot (War Pig Pink) to db
+[715/22452] Added info about P90 | Sand Spray (Minimal Wear) to db
+[716/22452] Added info about Sealed Graffiti | Bling (Battle Green) to db
+[717/22452] Added info about MP7 | Army Recon (Battle-Scarred) to db
+[718/22452] Added info about Sealed Graffiti | GTG (Battle Green) to db
+[719/22452] Added info about Sticker | FL1T (Champion) | Rio 2022 to db
+[720/22452] Added info about Sticker | k1to | Rio 2022 to db
+[721/22452] Added info about Sealed Graffiti | Still Happy (Cash Green) to db
+[722/22452] Added info about Sticker | JT | Antwerp 2022 to db
+[723/22452] Added info about Sticker | degster | Antwerp 2022 to db
+[724/22452] Added info about Sealed Graffiti | Karambit (War Pig Pink) to db
+[725/22452] Added info about SG 553 | Waves Perforated (Minimal Wear) to db
+[726/22452] Added info about PP-Bizon | Sand Dashed (Battle-Scarred) to db
+[727/22452] Added info about MP5-SD | Dirt Drop (Battle-Scarred) to db
+[728/22452] Added info about Sealed Graffiti | Bling (Tracer Yellow) to db
+[729/22452] Added info about Souvenir R8 Revolver | Desert Brush (Field-Tested) to db
+[730/22452] Added info about Sealed Graffiti | Double (Wire Blue) to db
+[731/22452] Added info about Sealed Graffiti | X-Axes (Tiger Orange) to db
+[732/22452] Added info about MP9 | Sand Dashed (Battle-Scarred) to db
+[733/22452] Added info about Sealed Graffiti | GTG (Shark White) to db
+[734/22452] Added info about Sealed Graffiti | Still Happy (Desert Amber) to db
+[735/22452] Added info about XM1014 | Blue Spruce (Battle-Scarred) to db
+[736/22452] Added info about Sealed Graffiti | X-Axes (Monster Purple) to db
+[737/22452] Added info about Tec-9 | Groundwater (Battle-Scarred) to db
+[738/22452] Added info about Five-SeveN | Scrawl (Field-Tested) to db
+[739/22452] Added info about MAG-7 | Foresight (Field-Tested) to db
+[740/22452] Added info about Sealed Graffiti | GGEZ (Monster Purple) to db
+[741/22452] Added info about Sealed Graffiti | X-Knives (Frog Green) to db
+[742/22452] Added info about Sealed Graffiti | Double (Monster Purple) to db
+[743/22452] Added info about Sealed Graffiti | Chess King (Violent Violet) to db
+[744/22452] Added info about MAG-7 | Rust Coat (Battle-Scarred) to db
+[745/22452] Added info about P2000 | Gnarled (Well-Worn) to db
+[746/22452] Added info about Sealed Graffiti | GTG (SWAT Blue) to db
+[747/22452] Added info about SCAR-20 | Sand Mesh (Minimal Wear) to db
+[748/22452] Added info about AUG | Contractor (Minimal Wear) to db
+[749/22452] Added info about P250 | Cassette (Field-Tested) to db
+[750/22452] Added info about Sticker | sjuush | Stockholm 2021 to db
+[751/22452] Added info about Sealed Graffiti | Chess King (Wire Blue) to db
+[752/22452] Added info about Sealed Graffiti | X-Knives (Monster Purple) to db
+[753/22452] Added info about Sealed Graffiti | Jump Shot (Frog Green) to db
+[754/22452] Added info about Sealed Graffiti | Noscope (Dust Brown) to db
+[755/22452] Added info about Sticker | nawwk (Glitter) | Paris 2023 to db
+[756/22452] Added info about MP7 | Sunbaked (Field-Tested) to db
+[757/22452] Added info about Sealed Graffiti | X-Knives (Brick Red) to db
+[758/22452] Added info about Sealed Graffiti | X-Axes (Frog Green) to db
+[759/22452] Added info about G3SG1 | Polar Camo (Minimal Wear) to db
+[760/22452] Added info about MAC-10 | Silver (Factory New) to db
+[761/22452] Added info about Sealed Graffiti | Popdog (Dust Brown) to db
+[762/22452] Added info about Sticker | junior | Antwerp 2022 to db
+[763/22452] Added info about Sealed Graffiti | Noscope (Cash Green) to db
+[764/22452] Added info about Sealed Graffiti | GTG (War Pig Pink) to db
+[765/22452] Added info about Sealed Graffiti | Quickdraw (Monster Purple) to db
+[766/22452] Added info about Sealed Graffiti | Popdog (War Pig Pink) to db
+[767/22452] Added info about Sealed Graffiti | Rage Mode (Shark White) to db
+[768/22452] Added info about Sticker | fnx | Antwerp 2022 to db
+[769/22452] Added info about Sealed Graffiti | X-Axes (SWAT Blue) to db
+[770/22452] Added info about Sealed Graffiti | Eye Spy (Desert Amber) to db
+[771/22452] Added info about Sealed Graffiti | Popdog (Wire Blue) to db
+[772/22452] Added info about Sticker | Ninjas in Pyjamas (Holo) | 2020 RMR to db
+[773/22452] Added info about Sealed Graffiti | X-Axes (Desert Amber) to db
+[774/22452] Added info about Sealed Graffiti | Jump Shot (Tracer Yellow) to db
+[775/22452] Added info about Sealed Graffiti | Double (Cash Green) to db
+[776/22452] Added info about AWP | Pit Viper (Field-Tested) to db
+[777/22452] Added info about Sealed Graffiti | Jump Shot (Desert Amber) to db
+[778/22452] Added info about Sealed Graffiti | GTG (Frog Green) to db
+[779/22452] Added info about Dual Berettas | Contractor (Battle-Scarred) to db
+[780/22452] Added info about Sealed Graffiti | Bling (Blood Red) to db
+[781/22452] Added info about Sealed Graffiti | X-Axes (Princess Pink) to db
+[782/22452] Added info about Sealed Graffiti | GTG (Brick Red) to db
+[783/22452] Added info about P2000 | Lifted Spirits (Field-Tested) to db
+[784/22452] Added info about Sealed Graffiti | Chess King (Battle Green) to db
+[785/22452] Added info about Sticker | qikert (Champion) | Rio 2022 to db
+[786/22452] Added info about Sealed Graffiti | Lambda (Dust Brown) to db
+[787/22452] Added info about Sealed Graffiti | Backstab (Desert Amber) to db
+[788/22452] Added info about Tec-9 | Army Mesh (Factory New) to db
+[789/22452] Added info about Sealed Graffiti | Bling (Jungle Green) to db
+[790/22452] Added info about Sealed Graffiti | X-Knives (War Pig Pink) to db
+[791/22452] Added info about Sealed Graffiti | Noscope (Frog Green) to db
+[792/22452] Added info about Sticker | cadiaN | Paris 2023 to db
+[793/22452] Added info about Sealed Graffiti | Jump Shot (Bazooka Pink) to db
+[794/22452] Added info about Sealed Graffiti | Backstab (Cash Green) to db
+[795/22452] Added info about AK-47 | Elite Build (Well-Worn) to db
+[796/22452] Added info about SSG 08 | Mainframe 001 (Battle-Scarred) to db
+[797/22452] Added info about Sealed Graffiti | Rage Mode (Wire Blue) to db
+[798/22452] Added info about Sealed Graffiti | Double (Jungle Green) to db
+[799/22452] Added info about Sealed Graffiti | Still Happy (Brick Red) to db
+[800/22452] Added info about Sealed Graffiti | GGWP (Cash Green) to db
+[801/22452] Added info about AK-47 | Slate (Field-Tested) to db
+[802/22452] Added info about Sealed Graffiti | Chess King (Bazooka Pink) to db
+[803/22452] Added info about Sealed Graffiti | Jump Shot (Brick Red) to db
+[804/22452] Added info about Sealed Graffiti | Double (Tiger Orange) to db
+[805/22452] Added info about Sealed Graffiti | X-Knives (Tracer Yellow) to db
+[806/22452] Added info about G3SG1 | Polar Camo (Battle-Scarred) to db
+[807/22452] Added info about SCAR-20 | Sand Mesh (Battle-Scarred) to db
+[808/22452] Added info about Sealed Graffiti | Bling (Monster Purple) to db
+[809/22452] Added info about Sealed Graffiti | X-Axes (Battle Green) to db
+[810/22452] Added info about Sticker | jkaem (Glitter) | Paris 2023 to db
+[811/22452] Added info about P90 | Sand Spray (Battle-Scarred) to db
+[812/22452] Added info about Sealed Graffiti | X-Knives (Desert Amber) to db
+[813/22452] Added info about SG 553 | Waves Perforated (Well-Worn) to db
+[814/22452] Added info about Sealed Graffiti | Jump Shot (SWAT Blue) to db
+[815/22452] Added info about Sealed Graffiti | Popdog (Battle Green) to db
+[816/22452] Added info about Souvenir SSG 08 | Prey (Factory New) to db
+[817/22452] Added info about Sticker | huNter | Antwerp 2022 to db
+[818/22452] Added info about Sticker | hatz | Antwerp 2022 to db
+[819/22452] Added info about Sealed Graffiti | Chess King (Princess Pink) to db
+[820/22452] Added info about SG 553 | Ol' Rusty (Field-Tested) to db
+[821/22452] Added info about Sealed Graffiti | Eco (Tracer Yellow) to db
+[822/22452] Added info about Sealed Graffiti | GTG (Tracer Yellow) to db
+[823/22452] Added info about Sealed Graffiti | Chess King (Tiger Orange) to db
+[824/22452] Added info about Sealed Graffiti | GTG (Jungle Green) to db
+[825/22452] Added info about Sealed Graffiti | Popdog (Desert Amber) to db
+[826/22452] Added info about UMP-45 | Mudder (Battle-Scarred) to db
+[827/22452] Added info about P250 | Boreal Forest (Battle-Scarred) to db
+[828/22452] Added info about Sealed Graffiti | Popdog (Tiger Orange) to db
+[829/22452] Added info about Sealed Graffiti | Rage Mode (Frog Green) to db
+[830/22452] Added info about Sealed Graffiti | Death Sentence (Cash Green) to db
+[831/22452] Added info about Sealed Graffiti | Jump Shot (Violent Violet) to db
+[832/22452] Added info about Sealed Graffiti | Chess King (War Pig Pink) to db
+[833/22452] Added info about Sealed Graffiti | X-Knives (Princess Pink) to db
+[834/22452] Added info about Sealed Graffiti | QQ (Blood Red) to db
+[835/22452] Added info about Sealed Graffiti | Backstab (Brick Red) to db
+[836/22452] Added info about Sealed Graffiti | Jump Shot (Battle Green) to db
+[837/22452] Added info about Sealed Graffiti | Karambit (Violent Violet) to db
+[838/22452] Added info about Sealed Graffiti | Still Happy (Frog Green) to db
+[839/22452] Added info about Five-SeveN | Forest Night (Battle-Scarred) to db
+[840/22452] Added info about Sealed Graffiti | Popdog (Monarch Blue) to db
+[841/22452] Added info about Sealed Graffiti | Eat It (Shark White) to db
+[842/22452] Added info about Sticker | hades | Antwerp 2022 to db
+[843/22452] Added info about Sticker | Gambit Gaming | Stockholm 2021 to db
+[844/22452] Added info about Sealed Graffiti | Ninja (Cash Green) to db
+[845/22452] Added info about Sticker | ESPADA (Holo) | 2020 RMR to db
+[846/22452] Added info about Sealed Graffiti | Eco (Wire Blue) to db
+[847/22452] Added info about Sealed Graffiti | Double (Monarch Blue) to db
+[848/22452] Added info about Sealed Graffiti | Double (Shark White) to db
+[849/22452] Added info about Sealed Graffiti | Jump Shot (Monarch Blue) to db
+[850/22452] Added info about Sealed Graffiti | Rage Mode (Violent Violet) to db
+[851/22452] Added info about Sticker | Well Played to db
+[852/22452] Added info about Sealed Graffiti | Jump Shot (Jungle Green) to db
+[853/22452] Added info about Sealed Graffiti | Eco (Desert Amber) to db
+[854/22452] Added info about Tec-9 | Red Quartz (Field-Tested) to db
+[855/22452] Added info about Sealed Graffiti | Chess King (Desert Amber) to db
+[856/22452] Added info about P250 | Sand Dune (Minimal Wear) to db
+[857/22452] Added info about MAG-7 | Insomnia (Well-Worn) to db
+[858/22452] Added info about Sealed Graffiti | Cocky (Cash Green) to db
+[859/22452] Added info about MP5-SD | Dirt Drop (Minimal Wear) to db
+[860/22452] Added info about Sealed Graffiti | Eat It (Desert Amber) to db
+[861/22452] Added info about Sealed Graffiti | Jump Shot (Princess Pink) to db
+[862/22452] Added info about Sealed Graffiti | X-Knives (Violent Violet) to db
+[863/22452] Added info about Sealed Graffiti | Eye Spy (Tiger Orange) to db
+[864/22452] Added info about Sealed Graffiti | Backstab (Monarch Blue) to db
+[865/22452] Added info about Sealed Graffiti | Backstab (Dust Brown) to db
+[866/22452] Added info about Sealed Graffiti | Chess King (Tracer Yellow) to db
+[867/22452] Added info about Sticker | Team Spirit | Antwerp 2022 to db
+[868/22452] Added info about Sealed Graffiti | Mr. Teeth (Brick Red) to db
+[869/22452] Added info about Sealed Graffiti | Eco (SWAT Blue) to db
+[870/22452] Added info about MAG-7 | Rust Coat (Minimal Wear) to db
+[871/22452] Added info about Sealed Graffiti | Eye Spy (Battle Green) to db
+[872/22452] Added info about XM1014 | Blue Spruce (Minimal Wear) to db
+[873/22452] Added info about Sealed Graffiti | X-Axes (Monarch Blue) to db
+[874/22452] Added info about Sealed Graffiti | Tilt (Dust Brown) to db
+Warning: no lowest_price key in price overview for Five-SeveN | Forest Night (Minimal Wear), using median_price key
+[875/22452] Added info about Five-SeveN | Forest Night (Minimal Wear) to db
+[876/22452] Added info about Souvenir MAG-7 | Navy Sheen (Minimal Wear) to db
+[877/22452] Added info about Sealed Graffiti | Rage Mode (Cash Green) to db
+[878/22452] Added info about Sealed Graffiti | X-Knives (Dust Brown) to db
+[879/22452] Added info about Sealed Graffiti | Still Happy (Tiger Orange) to db
+[880/22452] Added info about Sealed Graffiti | Lambda (War Pig Pink) to db
+[881/22452] Added info about Sealed Graffiti | Lambda (Frog Green) to db
+[882/22452] Added info about Sealed Graffiti | X-Knives (Battle Green) to db
+[883/22452] Added info about Sealed Graffiti | Chess King (Shark White) to db
+[884/22452] Added info about FAMAS | Colony (Well-Worn) to db
+[885/22452] Added info about Sealed Graffiti | Rage Mode (War Pig Pink) to db
+[886/22452] Added info about Sealed Graffiti | Double (War Pig Pink) to db
+Warning: no lowest_price key in price overview for P250 | Re.built (Field-Tested), using median_price key
+[887/22452] Added info about P250 | Re.built (Field-Tested) to db
+[888/22452] Added info about Sticker | Eternal Fire | Antwerp 2022 to db
+[889/22452] Added info about Sealed Graffiti | Eat It (War Pig Pink) to db
+[890/22452] Added info about Sealed Graffiti | Chess King (Jungle Green) to db
+[891/22452] Added info about Sealed Graffiti | Still Happy (War Pig Pink) to db
+[892/22452] Added info about Sealed Graffiti | Take Flight (Tiger Orange) to db
+[893/22452] Added info about Sealed Graffiti | Popdog (Cash Green) to db
+[894/22452] Added info about Sealed Graffiti | Mr. Teeth (Princess Pink) to db
+[895/22452] Added info about Sealed Graffiti | King Me (War Pig Pink) to db
+[896/22452] Added info about Sticker | Spectators to db
+[897/22452] Added info about Sealed Graffiti | QQ (Jungle Green) to db
+[898/22452] Added info about Sealed Graffiti | Popdog (Brick Red) to db
+[899/22452] Added info about Sealed Graffiti | Eye Spy (Cash Green) to db
+[900/22452] Added info about XM1014 | Hieroglyph (Well-Worn) to db
+[901/22452] Added info about M249 | O.S.I.P.R. (Field-Tested) to db
+[902/22452] Added info about Sealed Graffiti | Rage Mode (Tiger Orange) to db
+[903/22452] Added info about Sealed Graffiti | Noscope (Princess Pink) to db
+Warning: no lowest_price key in price overview for UMP-45 | Urban DDPAT (Minimal Wear), using median_price key
+[904/22452] Added info about UMP-45 | Urban DDPAT (Minimal Wear) to db
+[905/22452] Added info about Sticker | woxic | Antwerp 2022 to db
+[906/22452] Added info about Tec-9 | Urban DDPAT (Minimal Wear) to db
+[907/22452] Added info about Sticker | hardzao (Glitter) | Paris 2023 to db
+[908/22452] Added info about Sealed Graffiti | Quickdraw (Monarch Blue) to db
+[909/22452] Added info about Sealed Graffiti | Backstab (Violent Violet) to db
+[910/22452] Added info about Sticker | Grim | Antwerp 2022 to db
+[911/22452] Added info about Sealed Graffiti | X-Axes (Shark White) to db
+[912/22452] Added info about Sealed Graffiti | Take Flight (Desert Amber) to db
+[913/22452] Added info about Sealed Graffiti | GTG (Monster Purple) to db
+[914/22452] Added info about Sealed Graffiti | GTG (Tiger Orange) to db
+[915/22452] Added info about Sealed Graffiti | Backstab (Blood Red) to db
+[916/22452] Added info about Sticker | GamerLegion (Glitter) | Paris 2023 to db
+[917/22452] Added info about Sealed Graffiti | Backstab (War Pig Pink) to db
+[918/22452] Added info about Sealed Graffiti | Eye Spy (SWAT Blue) to db
+[919/22452] Added info about Sealed Graffiti | GTG (Violent Violet) to db
+[920/22452] Added info about Sealed Graffiti | Jump Shot (Wire Blue) to db
+[921/22452] Added info about Sealed Graffiti | Lambda (Cash Green) to db
+[922/22452] Added info about Sealed Graffiti | Double (Bazooka Pink) to db
+[923/22452] Added info about Sealed Graffiti | Tilt (War Pig Pink) to db
+[924/22452] Added info about Sealed Graffiti | Double (Princess Pink) to db
+[925/22452] Added info about Sticker | FL1T | Antwerp 2022 to db
+[926/22452] Added info about Sealed Graffiti | GLHF (Wire Blue) to db
+[927/22452] Added info about Sealed Graffiti | Eco (Dust Brown) to db
+[928/22452] Added info about AWP | Capillary (Field-Tested) to db
+[929/22452] Added info about Sealed Graffiti | Double (Battle Green) to db
+[930/22452] Added info about Sealed Graffiti | Eco (Cash Green) to db
+[931/22452] Added info about Sealed Graffiti | Backstab (Battle Green) to db
+[932/22452] Added info about Sealed Graffiti | X-Knives (SWAT Blue) to db
+[933/22452] Added info about Sealed Graffiti | X-Knives (Shark White) to db
+[934/22452] Added info about Sawed-Off | Spirit Board (Field-Tested) to db
+[935/22452] Added info about Sticker | hallzerk (Glitter) | Paris 2023 to db
+[936/22452] Added info about Sticker | Renegades | Stockholm 2021 to db
+[937/22452] Added info about Sealed Graffiti | Ninja (Tiger Orange) to db
+[938/22452] Added info about Sealed Graffiti | Tombstone (Wire Blue) to db
+[939/22452] Added info about Sealed Graffiti | Popdog (Frog Green) to db
+[940/22452] Added info about R8 Revolver | Bone Mask (Battle-Scarred) to db
+[941/22452] Added info about Sealed Graffiti | Jump Shot (Tiger Orange) to db
+[942/22452] Added info about Sealed Graffiti | Rage Mode (Desert Amber) to db
+[943/22452] Added info about PP-Bizon | Urban Dashed (Battle-Scarred) to db
+[944/22452] Added info about Sealed Graffiti | Eat It (Monarch Blue) to db
+[945/22452] Added info about Sealed Graffiti | Eco (War Pig Pink) to db
+[946/22452] Added info about Sealed Graffiti | Tilt (Frog Green) to db
+[947/22452] Added info about Sealed Graffiti | Tilt (Wire Blue) to db
+[948/22452] Added info about Sealed Graffiti | X-Axes (Brick Red) to db
+[949/22452] Added info about Sealed Graffiti | Rage Mode (Princess Pink) to db
+[950/22452] Added info about Sticker | refrezh | Stockholm 2021 to db
+[951/22452] Added info about AWP | Safari Mesh (Minimal Wear) to db
+[952/22452] Added info about Sealed Graffiti | Jump Shot (Monster Purple) to db
+[953/22452] Added info about Sealed Graffiti | Chess King (SWAT Blue) to db
+[954/22452] Added info about Sealed Graffiti | Popdog (Jungle Green) to db
+[955/22452] Added info about Galil AR | Cold Fusion (Field-Tested) to db
+[956/22452] Added info about Sticker | Natus Vincere | Rio 2022 to db
+[957/22452] Added info about Sealed Graffiti | X-Axes (Blood Red) to db
+[958/22452] Added info about Sealed Graffiti | Tilt (Cash Green) to db
+[959/22452] Added info about Sealed Graffiti | Chess King (Brick Red) to db
+[960/22452] Added info about Sealed Graffiti | GLHF (Violent Violet) to db
+[961/22452] Added info about Sealed Graffiti | Death Sentence (Tiger Orange) to db
+[962/22452] Added info about Sealed Graffiti | Take Flight (Frog Green) to db
+[963/22452] Added info about Sealed Graffiti | Eye Spy (Frog Green) to db
+[964/22452] Added info about Sealed Graffiti | Double (Violent Violet) to db
+[965/22452] Added info about Dual Berettas | Contractor (Well-Worn) to db
+[966/22452] Added info about Sealed Graffiti | Karambit (Dust Brown) to db
+[967/22452] Added info about Sealed Graffiti | Sheriff (Tiger Orange) to db
+[968/22452] Added info about Sticker | Into The Breach (Glitter) | Paris 2023 to db
+[969/22452] Added info about Sealed Graffiti | Eco (Frog Green) to db
+[970/22452] Added info about Sealed Graffiti | X-Axes (Violent Violet) to db
+[971/22452] Added info about Souvenir P250 | Drought (Factory New) to db
+[972/22452] Added info about Sealed Graffiti | QQ (Battle Green) to db
+[973/22452] Added info about Sticker | Gen.G (Holo) | 2020 RMR to db
+[974/22452] Added info about Sealed Graffiti | Popdog (Tracer Yellow) to db
+[975/22452] Added info about Sealed Graffiti | Double (Tracer Yellow) to db
+[976/22452] Added info about Sealed Graffiti | GTG (Monarch Blue) to db
+[977/22452] Added info about Sealed Graffiti | Chess King (Blood Red) to db
+[978/22452] Added info about Sticker | zorte | Antwerp 2022 to db
+[979/22452] Added info about Sealed Graffiti | Backstab (Frog Green) to db
+[980/22452] Added info about Sticker | stavn | Rio 2022 to db
+[981/22452] Added info about Sticker | History (Glitter) | Paris 2023 to db
+[982/22452] Added info about Sticker | sh1ro | Stockholm 2021 to db
+[983/22452] Added info about Sealed Graffiti | 8-Ball (Princess Pink) to db
+[984/22452] Added info about Sticker | Not For Resale to db
+Warning: no lowest_price key in price overview for FAMAS | Meow 36 (Field-Tested), using median_price key
+[985/22452] Added info about FAMAS | Meow 36 (Field-Tested) to db
+[986/22452] Added info about Sealed Graffiti | Loser (Desert Amber) to db
+[987/22452] Added info about Sealed Graffiti | King Me (Violent Violet) to db
+[988/22452] Added info about Sticker | huNter- | Stockholm 2021 to db
+[989/22452] Added info about P90 | Sand Spray (Well-Worn) to db
+[990/22452] Added info about XM1014 | Hieroglyph (Battle-Scarred) to db
+[991/22452] Added info about Sticker | Boombl4 | Antwerp 2022 to db
+[992/22452] Added info about Sealed Graffiti | GLHF (Monarch Blue) to db
+[993/22452] Added info about Sticker | SunPayus | Rio 2022 to db
+[994/22452] Added info about Sticker | Snappi | Rio 2022 to db
+[995/22452] Added info about Sealed Graffiti | Tombstone (Tiger Orange) to db
+[996/22452] Added info about Sealed Graffiti | Sorry (Monster Purple) to db
+[997/22452] Added info about Sticker | maden | Rio 2022 to db
+[998/22452] Added info about Sealed Graffiti | Karambit (Monarch Blue) to db
+[999/22452] Added info about Sealed Graffiti | Ninja (Blood Red) to db
+[1000/22452] Added info about Sealed Graffiti | Death Sentence (Blood Red) to db
+[1001/22452] Added info about Sealed Graffiti | Sorry (Brick Red) to db
+[1002/22452] Added info about Sealed Graffiti | Sheriff (Monster Purple) to db
+[1003/22452] Added info about Sticker | chopper | Rio 2022 to db
+[1004/22452] Added info about Sealed Graffiti | Tombstone (Frog Green) to db
+[1005/22452] Added info about Sealed Graffiti | Worry (Brick Red) to db
+[1006/22452] Added info about Sticker | Virtus.pro (Holo) | 2020 RMR to db
+[1007/22452] Added info about Sticker | STYKO (Glitter) | Paris 2023 to db
+[1008/22452] Added info about Souvenir M249 | Submerged (Field-Tested) to db
+[1009/22452] Added info about Sticker | b1t | Antwerp 2022 to db
+[1010/22452] Added info about Sticker | CeRq | Rio 2022 to db
+[1011/22452] Added info about Sealed Graffiti | 8-Ball (Bazooka Pink) to db
+[1012/22452] Added info about Sticker | Sharks Esports | Stockholm 2021 to db
+[1013/22452] Added info about Sealed Graffiti | Loser (Frog Green) to db
+[1014/22452] Added info about R8 Revolver | Junk Yard (Battle-Scarred) to db
+[1015/22452] Added info about Glock-18 | Moonrise (Field-Tested) to db
+[1016/22452] Added info about Sticker | OG (Holo) | 2020 RMR to db
+[1017/22452] Added info about MAC-10 | Ensnared (Battle-Scarred) to db
+[1018/22452] Added info about Sealed Graffiti | Worry (Monarch Blue) to db
+[1019/22452] Added info about Sticker | B-Day to db
+[1020/22452] Added info about Sealed Graffiti | GLHF (Monster Purple) to db
+[1021/22452] Added info about Sticker | HObbit | Stockholm 2021 to db
+[1022/22452] Added info about Sealed Graffiti | King Me (Frog Green) to db
+[1023/22452] Added info about Sealed Graffiti | Loser (Battle Green) to db
+[1024/22452] Added info about Sticker | drop | Stockholm 2021 to db
+[1025/22452] Added info about Desert Eagle | Blue Ply (Field-Tested) to db
+Warning: no lowest_price key in price overview for MP7 | Motherboard (Field-Tested), using median_price key
+[1026/22452] Added info about MP7 | Motherboard (Field-Tested) to db
+[1027/22452] Added info about Sealed Graffiti | Speechless (Violent Violet) to db
+[1028/22452] Added info about Sealed Graffiti | Tombstone (Cash Green) to db
+[1029/22452] Added info about Sticker | autimatic | Rio 2022 to db
+[1030/22452] Added info about M4A1-S | Mud-Spec (Field-Tested) to db
+[1031/22452] Added info about Negev | Bulkhead (Field-Tested) to db
+[1032/22452] Added info about XM1014 | Hieroglyph (Minimal Wear) to db
+[1033/22452] Added info about MP9 | Featherweight (Field-Tested) to db
+[1034/22452] Added info about Sticker | Grayhound Gaming (Glitter) | Rio 2022 to db
+[1035/22452] Added info about R8 Revolver | Inlay (Minimal Wear) to db
+[1036/22452] Added info about R8 Revolver | Bone Mask (Well-Worn) to db
+[1037/22452] Added info about Sealed Graffiti | 8-Ball (Tracer Yellow) to db
+[1038/22452] Added info about Berlin 2019 Legends Autograph Capsule to db
+[1039/22452] Added info about MP7 | Forest DDPAT (Well-Worn) to db
+[1040/22452] Added info about Sawed-Off | Forest DDPAT (Well-Worn) to db
+[1041/22452] Added info about Sealed Graffiti | Noscope (Blood Red) to db
+[1042/22452] Added info about Sticker | interz | Stockholm 2021 to db
+[1043/22452] Added info about Sealed Graffiti | Tombstone (Bazooka Pink) to db
+[1044/22452] Added info about M4A1-S | Boreal Forest (Minimal Wear) to db
+[1045/22452] Added info about Sticker | 9INE (Glitter) | Paris 2023 to db
+[1046/22452] Added info about USP-S | Desert Tactical (Field-Tested) to db
+[1047/22452] Added info about Glock-18 | Clear Polymer (Battle-Scarred) to db
+[1048/22452] Added info about R8 Revolver | Bone Mask (Minimal Wear) to db
+[1049/22452] Added info about Sealed Graffiti | GLHF (Bazooka Pink) to db
+[1050/22452] Added info about MP5-SD | Necro Jr. (Battle-Scarred) to db
+[1051/22452] Added info about P2000 | Gnarled (Field-Tested) to db
+[1052/22452] Added info about Sealed Graffiti | Ninja (Bazooka Pink) to db
+[1053/22452] Added info about Sticker | Cursed Penmanship to db
+[1054/22452] Added info about FAMAS | Meow 36 (Battle-Scarred) to db
+[1055/22452] Added info about Sealed Graffiti | Take Flight (Tracer Yellow) to db
+[1056/22452] Added info about Sticker | Bombsquad to db
+[1057/22452] Added info about Sealed Graffiti | Loser (Princess Pink) to db
+[1058/22452] Added info about Five-SeveN | Scrawl (Battle-Scarred) to db
+[1059/22452] Added info about Sealed Graffiti | Cocky (Wire Blue) to db
+[1060/22452] Added info about Sticker | AMANEK | Stockholm 2021 to db
+[1061/22452] Added info about Glock-18 | Winterized (Battle-Scarred) to db
+[1062/22452] Added info about UMP-45 | Roadblock (Well-Worn) to db
+[1063/22452] Added info about Sticker | electronic | Rio 2022 to db
+[1064/22452] Added info about Sticker | YEKINDAR | Stockholm 2021 to db
+[1065/22452] Added info about G3SG1 | Green Apple (Factory New) to db
+[1066/22452] Added info about Sticker | YEKINDAR (Glitter) | Paris 2023 to db
+[1067/22452] Added info about R8 Revolver | Nitro (Field-Tested) to db
+[1068/22452] Added info about Sealed Graffiti | 8-Ball (Brick Red) to db
+[1069/22452] Added info about MAG-7 | Insomnia (Minimal Wear) to db
+[1070/22452] Added info about Sticker | vexite | Rio 2022 to db
+[1071/22452] Added info about Sealed Graffiti | Loser (Wire Blue) to db
+[1072/22452] Added info about Sticker | jabbi | Rio 2022 to db
+[1073/22452] Added info about Sealed Graffiti | QQ (Shark White) to db
+[1074/22452] Added info about PP-Bizon | Night Ops (Minimal Wear) to db
+[1075/22452] Added info about G3SG1 | Green Apple (Minimal Wear) to db
+[1076/22452] Added info about Sticker | YEKINDAR | Antwerp 2022 to db
+[1077/22452] Added info about Sealed Graffiti | GGWP (Monster Purple) to db
+[1078/22452] Added info about Sealed Graffiti | Loser (Shark White) to db
+[1079/22452] Added info about Sealed Graffiti | 8-Ball (Monster Purple) to db
+[1080/22452] Added info about AK-47 | Uncharted (Battle-Scarred) to db
+[1081/22452] Added info about Sealed Graffiti | Keep the Change (Jungle Green) to db
+[1082/22452] Added info about Sticker | oSee | Rio 2022 to db
+[1083/22452] Added info about M4A4 | Poly Mag (Battle-Scarred) to db
+[1084/22452] Added info about Sticker | Counter-Tech to db
+[1085/22452] Added info about Sealed Graffiti | Loser (Violent Violet) to db
+[1086/22452] Added info about Sticker | Apeks (Glitter) | Paris 2023 to db
+[1087/22452] Added info about Sealed Graffiti | Tombstone (Battle Green) to db
+[1088/22452] Added info about Sticker | hampus | Rio 2022 to db
+[1089/22452] Added info about Sealed Graffiti | QQ (Monster Purple) to db
+[1090/22452] Added info about Sealed Graffiti | Quickdraw (Tracer Yellow) to db
+[1091/22452] Added info about Sticker | MOUZ (Glitter) | Paris 2023 to db
+Warning: no lowest_price key in price overview for Desert Eagle | Urban Rubble (Field-Tested), using median_price key
+[1092/22452] Added info about Desert Eagle | Urban Rubble (Field-Tested) to db
+[1093/22452] Added info about Sticker | Spirit (Holo) | 2020 RMR to db
+[1094/22452] Added info about Desert Eagle | Mudder (Minimal Wear) to db
+[1095/22452] Added info about Sticker | Not A Bot to db
+[1096/22452] Added info about Galil AR | Connexion (Field-Tested) to db
+[1097/22452] Added info about Sealed Graffiti | Lambda (Monster Purple) to db
+[1098/22452] Added info about Sticker | Web Stuck to db
+[1099/22452] Added info about Sticker | Zyphon | Rio 2022 to db
+[1100/22452] Added info about Five-SeveN | Scrawl (Minimal Wear) to db
+[1101/22452] Added info about MP9 | Orange Peel (Field-Tested) to db
+[1102/22452] Added info about Sealed Graffiti | Worry (Jungle Green) to db
+[1103/22452] Added info about P250 | Facility Draft (Well-Worn) to db
+[1104/22452] Added info about Sticker | broky | Rio 2022 to db
+[1105/22452] Added info about Sticker | lauNX | Rio 2022 to db
+[1106/22452] Added info about M4A1-S | Emphorosaur-S (Field-Tested) to db
+[1107/22452] Added info about MAC-10 | Candy Apple (Minimal Wear) to db
+[1108/22452] Added info about Sticker | nafany | Stockholm 2021 to db
+[1109/22452] Added info about FAMAS | Meow 36 (Well-Worn) to db
+Warning: no lowest_price key in price overview for Glock-18 | Winterized (Field-Tested), using median_price key
+[1110/22452] Added info about Glock-18 | Winterized (Field-Tested) to db
+[1111/22452] Added info about SG 553 | Heavy Metal (Battle-Scarred) to db
+[1112/22452] Added info about Tec-9 | Red Quartz (Factory New) to db
+[1113/22452] Added info about Sticker | saffee | Antwerp 2022 to db
+[1114/22452] Added info about Sealed Graffiti | Worry (Dust Brown) to db
+[1115/22452] Added info about Sticker | Renegades (Holo) | 2020 RMR to db
+[1116/22452] Added info about Sealed Graffiti | Death Sentence (Monster Purple) to db
+[1117/22452] Added info about Desert Eagle | Corinthian (Field-Tested) to db
+[1118/22452] Added info about R8 Revolver | Grip (Well-Worn) to db
+[1119/22452] Added info about Souvenir MP7 | Prey (Minimal Wear) to db
+[1120/22452] Added info about Sealed Graffiti | Still Happy (Bazooka Pink) to db
+[1121/22452] Added info about Sealed Graffiti | Sorry (Shark White) to db
+[1122/22452] Added info about Sealed Graffiti | Tombstone (Desert Amber) to db
+Warning: no lowest_price key in price overview for AUG | Snake Pit (Minimal Wear), using median_price key
+[1123/22452] Added info about AUG | Snake Pit (Minimal Wear) to db
+[1124/22452] Added info about Rio 2022 Challengers Autograph Capsule to db
+[1125/22452] Added info about Sticker | Coiled Strike to db
+[1126/22452] Added info about P2000 | Gnarled (Minimal Wear) to db
+[1127/22452] Added info about Negev | Bulkhead (Minimal Wear) to db
+[1128/22452] Added info about MAG-7 | Insomnia (Battle-Scarred) to db
+[1129/22452] Added info about Sticker | Mastermind to db
+[1130/22452] Added info about MP5-SD | Kitbash (Field-Tested) to db
+Warning: no lowest_price key in price overview for Desert Eagle | Mudder (Battle-Scarred), using median_price key
+[1131/22452] Added info about Desert Eagle | Mudder (Battle-Scarred) to db
+[1132/22452] Added info about MP7 | Motherboard (Factory New) to db
+[1133/22452] Added info about Souvenir CZ75-Auto | Midnight Palm (Field-Tested) to db
+[1134/22452] Added info about Sealed Graffiti | Worry (SWAT Blue) to db
+[1135/22452] Added info about Sticker | Arms Race to db
+[1136/22452] Added info about Sticker | acoR (Glitter) | Paris 2023 to db
+[1137/22452] Added info about Sticker | magixx | Antwerp 2022 to db
+[1138/22452] Added info about Sealed Graffiti | Sheriff (Blood Red) to db
+[1139/22452] Added info about Antwerp 2022 Champions Autograph Capsule to db
+[1140/22452] Added info about Sticker | Imperial Esports | Antwerp 2022 to db
+[1141/22452] Added info about Sticker | nafany | Antwerp 2022 to db
+[1142/22452] Added info about Sealed Graffiti | Quickdraw (Bazooka Pink) to db
+[1143/22452] Added info about Sealed Graffiti | Speechless (Blood Red) to db
+[1144/22452] Added info about PP-Bizon | Candy Apple (Minimal Wear) to db
+[1145/22452] Added info about Sticker | Krad (Glitter) | Paris 2023 to db
+[1146/22452] Added info about Five-SeveN | Violent Daimyo (Field-Tested) to db
+[1147/22452] Added info about PP-Bizon | Night Riot (Battle-Scarred) to db
+[1148/22452] Added info about MP9 | Bioleak (Field-Tested) to db
+[1149/22452] Added info about MP7 | Motherboard (Minimal Wear) to db
+[1150/22452] Added info about Sealed Graffiti | Sorry (Violent Violet) to db
+[1151/22452] Added info about R8 Revolver | Nitro (Battle-Scarred) to db
+[1152/22452] Added info about MP7 | Anodized Navy (Factory New) to db
+[1153/22452] Added info about Sealed Graffiti | Cocky (Brick Red) to db
+[1154/22452] Added info about Sticker | felps (Glitter) | Paris 2023 to db
+[1155/22452] Added info about XM1014 | Blue Steel (Battle-Scarred) to db
+[1156/22452] Added info about Sealed Graffiti | Eye Spy (Blood Red) to db
+[1157/22452] Added info about Sticker | nitr0 | Rio 2022 to db
+[1158/22452] Added info about Sealed Graffiti | King Me (Princess Pink) to db
+[1159/22452] Added info about Sealed Graffiti | Eye Spy (Shark White) to db
+[1160/22452] Added info about M4A4 | Converter (Field-Tested) to db
+[1161/22452] Added info about Sealed Graffiti | Eat It (Monster Purple) to db
+[1162/22452] Added info about Souvenir SSG 08 | Jungle Dashed (Field-Tested) to db
+[1163/22452] Added info about Antwerp 2022 Legends Autograph Capsule to db
+[1164/22452] Added info about Sticker | Perfecto | Rio 2022 to db
+[1165/22452] Added info about Sealed Graffiti | Karambit (Brick Red) to db
+Warning: no lowest_price key in price overview for Five-SeveN | Coolant (Well-Worn), using median_price key
+[1166/22452] Added info about Five-SeveN | Coolant (Well-Worn) to db
+[1167/22452] Added info about Sticker | sh1ro | Antwerp 2022 to db
+[1168/22452] Added info about M249 | Gator Mesh (Field-Tested) to db
+[1169/22452] Added info about Sticker | BIG (Holo) | 2020 RMR to db
+[1170/22452] Added info about Sealed Graffiti | Eat It (Blood Red) to db
+[1171/22452] Added info about Sticker | Spinx | Rio 2022 to db
+[1172/22452] Added info about USP-S | Night Ops (Field-Tested) to db
+[1173/22452] Added info about Huntsman Weapon Case to db
+[1174/22452] Added info about R8 Revolver | Inlay (Battle-Scarred) to db
+Too much requests to steam, waiting 3 sec
+Too much requests to steam, waiting 3 sec
+Too much requests to steam, waiting 3 sec
+Too much requests to steam, waiting 3 sec
+switching steam api proxies
+HTTPSConnectionPool(host='steamcommunity.com', port=443): Max retries exceeded with url: /market/pricehistory/?appid=730&market_hash_name=Sticker+%7C+TeSeS+%7C+Rio+2022 (Caused by ProxyError('Cannot connect to proxy.', RemoteDisconnected('Remote end closed connection without response')))
+Too much requests to steam, waiting 3 sec
+Too much requests to steam, waiting 3 sec
+Too much requests to steam, waiting 3 sec
+Too much requests to steam, waiting 3 sec
+switching steam api proxies
+sleep for 60 minutes
+('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))
+Too much requests to steam, waiting 3 sec
+Too much requests to steam, waiting 3 sec
+Too much requests to steam, waiting 3 sec
+Too much requests to steam, waiting 3 sec
+switching steam api proxies
+HTTPSConnectionPool(host='steamcommunity.com', port=443): Max retries exceeded with url: /market/pricehistory/?appid=730&market_hash_name=Sticker+%7C+TeSeS+%7C+Rio+2022 (Caused by ProxyError('Cannot connect to proxy.', RemoteDisconnected('Remote end closed connection without response')))
+Too much requests to steam, waiting 3 sec
+Too much requests to steam, waiting 3 sec
+Too much requests to steam, waiting 3 sec
+Too much requests to steam, waiting 3 sec
+switching steam api proxies
+sleep for 60 minutes
+Too much requests to steam, waiting 3 sec
+Too much requests to steam, waiting 3 sec
+Too much requests to steam, waiting 3 sec
+Too much requests to steam, waiting 3 sec
+switching steam api proxies
+HTTPSConnectionPool(host='steamcommunity.com', port=443): Max retries exceeded with url: /market/pricehistory/?appid=730&market_hash_name=Sticker+%7C+TeSeS+%7C+Rio+2022 (Caused by ProxyError('Cannot connect to proxy.', RemoteDisconnected('Remote end closed connection without response')))
+Too much requests to steam, waiting 3 sec
+Too much requests to steam, waiting 3 sec
+Too much requests to steam, waiting 3 sec
+Too much requests to steam, waiting 3 sec
+switching steam api proxies
+sleep for 60 minutes
+('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))
+Too much requests to steam, waiting 3 sec
+Too much requests to steam, waiting 3 sec
+Too much requests to steam, waiting 3 sec
+Too much requests to steam, waiting 3 sec
+switching steam api proxies
+HTTPSConnectionPool(host='steamcommunity.com', port=443): Max retries exceeded with url: /market/pricehistory/?appid=730&market_hash_name=Sticker+%7C+TeSeS+%7C+Rio+2022 (Caused by ProxyError('Cannot connect to proxy.', RemoteDisconnected('Remote end closed connection without response')))
+Too much requests to steam, waiting 3 sec
+Too much requests to steam, waiting 3 sec
+Too much requests to steam, waiting 3 sec
+Too much requests to steam, waiting 3 sec
+switching steam api proxies
+sleep for 60 minutes
+('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))
+Too much requests to steam, waiting 3 sec
+Too much requests to steam, waiting 3 sec
+Too much requests to steam, waiting 3 sec
+Too much requests to steam, waiting 3 sec
+switching steam api proxies
+HTTPSConnectionPool(host='steamcommunity.com', port=443): Max retries exceeded with url: /market/pricehistory/?appid=730&market_hash_name=Sticker+%7C+TeSeS+%7C+Rio+2022 (Caused by ProxyError('Cannot connect to proxy.', RemoteDisconnected('Remote end closed connection without response')))
+Too much requests to steam, waiting 3 sec
+Too much requests to steam, waiting 3 sec
+Too much requests to steam, waiting 3 sec
+Too much requests to steam, waiting 3 sec
+switching steam api proxies
+sleep for 60 minutes

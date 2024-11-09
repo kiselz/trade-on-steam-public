@@ -1,0 +1,2 @@
+class TooMuchRequestsException(Exception):
+    pass
