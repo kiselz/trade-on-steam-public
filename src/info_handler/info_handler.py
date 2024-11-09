@@ -261,7 +261,8 @@ def set_tm_market_info(items_info, app_id: int, output_filename: str, price_rate
     
         
 
-def set_steam_info(items_info, app_id, output_filename: str):
+def set_steam_info(items_info, app_id, output_filename: str, 
+                   item_listings_price_rate: float = 1.0):
     """
     Set steam info for items_info.json with `item_listings` field
 
@@ -305,6 +306,12 @@ def set_steam_info(items_info, app_id, output_filename: str):
             last_week_avg_price, last_week_sales, steam_url = steam_info[1], steam_info[2], steam_info[3]
             curr_price = sys.maxsize
             last_week_avg_price = SteamApi.get_seller_receive_price(last_week_avg_price)
+
+        if item.get('item_listings'):
+            for item_listing in item['item_listings']:
+                price = item_listing['price'] * item_listings_price_rate
+                roi = (last_week_avg_price - price) / price
+                item_listing['roi'] = roi
 
         item['sell_service_daily_sale_rate'] = last_week_sales / 7
         item['sell_service_price'] = min(curr_price, last_week_avg_price)

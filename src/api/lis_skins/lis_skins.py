@@ -15,8 +15,6 @@ from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.chrome.options import Options
 from selenium import webdriver
 import cloudscraper
-import ssl
-import os
 import math
 import time
 
