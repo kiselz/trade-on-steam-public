@@ -253,7 +253,7 @@ def buy_list_skinport_to_steam(balance: int, game: str, use_cached_info: bool = 
 
     app_id = SteamApi.get_app_id(game)
 
-    set_steam_info(items_info, app_id, f'{game}_skinport_to_steam.json')
+    set_steam_info(items_info, app_id, f'{game}_skinport_to_steam.json', 95)
 
 
     skinport_to_steam = open_json(f'info_handler/{game}_skinport_to_steam.json')
@@ -268,51 +268,28 @@ def buy_list_skinport_to_steam(balance: int, game: str, use_cached_info: bool = 
 """LIS SKINS MARKET"""
 def buy_list_lis_skins_to_tm(balance: int, app_id: int, use_cached_info: bool = False):
     """
-    get list of skins to buy on steam to sale on tm
+    Get list of skins to buy on steam to sale on tm
     """
 
-    items_info = open_json('api/lis_skins/info/formatted_api_csgo_unlocked.json')
-    last_modif_date = get_last_modification_date('api/lis_skins/info/formatted_api_csgo_unlocked.json')
+    items_info = open_json('api/lis_skins/info/items_info.json')
+    last_modif_date = get_last_modification_date('src/api/lis_skins/info/items_info.json')
     print(f'last modification date of lis skins items: {last_modif_date}')
 
     set_tm_market_info(items_info, app_id, f'{app_id}_lis_skins_to_tm.json', 0.01)
 
     lis_skins_to_tm = open_json(f'info_handler/{app_id}_lis_skins_to_tm.json')
 
-    min_roi = 40
-    has_minimum_roi = lambda listings: len(listings) >= 1 and min_roi <= list(map(lambda listing: listing['roi'], listings))[0]
+    MIN_ROI = 40
+    has_minimum_roi = lambda listings: len(listings) >= 1 and MIN_ROI <= list(map(lambda listing: listing['roi'], listings))[0]
     include_item_conditions = lambda item: has_minimum_roi(item['item_listings'])
     filter_items_info(lis_skins_to_tm, True, 0, 999, 1, 150000, f'filtered_{app_id}_lis_skins_to_tm.json', 0,
                       include_item_conditions)
 
     filtered_skinport_to_tm = open_json(f'info_handler/filtered_{app_id}_lis_skins_to_tm.json')
-    # choose_skins_for_buying(balance, f'filtered_{app_id}_lis_skins_to_tm.json', [
-    # ])
+    choose_skins_for_buying(balance, f'filtered_{app_id}_lis_skins_to_tm.json', [
+    ])
     calculate_overall_info()
 
-def buy_list_lis_skins_to_steam(balance: int, app_id: int, use_cached_info: bool = False):
-    """
-    get list of skins to buy on steam to sale on tm
-    """
-
-    items_info = open_json('api/lis_skins/info/formatted_api_csgo_unlocked.json')
-    last_modif_date = get_last_modification_date('api/lis_skins/info/formatted_api_csgo_unlocked.json')
-    print(f'last modification date of lis skins items: {last_modif_date}')
-
-    set_steam_info(items_info, app_id, f'{app_id}_lis_skins_to_steam.json', 0.01)
-
-    lis_skins_to_steam = open_json(f'info_handler/{app_id}_lis_skins_to_steam.json')
-
-    min_roi = 40
-    has_minimum_roi = lambda listings: len(listings) >= 1 and min_roi <= list(map(lambda listing: listing['roi'], listings))[0]
-    include_item_conditions = lambda item: has_minimum_roi(item['item_listings'])
-    filter_items_info(lis_skins_to_steam, True, 0, 999, 1, 150000, f'filtered_{app_id}_lis_skins_to_steam.json', 0,
-                      include_item_conditions)
-
-    filtered_skinport_to_steam = open_json(f'info_handler/filtered_{app_id}_lis_skins_to_steam.json')
-    # choose_skins_for_buying(balance, f'filtered_{app_id}_lis_skins_to_steam.json', [
-    # ])
-    calculate_overall_info()
 
 """GAMERPAY MARKET"""
 def buy_list_gamerpay_to_tm(balance: int, game: str):

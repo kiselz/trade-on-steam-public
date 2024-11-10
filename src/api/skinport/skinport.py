@@ -18,6 +18,8 @@ MARKET_URL = 'https://skinport.com/market'
 
 
 class Skinport:
+    SALE_FEE = 0.12
+
     def __init__(self):
         config = get_config()
         self.client_id = config['skinport']['client_id']
@@ -36,6 +38,10 @@ class Skinport:
 
         self.scraper = cloudscraper.create_scraper()
         # self.client = httpx.Client(http2=True, timeout=None)
+    
+    @classmethod
+    def get_price_with_fees(cls, price: int):
+        return max(int(price * (1 - cls.SALE_FEE)), 1)
 
     
     def make_request(self, put_auth_header: bool = True, **kwargs):
@@ -63,7 +69,6 @@ class Skinport:
         while True:
             try:
                 r = self.scraper.request(**kwargs)
-                print(f'respone: {r.text}')
             except Exception as e:
                 print(e)
                 time.sleep(10)
@@ -71,7 +76,8 @@ class Skinport:
             
             if r.status_code == 429:
                 # too many requests
-                time.sleep(10)
+                print(f'respone: {r.text}')
+                time.sleep(120)
             elif r.status_code == 200:
                 break
             else:
@@ -181,37 +187,27 @@ class Skinport:
             new_items_info[hash_name] = item
         return new_items_info
 
-    def get_sale_history(self, app_id: int, currency: str, use_cached: bool):
+    def get_sale_history(self, app_id: int, hash_names: list[str], currency: str):
         """
         Get sale statistics for all items
 
         Params:
             `app_id (int)`: app id of the app (730 = csgo, 570 = dota2, 252490 = rust, 440 = tf2)
+            `hash_names (list[str])`: list of hash names
             `currency (str)`: in which currency to show prices (see the list here: https://docs.skinport.com/#items)
-            `use_cached (bool)`: return cached version
         """
-        if use_cached:
-            try:
-                last_modif_date = get_last_modification_date(f'src/api/skinport/cache/sale_stats_{app_id}.json')
-                print(f'Last modification of items: {last_modif_date}')
-                sale_stats = open_json(f'api/skinport/cache/sale_stats_{app_id}.json')
-                # sale_stats = Skinport.format_info(sale_stats)
-                return sale_stats
-            except Exception as e:
-                print('There is no such cached version of items')
-                print(e)
-        else:
-            url = API_URL + 'sales/history/'
+        url = API_URL + 'sales/history/'
 
-            params = {
-                'app_id': app_id,
-                'currency': currency,
-            }
+        params = {
+            'app_id': app_id,
+            'currency': currency,
+            'market_hash_name': ','.join(hash_names),
+        }
 
-            r = self.make_request(put_auth_header=False, method='get', url=url, params=params)
-            save_json(r, f'api/skinport/cache/sale_stats_{app_id}.json')
-            return r
-    
+        r = self.make_request(put_auth_header=False, method='get', url=url, params=params)
+        # save_json(r, f'api/skinport/cache/sale_stats_{app_id}.json')
+        return r
+
     def get_items_out_of_stock(self, app_id: int, currency: str, use_cached: bool):
         """
         Get items that are out of stock 
