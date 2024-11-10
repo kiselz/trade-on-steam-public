@@ -217,4 +217,9 @@ class Lis_Skins:
             # time.sleep(1)
 
         return listings
+
+    def get_balance(self) -> float:
+        return 0
             
+    def buy_item(self, item_id: int):
+        pass
