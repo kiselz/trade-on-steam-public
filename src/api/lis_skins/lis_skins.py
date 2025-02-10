@@ -73,6 +73,13 @@ class Lis_Skins:
             return r.json()
         else:
             return r.text
+
+    @classmethod
+    def get_market_url(cls, hash_name: str, app_id: AppIds):
+        hash_name = hash_name.replace('(', '').replace(')', '').replace('|', '')
+        hash_name = hash_name.replace(' ', '-').lower()
+        url = f'{BASE_URL}market/{app_id.name.lower()}/{hash_name}'
+        return url
     
     def get_market_export(self, app_id: SupportedAppIds, type_: Literal['full', 'unlocked', 'locked'],
                           days_lock_count: int | None = None, format_response: bool = True):

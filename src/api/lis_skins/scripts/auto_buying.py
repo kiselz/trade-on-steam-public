@@ -1,6 +1,8 @@
+from api.skinport.skinport import Skinport
 from ..lis_skins import Lis_Skins
 from ...steam.enums import AppIds
 from ....utils import save_json, open_json
+from ....googledocs.googledocs import update_trading_item
 
 
 def auto_buy_good_items(app_id: AppIds, min_roi: float):
@@ -25,7 +27,15 @@ def auto_buy_good_items(app_id: AppIds, min_roi: float):
             total_buy_price += item_listing['price']
             if curr_buy_count == buy_count:
                 break
+
+        avg_buy_price = total_buy_price / curr_buy_count
+        min_sell_price = avg_buy_price * (1 + (min_roi / 100))
+        lis_skins_url = Lis_Skins.get_market_url(hash_name, app_id)
+        skinport_url = Skinport.get_market_url(AppIds.CSGO.name.lower(), hash_name)
+        update_trading_item(hash_name, app_id, avg_buy_price, lis_skins_url, min_sell_price, skinport_url,
+                            'lis_skins-skinport')
         print(f'[{hash_name}] bought this item {curr_buy_count}x')
+
     print(f'Total buy price: {total_buy_price}')
 
 

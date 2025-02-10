@@ -21,6 +21,12 @@ class AppIds(Enum):
     DOTA2 = 570
     CSGO = 730
     RUST = 252490
+    UNTURNED = 304930
+    PUBG = 578080
+    BLOCKPOST_LEGACY = 706990
+    WARFRAME = 230410
+    NARAKA_BLADEPOINT = 1203220
+    KILLING_FLOOR2 = 232090
 
 
 class ContextIds(Enum):

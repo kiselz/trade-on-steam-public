@@ -6,12 +6,12 @@ import concurrent.futures
 import time
 import os
 import json
-from requests.exceptions import ConnectionError
+from requests.exceptions import ConnectionError, ReadTimeout, Timeout
 from datetime import datetime, timedelta
 from bs4 import BeautifulSoup as bs
 from urllib.parse import quote
 from ...config import get_config
-from typing import Literal
+from typing import Literal, Optional
 from ...browser.browser import Browser
 from ...browser.async_browser import AsyncBrowser
 from playwright.sync_api import TimeoutError
@@ -20,10 +20,10 @@ from .steam_session import get_cookies, get_cookies_exp_date
 from ...proxies_handler import ProxiesHandler
 from .enums import Currency, AppIds
 from .exceptions import TooMuchRequestsException
+from json.decoder import JSONDecodeError
+import httpx
 
 
-# turn off warnings when debugging
-requests.packages.urllib3.disable_warnings()
 STEAM_BASE_URL = 'https://steamcommunity.com/'
 STEAM_MARKET_BASE_URL = STEAM_BASE_URL + 'market/'
 STEAM_LISTINGS_BASE_URL = STEAM_MARKET_BASE_URL + 'listings/'
@@ -39,31 +39,42 @@ CSFLOAT_INSPECT_PORT = '80'
 
 
 class SteamApi:
-    def __init__(self, nickname: str = 'chatthong', refresh_cookies: bool = True, browser: Browser = None,
-                 use_proxy_handler: bool = False, force_refresh_cookies: bool = False):
+    def __init__(self, nickname: str = 'chatthong', refresh_cookies: bool = True,
+                 use_proxy_handler: bool = False, force_refresh_cookies: bool = False,): 
         config = get_config()
         self.nickname = nickname
 
-        self.session = requests.session()
-        # user-agent should be the same as in the LoginSession class
-        self.session.headers = {
-           "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/118.0.0.0 Safari/537.36",
-        }
-        
-        if refresh_cookies:
-            self.refresh_cookie(force_refresh_cookies)
-
-        self.browser = browser
+        self.headers = {
+           "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+       }
 
         self.api_key = config['steam-api']['api_key']
 
         self.proxy = None
+        proxies_dict = {}
         if use_proxy_handler:
             self.proxies_handler = ProxiesHandler()
             self.proxy = self.proxies_handler.get_current_proxy()
+            # proxies_dict['proxies'] = {
+            #         'http://': self.proxy,
+            #         'https://': self.proxy.replace('http', 'https')
+            # }
+            proxies_dict['proxies'] = self.proxy
+        self.client = httpx.Client(headers=self.headers, **proxies_dict)
+        debug_enabled = {
+            'proxies': {
+                "http://": "http://127.0.0.1:8080",
+                "https://": "https://127.0.0.1:8080",
+            },
+            'verify': False,
+        }
+        # enable debug here
+        # self.client = httpx.Client(headers=headers, **debug_enabled)
+
+        if refresh_cookies:
+            self.refresh_cookie(force_refresh_cookies)
 
     def make_request(self, get_json=True, too_much_requests_pause_sec: int = 3, 
-                     enable_debug: bool = False,
                      too_much_requests_try_count: int = 5,
                      *options, **kwargs):
         """
@@ -76,38 +87,17 @@ class SteamApi:
         Returns:
             JSON if `get_json` is true, plain text otherwise
         """
-
-        if enable_debug and self.proxy:
-            raise Exception('Only 1 option (enable_deubg, use_proxy) should be true, but not both at the same time')
-
-        debug_enabled = {
-            "proxies": {
-                "http": "http://127.0.0.1:8080/",
-                "https": "https://127.0.0.1:8080/",
-            },
-            "verify": False,
-        }
-
-        # turn on/off debug here
-        # kwargs.update(debug_enabled)
-        
-        if enable_debug:
-            kwargs.update(debug_enabled)
-
-        if self.proxy:
-            kwargs['proxies'] = self.proxy
-                
         curr_date = datetime.now()
-        cookies_exp_date = get_cookies_exp_date(self.cookies, '; ')
+        cookies_exp_date = get_cookies_exp_date(self.cookie_jar)
         if cookies_exp_date <= curr_date:
             self.refresh_cookie()
 
         try_count = 0
         while True:
             try:
-                r = self.session.request(allow_redirects=False, *options, **kwargs)
+                r = self.client.request(*options, **kwargs, timeout=130, follow_redirects=True)
                 try_count += 1
-            except ConnectionError as e:
+            except (httpx.TimeoutException, httpx.ConnectError, httpx.RemoteProtocolError) as e:
                 print(e)
                 time.sleep(3)
                 continue
@@ -116,15 +106,20 @@ class SteamApi:
                 break
             elif r.status_code == 302:
                 # manually handle redirect as requests package can't do this
-                location_url = r.headers['Location']
-                # note: wrong implementation when several cookies are sent back
-                if r.headers.get('Set-Cookie'):
-                    cookie = r.headers['Set-Cookie'].split(';')[0]
-                    self.session.headers['Cookie'] += f'; {cookie}'
-                kwargs['url'] = location_url
-                r = self.session.request(allow_redirects=False, *options, **kwargs)
+                # location_url = r.headers['Location']
+                # if r.headers.get('Set-Cookie'):
+                #     cookies_dict = {}
+                #     cookies_dict['xui'] = 'pizda'
+                #     merged_cookies = self.client._merge_cookies(cookies_dict)
+                #     print(f'merged cookies: {merged_cookies}')
+                #     print(f'self cookies: {self.cookies}')
+                #     self.client.cookies = merged_cookies
+                # kwargs['url'] = location_url
+                # r = self.client.request(*options, **kwargs, timeout=130)
                 continue
             elif r.status_code == 429:
+                # with open('steam_resp.html', 'w') as file:
+                #     file.write(r.text)
                 """
                 if try_count >= 5 and use_proxy:
                     print('Changing a proxy server')
@@ -165,20 +160,20 @@ class SteamApi:
 
     def set_new_proxies(self):
         self.proxy = self.proxies_handler.get_next_proxy()
-    
+        self.client = httpx.Client(headers=self.headers, proxies=self.proxy, cookies=self.cookie_jar)
 
     def refresh_cookie(self, force: bool = False):
-        self.cookies = get_cookies(self.nickname, force).replace(',', '; ')
-        self.session.headers['Cookie'] = self.cookies
+        self.cookie_jar = get_cookies(self.nickname, force)
+        self.client.cookies = self.cookie_jar
 
-        splitted_cookies = self.cookies.split(';')
-        session_id_cookie = list(filter(lambda cookie: 'sessionid' in cookie, splitted_cookies))[0]
-        session_id_val = session_id_cookie.split('=')[1]
+        cookies = list(iter(self.cookie_jar))
+        session_id_cookie = list(filter(lambda cookie: cookie.name == 'sessionid', cookies))[0]
+        session_id_val = session_id_cookie.value
         self.session_id = session_id_val 
 
-        steam_login_secure_cookie = list(filter(lambda cookie: 'steamLoginSecure' in cookie, splitted_cookies))[0]
-        steam_user_id = steam_login_secure_cookie.split('=')[1].split('%7C%7C')[0]
-        access_token = steam_login_secure_cookie.split('=')[1].split('%7C%7C')[1]
+        steam_login_secure_cookie = list(filter(lambda cookie: cookie.name == 'steamLoginSecure', cookies))[0]
+        steam_user_id = steam_login_secure_cookie.value.split('%7C%7C')[0]
+        access_token = steam_login_secure_cookie.value.split('%7C%7C')[1]
         self.steam_user_id = steam_user_id
         self.access_token = access_token
 
@@ -213,9 +208,9 @@ class SteamApi:
         elif app_id == 252490:
             return 'rust'
         elif app_id == 440:
-            return 'tf'
+            return 'tf2'
         else:
-            print(f'Not supported {app_id}')
+            print(f'Not supported app id {app_id}')
             return ''
 
     @staticmethod
@@ -258,7 +253,7 @@ class SteamApi:
                 try:
                     search_results = self.search_biggest_supply_items('', search_count, 100, app_id, 5)
                     try_count += 1
-                except requests.exceptions.JSONDecodeError:
+                except JSONDecodeError:
                     search_results = None
                     break
                 except Exception as e:
@@ -349,11 +344,12 @@ class SteamApi:
         rg_wallet_info = None
 
         while True:
-            html = self.make_request(get_json=False, method='get', url=url, too_much_requests_pause_sec=10)
+            html = self.make_request(get_json=False, method='get', url=url,
+                                     too_much_requests_pause_sec=10)
             soup = bs(html, 'html.parser')
 
-            # with open('item_page.html', 'w') as file:
-            #     file.write(html)
+            with open('item_page.html', 'w') as file:
+                file.write(html)
 
             table_message = soup.select_one('div.market_listing_table_message')
             if table_message is not None:
@@ -513,7 +509,7 @@ class SteamApi:
                 'market_hash_name': hash_name
         }
 
-        r = self.make_request(url=url, method='get', params=params, too_much_requests_pause_sec=10,)
+        r = self.make_request(url=url, method='get', params=params, too_much_requests_pause_sec=10)
         if r is None:
             return {}
 
@@ -615,6 +611,15 @@ class SteamApi:
         r = self.make_request(url=url, method='get', params=params)
         return r
 
+    def get_item_release_date(self, app_id: AppIds, hash_name: str, sale_history: Optional[list] = None) -> datetime:
+        if sale_history is None:
+            sale_info = self.get_sale_info(app_id.value, hash_name)
+            sale_history = sale_info['history']
+
+        first_sale_date = sale_history[0][0]
+        first_sale_datetime = datetime.strptime(first_sale_date, '%b %d %Y %H: +0')
+        return first_sale_datetime
+
     def sell_item(self, app_id: int, context_id: int, asset_id: int, amount: int, price: int):
         """
         Sell item on marketplace
@@ -688,6 +693,7 @@ class SteamApi:
         """
         items = []
         in_game_items = self.get_asset_prices(app_id.value, currency=currency)
+        # print(f'in game items: {in_game_items}')
         for asset in in_game_items['result']['assets']:
             # i want price in hundrenths
             asset_price = asset['prices'][currency] / 100
@@ -703,6 +709,9 @@ class SteamApi:
                 continue
             
             asset_class_info = self.get_asset_class_info(app_id.value, [asset_classid])
+            if asset_class_info['result'][asset_classid].get('market_hash_name') is None:
+                print(f'no "market_hash_name" key in asset class info (classid = {asset_classid})')
+                continue
             market_hash_name = asset_class_info['result'][asset_classid]['market_hash_name']
             is_marketable = int(asset_class_info['result'][asset_classid]['marketable'])
 
@@ -721,13 +730,58 @@ class SteamApi:
             print(f'item_id: {asset_def_index}, market name: {market_hash_name}, price: {asset_price}')
         return items
 
-    def buy_in_game_item(self, app_id: AppIds, item_id: int, count: int):
+    def buy_in_game_item(self, app_id: AppIds, item_id: int, count: int,
+                         expected_price_per_item: Optional[int] = None):
+        """
+        Expected price per item should be in cents, kopecks (1/100th of a currency)
+        """
         url = f'https://store.steampowered.com/buyitem/{app_id.value}/{item_id}/{count}'
 
         html = self.make_request(method='get', url=url, get_json=False)
-        with open('ingame.html', 'w') as file:
-            file.write(html)
 
+        soup = bs(html, 'html.parser')
+        transaction_id_input = soup.select_one('input[name="transaction_id"]')
+        transaction_id = transaction_id_input.get('value')
+        returnurl_input = soup.select_one('input[name="returnurl"]')
+        return_url = returnurl_input.get('value')
+
+        if expected_price_per_item is not None:
+            price_divs = soup.select('div.approvetxn_lineitem_price')
+            # the first one is the column name, the second one the div with the price
+            price_div = price_divs[1]
+            price = int(price_div.text.split()[0]) * 100
+            price /= count
+            
+            if price != expected_price_per_item:
+                raise Exception(f'Expected price for the item {item_id} from {app_id.name} game is {expected_price_per_item}, \
+                                but the actual price is {price}')
+
+        self.authorize_transaction(transaction_id, return_url)
+        # self.cancel_transaction(transaction_id, return_url)
+
+
+    def approve_transaction(self, transaction_id: str, return_url: str, approve_value: int):
+        """
+        Approve value = 0: cancel the transaction
+        Approve value = 1: authorize the transaction
+
+        All others values lead to undefined behaviour (i didnt test them)
+        """
+        url = 'https://checkout.steampowered.com/checkout/approvetxnsubmit'
+        body = {
+            'transaction_id': transaction_id,
+            'sessionid': self.session_id,
+            'returnurl': return_url,
+            'approved': approve_value,
+        }
+
+        _ = self.make_request(method='post', url=url, data=body, get_json=False)
+
+    def authorize_transaction(self, transaction_id: str, return_url: str):
+        self.approve_transaction(transaction_id, return_url, 1)
+
+    def cancel_transaction(self, transaction_id: str, return_url: str):
+        self.approve_transaction(transaction_id, return_url, 0)
 
     def create_buy_order(self, app_id: AppIds, market_hash_name: str, currency: Currency, price_per_item: int,
                          quantity: int):

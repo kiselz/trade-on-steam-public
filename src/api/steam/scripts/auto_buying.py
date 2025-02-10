@@ -7,6 +7,7 @@ from ....utils import open_json, save_json
 from ....googledocs.googledocs import update_trading_item, get_in_game_items
 import math
 import random
+import time
 
 
 # items that have constantly nearly positive roi when selling on tm market
@@ -104,8 +105,8 @@ def buy_good_items(check_inventory_before_buying: bool = True):
 
     balance = steam.get_balance()
  
-    # reducing the size to 40 just because
-    falling_items = falling_items[:10]
+    # reducing the size to 10 just because
+    falling_items = falling_items[:40]
     bought_items = []
 
     for item in falling_items:
@@ -129,6 +130,8 @@ def buy_good_items(check_inventory_before_buying: bool = True):
             bought_items.append(item)
             steam.create_buy_order(AppIds.CSGO, hash_name, Currency.RUB, my_buy_order_price, daily_sale_rate)
             update_trading_item(hash_name, AppIds.CSGO, f'{my_buy_order_price/100:.2f}', steam_url, f'{my_buy_order_price/100:.2f}', tm_url)
+
+        time.sleep(10)
 
     print(f'Saved all bought item information in api/steam/info/bought_items.json')
     save_json(bought_items, 'api/steam/info/bought_items.json')
@@ -228,7 +231,9 @@ def buy_always_good_ingame_items(app_id: AppIds):
     save_json(buy_urls, 'api/steam/info/good_in_game_items.json')
 
 if __name__ == "__main__":
-    buy_always_good_items(False)
+    # buy_always_good_items(True)
     # check_inventory_limit(AppIds.CSGO)
+
+    buy_good_items()
 
     # buy_always_good_ingame_items(AppIds.CSGO)

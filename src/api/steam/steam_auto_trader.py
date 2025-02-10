@@ -19,8 +19,8 @@ class SteamAutoTrader:
     the same with a sell order, but the price should be cheapest
     """
 
-    # 50 kopecks
-    MIN_TRADE_PROFIT = 50
+    # 100 kopecks
+    MIN_TRADE_PROFIT = 100
     
     # how much (maximum) does it take for confirmator to create a new listing
     CONFIRMATOR_CHECK_PAUSE_SEC = 60

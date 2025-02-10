@@ -68,9 +68,15 @@ def total_possible_buy_price(app_id: AppIds, min_roi: float):
     items_info = open_json(f'api/lis_skins/info/filtered_skinport_api_{app_id.name.lower()}_unlocked.json')
     for hash_name, info in items_info.items():
         curr_buy_price = 0
+        buy_count = max(1, int(info['skinport_volume'] / 10))
+        curr_buy_count = 0
         for listing in info['item_listings']:
-            if listing['roi'] >= min_roi:
-                curr_buy_price += listing['price']
+            if listing['roi'] < min_roi:
+                continue
+            curr_buy_price += listing['price']
+            curr_buy_count += 1
+            if curr_buy_count >= buy_count:
+                break
         print(f'[{hash_name}] buy price = {curr_buy_price}')
         total_buy_price += curr_buy_price
     print(f'total possible buy price: {total_buy_price}')
@@ -81,6 +87,6 @@ if __name__ == '__main__':
     is_min_roi = lambda listings: len(listings) > 0 and listings[0].get('roi') is not None and listings[0]['roi'] >= min_roi
     conditions = lambda item: is_min_roi(item['item_listings'])
 
-    add_skinport_info(AppIds.CSGO)
-    filter_item_info(conditions, AppIds.CSGO)
+    # add_skinport_info(AppIds.CSGO)
+    # filter_item_info(conditions, AppIds.CSGO)
     total_possible_buy_price(AppIds.CSGO, min_roi)

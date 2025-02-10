@@ -1,6 +1,9 @@
 import requests
 import os
 import re
+import copy
+import time
+import cloudscraper
 from ...config import get_config
 from ...browser.browser import Browser
 from urllib.parse import urlencode
@@ -16,9 +19,7 @@ from ...googledocs.googledocs import get_trading_items
 from ..steam.steam_api import SteamApi
 from ..steam.enums import AppIds, Currency
 from datetime import datetime, timedelta
-import copy
-import time
-import cloudscraper
+from ...utils import save_json, open_json
 
 
 CSGO_API_URL = 'https://market.csgo.com/api/'
@@ -66,7 +67,8 @@ class TmMarketApi():
         additional_params = {
             'key': self.api_key,
         }
-        if put_api_key:
+
+        if put_api_key and not use_cloud_scraper:
             if kwargs.get('params', None):
                 kwargs['params'].update(additional_params)
             else:
@@ -81,8 +83,13 @@ class TmMarketApi():
         }
         # kwargs.update(debug_enabled)
 
-        # kwargs['headers'] = {}
-        # kwargs['headers']['user-agent'] = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.3'
+        # for httpx request lib
+        proxies_enabled = {
+            'proxies': 'http://127.0.0.1:9002/',
+            # 'verify': False,
+        }
+        # kwargs.update(proxies_enabled)
+
         
         if not use_cloud_scraper:
             request_lib = requests
@@ -90,6 +97,10 @@ class TmMarketApi():
             if not self.scraper:
                 raise Exception('Called function make_request with `use_cloud_scaper` but there doesnt exist one. You should create TmMarketApi with enabled `create_cloud_scraper` option')
             request_lib = self.scraper
+            # kwargs['headers'] = {}
+            # kwargs['headers']['user-agent'] = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.3'
+
+        # request_lib = httpx
 
         while True:
             try:
@@ -146,7 +157,7 @@ class TmMarketApi():
             `market_url (str)`: market url for given game
         """
         game = SteamApi.get_game(app_id)
-        base_url = None
+        base_url = ''
         if game == 'csgo':
             base_url = CSGO_MARKET_URL
         elif game == 'dota2':
@@ -570,16 +581,11 @@ class TmMarketApi():
             current_ts = start_ts
             delta = start_ts - end_ts
         
-        # print(f'current ts = {current_ts}, minimum ts = {current_ts - delta}')
-
         filtered_history_data = list(filter(
             lambda history: (history['time'] >= current_ts - delta) and (history['time'] <= current_ts),
             history_data
         ))
         return filtered_history_data
-        # print(f'last timestamp: {history_data["data"]["history"][-1]}')
-
-        # print(f'len in func = {len(history_data["data"]["history"])}')
     
     def search_items_most_profit(self, game: str, min_price: float, max_price: float, page_number: int):
         """
@@ -1023,7 +1029,7 @@ class TmMarketApi():
             `game (str)`: name of the platform (csgo, dota2, tf2, rust) \n
             `market_hash_name (str)`: item name
         """
-        if not self.scraper:
+        if getattr(self, 'scraper') is None:
             Exception('To request a graphql api of tm market, create tm market api instance with enabled `create_cloud_scraper` flag')
 
         url = self.get_api_url(game, 'graphql')
@@ -1319,3 +1325,32 @@ class TmMarketApi():
 
         r = self.make_request(method='get', url=url)
         return r
+
+    def get_ws_token(self) -> str:
+        url = self.get_api_url('csgo') + '/get-ws-token'
+        r = self.make_request(url=url, method='get')
+        if r['success']:
+            return r['token']
+        else:
+            raise Exception(f'did not manage to get ws token, response: {r}')
+
+    def save_names_dict(self):
+        url = self.get_api_url('csgo') + '/dictionary/names.json'
+
+        r = self.make_request(url=url, method='get', put_api_key=False)
+        if r['success']:
+            items = r['items']
+            save_json(items, 'api/tm_market/info/names.json')
+        else:
+            raise Exception(f'did not manage to save nameid dict, response: {r}')
+
+    def open_names_dict(self) -> dict[str, str]:
+        names = open_json('api/tm_market/info/names.json')
+
+        names_dict = {}
+        for name in names:
+            id_, hash_name = name['id'], name['hash_name']
+            names_dict[id_] = hash_name
+
+        return names_dict
+

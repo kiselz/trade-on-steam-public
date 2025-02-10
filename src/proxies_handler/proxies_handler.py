@@ -17,10 +17,15 @@ class ProxiesHandler:
             proxy = proxy.strip()
 
             # if line is empty then don't use proxy (use local ip address instead)
-            proxy_dict = {
-                    'https': proxy if proxy != '' else None,
-                    'http': proxy.replace('https', 'http') if proxy != '' else None
-            }
+
+            # for requests library
+            # proxy_dict = {
+            #         'https': proxy if proxy != '' else None,
+            #         'http': proxy.replace('https', 'http') if proxy != '' else None
+            # }
+
+            # for httpx library
+            proxy_dict = proxy
             self._proxies.append(proxy_dict)
 
         self._proxies_pool = cycle(self._proxies)

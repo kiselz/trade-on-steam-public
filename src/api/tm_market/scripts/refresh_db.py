@@ -83,7 +83,7 @@ def refresh_db(start_index: int):
 
         tm_url = TmMarketApi.get_market_url(AppIds.CSGO.value, hash_name)
     
-        print(f'hash name = {hash_name}, daily sell rate = {daily_sell_rate}')
+        # print(f'hash name = {hash_name}, daily sell rate = {daily_sell_rate}')
 
         if hash_name in min_prices:
             sell_price = min_prices.get(hash_name)

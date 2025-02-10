@@ -112,7 +112,7 @@ def initialize():
     Get items from google docs with min sell price
     """
     
-    items = get_trading_items()
+    items = get_trading_items('steam-tm_market')
     if items is None:
         return 
     items_status = {'platforms': set(), 'items': {}, 'accounts': {}}

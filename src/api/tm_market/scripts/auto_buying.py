@@ -22,7 +22,9 @@ def buy_profit_items(app_id: AppIds, min_roi: float, balance_threshold: int = 10
     steam = SteamApi()
     tm = TmMarketApi()
     balance = tm.get_balance()
-    
+
+    steam_sale_info_cache: dict[str, dict] = {}
+
     total_spent_balance = 0
 
     bought_hash_names = set()
@@ -40,7 +42,7 @@ def buy_profit_items(app_id: AppIds, min_roi: float, balance_threshold: int = 10
     while balance >= balance_threshold:
         print(f'Current balance: {balance}')
 
-        if try_count % 10 == 0:
+        if try_count % 10 == 0 and try_count != 0:
             steam_price_table = steam.get_price_table(app_id.value)
 
         tm_items_arr = tm.get_item_prices(app_id.name.lower(), 'RUB')['items']
@@ -68,7 +70,12 @@ def buy_profit_items(app_id: AppIds, min_roi: float, balance_threshold: int = 10
             if hash_name in bought_hash_names:
                 continue
 
-            steam_sale_info = steam.get_sale_info(app_id.value, hash_name)
+            if hash_name in steam_sale_info_cache:
+                steam_sale_info = steam_sale_info_cache.get(hash_name)
+            else:
+                steam_sale_info = steam.get_sale_info(app_id.value, hash_name)
+                steam_sale_info_cache[hash_name] = steam_sale_info
+
             tm_orders = tm.get_item_listings(app_id.value, hash_name)
 
             last_month_avg_price = SteamApi.get_seller_receive_price(steam_sale_info['last_month_avg_price'])
@@ -78,6 +85,10 @@ def buy_profit_items(app_id: AppIds, min_roi: float, balance_threshold: int = 10
             steam_price = steam_price_table[hash_name]
             steam_price = SteamApi.get_seller_receive_price(steam_price)
 
+            release_datetime = steam.get_item_release_date(app_id, hash_name, steam_sale_info['history'])
+            now_datetime = datetime.now()
+
+            # filter orders whoose roi is greater or equal than min_roi
             tm_orders = list(filter(
                 lambda order: order['price'] != 0 and ((last_month_avg_price - order['price']) / order['price'] * 100 >= min_roi), 
                 tm_orders))
@@ -85,7 +96,8 @@ def buy_profit_items(app_id: AppIds, min_roi: float, balance_threshold: int = 10
             buy_count = int(steam_sale_info['last_month_sales_count'] / 30)
 
             if last_month_avg_price <= steam_price and \
-                last_month_sale_count >= min_last_month_sales_count and len(tm_orders) > 0:
+                last_month_sale_count >= min_last_month_sales_count and len(tm_orders) > 0 and \
+                (now_datetime - release_datetime).days >= 180:
                 bought_hash_names.add(hash_name)
 
                 index = 0
@@ -124,7 +136,7 @@ def relist_steam_sell_orders_new(app_id: AppIds, min_roi: float):
     tm = TmMarketApi()
     # getting buy prices from tm market
     end_date = datetime.now()
-    start_date = end_date - timedelta(days=11)
+    start_date = end_date - timedelta(days=21)
 
     buy_prices = tm.get_buy_prices(app_id, start_date, end_date)
 
@@ -132,8 +144,8 @@ def relist_steam_sell_orders_new(app_id: AppIds, min_roi: float):
 
 
 if __name__ == "__main__":
-    min_roi = 35
+    min_roi = 20
 
-    buy_profit_items(AppIds.CSGO, min_roi)
+    # buy_profit_items(AppIds.CSGO, min_roi)
     # time.sleep(5 * 60)
-    # relist_steam_sell_orders_new(AppIds.DOTA2, min_roi)
+    relist_steam_sell_orders_new(AppIds.CSGO, min_roi)

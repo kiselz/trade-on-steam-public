@@ -97,9 +97,9 @@ if __name__ == "__main__":
     # find_buy_orders_profit(AppIds.CSGO)
     
     # """
-    include_item_conditions = lambda item: item['highest_buy_order'] >= 1000 and \
-                                           item['tm_roi'] > 0 and\
-                                           item['steam_last_month_sales_count'] >= 100 and \
-                                           item['tm_last_month_sales_count'] >= 20
+    include_item_conditions = lambda item: item['highest_buy_order'] >= 5000 and \
+                                           item['steam_last_month_sales_count'] >= 300 and \
+                                           item['steam_roi'] >= 0 and \
+                                           item['steam_profit'] >= 100
     filter_buy_orders_profit(AppIds.CSGO, include_item_conditions)
     # """

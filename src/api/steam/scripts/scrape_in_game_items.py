@@ -140,6 +140,6 @@ def add_in_game_items_to_worksheet(app_id: AppIds, currency: str = 'RUB'):
         print(f'Added the information about {hash_name} to worksheet')
 
 if __name__ == '__main__':
-    add_in_game_items_to_worksheet(AppIds.DOTA2)
+    # add_in_game_items_to_worksheet(AppIds.KILLING_FLOOR2)
     # refresh_tm_montly_sale_volume_in_worksheet()
-    #refresh_steam_sale_info_in_worksheet(570, 'dota2 in-game items')
+    refresh_steam_sale_info_in_worksheet(232090, '232090 in-game items')

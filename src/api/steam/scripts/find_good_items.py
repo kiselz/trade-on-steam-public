@@ -11,7 +11,20 @@ import argparse
 import math
 
 
-def process_item(index, hash_name, app_id):
+def process_item(index: int, hash_name: str, app_id: int,
+                 tm_sell_history: list | None = None,
+                 tm_: TmMarketApi | None = None,
+                 steam_: SteamApi | None = None,
+                 db_: Database | None = None):
+    global db, tm, steam
+
+    if db_ is not None:
+        db = db_
+    if tm_ is not None:
+        tm = tm_
+    if steam_ is not None:
+        steam = steam_
+
     steam_market_info = db.get_steam_market_info(hash_name)
     if steam_market_info is None:
         print(f'[{index}/{len(hash_names)-1}] No steam sell history for {hash_name}')
@@ -24,9 +37,14 @@ def process_item(index, hash_name, app_id):
     
     steam_last_week_avg_price = steam_market_info[1]
 
-    tm_market_info = db.get_tm_market_info(hash_name)
-    tm_sell_history = tm_market_info[1]
+    if tm_sell_history is None:
+        tm_market_info = db.get_tm_market_info(hash_name)
+        tm_sell_history = tm_market_info[1]
+        tm_last_week_daily_sale_rate = tm_market_info[4]
+    else:
+        tm_last_week_daily_sale_rate = -1
 
+    tm_last_week_avg_price = None
 
     if len(tm_sell_history) == 0:
         print(f'[{index}] No tm sell history for {hash_name}')
@@ -36,8 +54,6 @@ def process_item(index, hash_name, app_id):
         print(f'tm sell history is str, wtf: {tm_sell_history}')
         return
 
-    tm_last_week_avg_price = None
-    tm_last_week_daily_sale_rate = tm_market_info[4]
 
     tm_url = TmMarketApi.get_market_url(app_id, hash_name)
     steam_url = SteamApi.get_market_url(app_id, hash_name)
@@ -49,7 +65,8 @@ def process_item(index, hash_name, app_id):
         'tm_url': tm_url,
         'tm_last_week_avg_price': tm_last_week_avg_price,
         'tm_last_week_daily_sale_rate': tm_last_week_daily_sale_rate,
-        'roi': []
+        'roi': [],
+        'tm_weekly_avg_prices': []
     }
 
     week_delta = timedelta(days=7)
@@ -68,12 +85,13 @@ def process_item(index, hash_name, app_id):
         
         if len(filtered_tm_sell_history) != 0:
             avg_tm_price /= len(filtered_tm_sell_history)
-        avg_tm_price = TmMarketApi.get_price_with_fee(avg_tm_price)
+        # avg_tm_price = TmMarketApi.get_price_with_fee(avg_tm_price)
         tm_last_week_avg_price = avg_tm_price
         # print(f'avg tm price = {avg_tm_price}')
 
         # calculate steam avg price
-        filtered_steam_sell_history = steam.filter_history(steam_sell_history, 'timestamp', last_week_date.timestamp(), start_date.timestamp())
+        # filtered_steam_sell_history = steam.filter_history(steam_sell_history, 'timestamp', last_week_date.timestamp(), start_date.timestamp())
+        filtered_steam_sell_history = steam.filter_history(steam_sell_history, 'timestamp', start_date.timestamp(), next_week_date.timestamp())
         # print(f'steam sell history: {filteed_steam_sell_history}')
 
         steam_price_total = 0
@@ -94,13 +112,14 @@ def process_item(index, hash_name, app_id):
             roi = 0
 
         item_info['roi'].append(roi)
+        item_info['tm_weekly_avg_prices'].append(avg_tm_price)
+        # item_info['roi'].append((str(start_date), str(next_week_date), avg_steam_price, avg_tm_price, roi))
         start_date += week_delta
 
     if len(item_info['roi']) != 0:
         avg_roi = sum(item_info['roi']) / len(item_info['roi'])
     else:
         avg_roi = 0
-
     item_info['avg_roi'] = avg_roi
     print(f'[{index}] Added info about {hash_name}')
     return item_info
@@ -175,7 +194,8 @@ def find_falling_items():
     :param int app_id: items of which game should be found \n
     """
     db = Database()
-    tm_market = TmMarketApi()
+    tm_market = TmMarketApi(create_cloud_scraper=True)
+    steam = SteamApi()
 
     print('Getting all falling items (it should take some time)')
     falling_items = db.get_items('falling')
@@ -236,13 +256,17 @@ def find_falling_items():
     # print(f'len of falling items: {len(falling_items)}')
 
     include_item_conditions = lambda entry: entry['tm_market_daily_sale_rate'] >= 2 and \
-                                            entry['tm_market_daily_sale_rate'] <= 5  and \
                                             entry['steam_market_last_week_avg_price'] >= 5000 and \
                                             entry['steam_market_last_week_avg_price'] <= 1000000 and \
+                                            entry['tm_market_supply_24h'] >= 0 and \
+                                            entry['tm_market_supply_72h'] >= 0 and \
+                                            entry['tm_market_supply_7d'] >= 0 and \
+                                            entry['tm_market_supply_72h'] <= 10 and \
                                             entry['steam_market_last_month_price_change'] <= 2 and \
                                             not entry['tm_market_supply_count_inaccuracy'] and \
                                             len(entry['roi']) >= 1 and \
                                             entry['roi'][-1] < 0
+                                            # entry['tm_market_daily_sale_rate'] <= 10  and \
                                             # (entry['roi'][-1] < 0 and entry['roi'][-2] < 0 and \
                                             # entry['roi'][-3] < 0 and entry['roi'][-4] < 0) and \
                                             # has_positive_roi(entry['roi'])
@@ -262,67 +286,56 @@ def find_falling_items():
     falling_items_list = list(filter(lambda entry: entry['tm_market_last_week_price_change'] <= 6, falling_items_list))
     falling_items_list.sort(key=lambda entry: entry['tm_market_supply_72h'])
 
-    # print(f'len of falling items list: {len(falling_items_list)}')
+    # ensure that an this item was profitable at some point in the past
+    # otherwise the program will output an item which is always not profitable
+    # like this one: StatTrak™ Glock-18 | Water Elemental (Minimal Wear)
+    def has_positive_roi(item_info: dict):
+        hash_name = item_info['market_hash_name']
+        history = tm_market.get_item_latest_sales('csgo', hash_name)    
+
+        now = datetime.now()
+        now_ts = int(now.timestamp())
+        six_months_ago_date = now - timedelta(days=180)
+        six_months_ago_ts = int(six_months_ago_date.timestamp())
+        last_half_year_history = tm_market.filter_history(history, 'timestamp', now_ts, six_months_ago_ts)
+        sum_of_prices = sum(list(map(lambda entry: entry['price'], last_half_year_history)))
+        last_half_year_avg_price = sum_of_prices / len(last_half_year_history)
+        item_info['tm_market_avg_price'] = last_half_year_avg_price
+        
+        item_info_ = process_item(-1, hash_name, 730, last_half_year_history, tm_market, steam, db)
+        is_posivitive_roi = [roi >= 0 for roi in item_info_['roi']]
+        item_info['roi'] = item_info_['roi']
+        item_info['tm_weekly_avg_prices'] = item_info_['tm_weekly_avg_prices']
+        return True in is_posivitive_roi
+
+    falling_items_list = list(filter(has_positive_roi, falling_items_list))
+
+    # i dont need items that 'peaked' last month
+    # item_info should containt already avg price for the last 6 months ('tm_weekly_avg_prices' and 'tm_market_avg_price' keys)
+    def not_recently_peaked(item_info: dict):
+        diffs = [price - item_info['tm_market_avg_price'] for price in item_info['tm_weekly_avg_prices']]
+        return len(item_info['tm_weekly_avg_prices']) >= 4 and \
+               diffs[-1] < 0 and diffs[-2] < 0 and \
+               diffs[-3] < 0 and diffs[-4] < 0
+    falling_items_list = list(filter(not_recently_peaked, falling_items_list))
+    
+    # i dont want recently released items as they will undoubtedly decrease in the price
+    def not_old_item(item_info: dict):
+        global db, steam
+        steam_history = db.get_steam_sell_history(item_info['market_hash_name'])
+        release_date = steam.get_item_release_date(AppIds.CSGO, item_info['market_hash_name'], steam_history)
+        now = datetime.now()
+
+        return (now - release_date).days >= 180
+    falling_items_list = list(filter(not_old_item, falling_items_list))
 
     print('done, saving data to api/steam/info/falling_items.json')
     save_json(falling_items_list, 'api/steam/info/falling_items.json')
 
 
-def find_raising_items():
-    """
-    """
-    db = Database()
-    tm_market = TmMarketApi()
-
-    print('Getting all raising items (it should take some time)')
-    raising_items = db.get_items('raising')
-
-    include_item_conditions = lambda entry: not entry['tm_market_supply_count_inaccuracy'] and \
-                                            entry['tm_market_daily_sale_rate'] >= 5 and \
-                                            entry['tm_market_daily_sale_rate'] <= 10 and \
-                                            entry['steam_market_last_week_avg_price'] >= 5000
-    
-    raising_items = {
-                    entry['market_hash_name']: entry for hash_name, entry in raising_items.items() \
-                    if include_item_conditions(entry)
-    } 
-
-    raising_items_list = []
-
-    print('calculating price changes on tm market')
-    for hash_name, entry in raising_items.items():
-        del entry['tm_market_sell_orders']
-
-        sale_history = db.get_tm_sell_history(hash_name)
-        last_week_sale_history = tm_market.filter_history(sale_history, 'week')
-        last_week_avg_price = 0
-        total_sold_price = 0
-        total_sold_amount = 0
-        for history_entry in last_week_sale_history:
-            total_sold_price += history_entry['price'] * 100 * history_entry['count']
-            total_sold_amount += history_entry['count']
-
-        if total_sold_amount == 0:
-            last_week_avg_price = 0
-            last_week_price_change = 0
-        else:
-            last_week_avg_price = total_sold_price / total_sold_amount
-            last_week_price_change = last_week_sale_history[0]['price'] * 100 - last_week_avg_price 
-            last_week_price_change /= last_week_avg_price
-            last_week_price_change *= 100
-
-        entry['tm_market_last_week_price_change'] = last_week_price_change
-
-        raising_items_list.append(entry)
-
-    raising_items_list = list(filter(lambda entry: entry['tm_market_last_week_price_change'] > 0, raising_items_list))
-    raising_items_list.sort(key=lambda entry: entry['tm_market_supply_72h'])
-    save_json(raising_items_list, 'api/steam/info/raising_items.json')
-
-
 if __name__ == "__main__":
     # get_items_roi_history(730)
-    find_falling_items()
+    # find_falling_items()
 
     """
     week_count = 5

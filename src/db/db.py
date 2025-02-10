@@ -2,7 +2,7 @@ from datetime import datetime, timedelta
 import psycopg2
 import json
 from typing import Literal
-from psycopg2.errors import UniqueViolation, InFailedSqlTransaction
+from psycopg2.errors import UniqueViolation
 from threading import Semaphore
 from ..config import get_config
 
@@ -169,35 +169,36 @@ class Database:
         hash_name = Database.escape_hash_name(hash_name)
         sell_history = Database.escape_hash_name(json.dumps(sell_history))
 
-        if self.is_hash_name_in_table(hash_name, 'steam_market'):
-            self.cur.execute(
-                f'UPDATE steam_market \
-                SET last_week_avg_price = {last_week_avg_price}, \
-                last_week_sale_amount = {last_week_sale_amount}, \
-                last_week_price_change = {last_week_price_change}, \
-                last_month_avg_price = {last_month_avg_price}, \
-                last_month_sale_amount = {last_month_sale_amount}, \
-                last_month_price_change = {last_month_price_change}, \
-                url = \'{url}\', \
-                last_updated = {last_updated}, \
-                sell_history = \'{sell_history}\' \
-                WHERE market_hash_name = \'{hash_name}\' \
-                '
-            )
-        else:
-            self.cur.execute(
-                f'INSERT INTO steam_market( \
-                market_hash_name, \
-                last_week_avg_price, last_week_sale_amount, last_week_price_change, \
-                last_month_avg_price, last_month_sale_amount, last_month_price_change, \
-                url, last_updated, sell_history ) \
-                VALUES (\'{hash_name}\', \
-                {last_week_avg_price}, {last_week_sale_amount}, {last_week_price_change}, \
-                {last_month_avg_price}, {last_month_sale_amount}, {last_month_price_change}, \
-                \'{url}\', {last_updated}, \'{sell_history}\')'
-            )
+        with self._sem:
+            if self.is_hash_name_in_table(hash_name, 'steam_market'):
+                self.cur.execute(
+                    f'UPDATE steam_market \
+                    SET last_week_avg_price = {last_week_avg_price}, \
+                    last_week_sale_amount = {last_week_sale_amount}, \
+                    last_week_price_change = {last_week_price_change}, \
+                    last_month_avg_price = {last_month_avg_price}, \
+                    last_month_sale_amount = {last_month_sale_amount}, \
+                    last_month_price_change = {last_month_price_change}, \
+                    url = \'{url}\', \
+                    last_updated = {last_updated}, \
+                    sell_history = \'{sell_history}\' \
+                    WHERE market_hash_name = \'{hash_name}\' \
+                    '
+                )
+            else:
+                self.cur.execute(
+                    f'INSERT INTO steam_market( \
+                    market_hash_name, \
+                    last_week_avg_price, last_week_sale_amount, last_week_price_change, \
+                    last_month_avg_price, last_month_sale_amount, last_month_price_change, \
+                    url, last_updated, sell_history ) \
+                    VALUES (\'{hash_name}\', \
+                    {last_week_avg_price}, {last_week_sale_amount}, {last_week_price_change}, \
+                    {last_month_avg_price}, {last_month_sale_amount}, {last_month_price_change}, \
+                    \'{url}\', {last_updated}, \'{sell_history}\')'
+                )
         
-    def get_steam_market_info(self, hash_name: str):
+    def get_steam_market_info(self, hash_name: str, use_semaphor: bool = True):
         """
         Get steam market info
 
@@ -209,12 +210,19 @@ class Database:
         """
         hash_name = Database.escape_hash_name(hash_name)
 
-        with self._sem:
+        def _get_row():
             self.cur.execute(
                 f'SELECT * FROM steam_market WHERE market_hash_name = \'{hash_name}\''
             )
             row = self.cur.fetchone()
             return row
+
+        if use_semaphor:
+            with self._sem:
+                row = _get_row()
+        else:
+            row = _get_row()
+        return row
 
     def get_steam_sell_history(self, hash_name: str):
         """
@@ -227,11 +235,16 @@ class Database:
             `sell_history (dict)`: sell history of steam
         """
         with self._sem:
-            steam_market_info = self.get_steam_market_info(hash_name)
+            steam_market_info = self.get_steam_market_info(hash_name, False)
             if steam_market_info is not None:
                 return steam_market_info[5]
             else:
                 return None
+        # steam_market_info = self.get_steam_market_info(hash_name)
+        # if steam_market_info is not None:
+        #     return steam_market_info[5]
+        # else:
+        #     return None
         
     def get_steam_last_week_avg_price(self, hash_name: str):
         """
@@ -244,7 +257,7 @@ class Database:
             `sell_history (dict)`: sell history of steam
         """
         with self._sem:
-            steam_market_info = self.get_steam_market_info(hash_name)
+            steam_market_info = self.get_steam_market_info(hash_name, False)
             if steam_market_info is not None:
                 return steam_market_info[1]
             else:
@@ -408,7 +421,7 @@ class Database:
         Get items that are falling or raising in price last week on steam
         """
 
-        comparison_str = "<= 6" if type == "falling" else "> 0"
+        comparison_str = "<= 0" if type == "falling" else "> 0"
 
         self.cur.execute(
             f'SELECT steam_market.market_hash_name, steam_market.url, \

@@ -4,9 +4,12 @@ from ..enums import Currency
 from ..exceptions import TooMuchRequestsException
 from ....utils import measure_time
 from datetime import datetime
+from typing import Optional
 import time
 import argparse
 import traceback
+import concurrent.futures
+import math
 
 
 """Helpers functions"""
@@ -60,62 +63,74 @@ def get_item_sale_info_v2(steam: SteamApi, hash_name: str):
 
 
 @measure_time
-def refresh_info(start_index: int, end_index: int | None = None):
-    """
-    Add avg price and amount of sales happened last week to db
-    """
+def start_threads(max_workers: int, start_index: int, end_index: Optional[int]):
     db = Database()
-    steam = SteamApi(use_proxy_handler=True, force_refresh_cookies=False)
-
     hash_names = db.get_hash_names()
-    hash_names = hash_names[start_index:end_index]
-    total_pages = len(hash_names) + start_index
+    if end_index is not None:
+        hash_names = hash_names[start_index:end_index]
+    else:
+        hash_names = hash_names[start_index:]
+    print(f'len of hash names: {len(hash_names)}')
+    worker_hash_names_count = math.ceil(len(hash_names) / max_workers)
 
-    get_item_sale_info_funcs = [get_item_sale_info_v1, get_item_sale_info_v2]
-    get_item_current_price_funcs = [get_item_current_price_v2,]
-    sale_info_func_index = 0
-    current_price_func_index = 0
-
-    print('getting steam price table')
-    steam_prices = steam.get_price_table(730)
+    steam = SteamApi()
+    # steam_prices = steam.get_price_table(730)
     steam_prices = {}
 
-    for index, hash_name in enumerate(hash_names):
-        # get current price
-        current_price = steam_prices.get(hash_name)
+    futures = []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as executor:
+        for worker_index in range(max_workers):
+            # creating an array of hash names that the worker needs to refresh
+            start_hash_name_index = worker_index * worker_hash_names_count
+            end_hash_name_index = (worker_index + 1) * worker_hash_names_count
+            print(f'worker index: {worker_index}, start index: {start_hash_name_index}, end index: {end_hash_name_index}')
+            worker_hash_names = hash_names[start_hash_name_index:end_hash_name_index]
 
+            # 1st worker - 1st proxy, 2nd worker - 2nd proxy and so on
+            steam = SteamApi(use_proxy_handler=True)
+            for _ in range(worker_index):
+                steam.set_new_proxies()
+
+            future = executor.submit(refresh_info_worker, 
+                                     worker_index, 
+                                     worker_hash_names,
+                                     steam,
+                                     steam_prices,
+                                     db)
+            futures.append(future)
+            time.sleep(5)
+
+def refresh_info_worker(worker_index: int, hash_names: list,
+                        steam: SteamApi, steam_prices: dict[str, int], 
+                        db: Database):
+    for index, hash_name in enumerate(hash_names):
+        current_price = steam_prices.get(hash_name)
         to_next_item = False
-        # get sale info
         try_count = 0
         while True:
-            if try_count >= steam.proxies_handler.proxies_count:
-                print('sleep for 60 minutes')
-                time.sleep(60 * 60)
-                try_count = 0
             try:
-                sale_info = get_item_sale_info_funcs[sale_info_func_index](steam, hash_name)
-                if current_price is None:
-                    current_price = get_item_current_price_funcs[current_price_func_index](steam, hash_name)
+                sale_info = get_item_sale_info_v1(steam, hash_name)
                 break
             except TooMuchRequestsException as e:
                 traceback.print_exc()
-                print('switching steam api proxies')
+                print(f'Worker {worker_index}: too much requests to steam, changing proxy')
                 steam.set_new_proxies()
-                sale_info_func_index += 1
-                sale_info_func_index %= len(get_item_sale_info_funcs)
-                current_price_func_index += 1
-                current_price_func_index %= len(get_item_current_price_funcs)
+                # sale_info_func_index += 1
+                # sale_info_func_index %= len(get_item_sale_info_funcs)
+                # current_price_func_index += 1
+                # current_price_func_index %= len(get_item_current_price_funcs)
                 try_count += 1
             except Exception as e:
                 traceback.print_exc()
-                to_next_item = True
+                time.sleep(5)
+                # to_next_item = True
                 break
 
         if to_next_item:
             continue
 
         if not sale_info.get('history'):
-            print(f'[{start_index + index}/{total_pages}] Didn\'t get any sale info for {hash_name}, skipping it')
+            print(f'Worker {worker_index} [{index}/{len(hash_names)}] Didn\'t get any sale info for {hash_name}, skipping it')
             continue
 
         """
@@ -129,9 +144,11 @@ def refresh_info(start_index: int, end_index: int | None = None):
         sell_history = sale_info['history']
 
         # if no listings were found for that item, take the last price from the graph
-        if current_price == 0:
+        if current_price == 0 or current_price is None:
             if len(sell_history) > 0:
                 current_price = int(float(sell_history[-1][1]) * 100)
+            else:
+                current_price = 0
 
         if last_week_avg_price == 0:
             last_week_price_change = 0
@@ -166,8 +183,8 @@ def refresh_info(start_index: int, end_index: int | None = None):
             print(f'ts: {ts}')
             print(f'sell history: {sell_history}')
 
-        print(f'[{start_index + index}/{total_pages}] Added info about {hash_name} to db')
-        time.sleep(2)
+        print(f'Worker {worker_index} [{index}/{len(hash_names)}] Added info about {hash_name} to db')
+        # time.sleep(1)
 
 
 if __name__ == "__main__":
@@ -176,10 +193,12 @@ if __name__ == "__main__":
                         help='start index for refreshing', 
                         default=0, nargs='?')
     parser.add_argument('end_index', 
-                        help='index index for refreshing', 
+                        help='end index for refreshing', 
                         default=None, nargs='?')
     args = parser.parse_args()
     start_index = int(args.start_index)
     end_index = int(args.end_index) if args.end_index is not None else None
-
-    refresh_info(start_index, end_index)
+    # print(f'start index: {start_index}')
+    # print(f'end index: {end_index}')
+    
+    start_threads(1, start_index, end_index)
