@@ -129,7 +129,8 @@ def buy_good_items(check_inventory_before_buying: bool = True):
             print(f'Set buy order for {hash_name} {buy_count}x: {my_buy_order_price}')
             bought_items.append(item)
             steam.create_buy_order(AppIds.CSGO, hash_name, Currency.RUB, my_buy_order_price, daily_sale_rate)
-            update_trading_item(hash_name, AppIds.CSGO, f'{my_buy_order_price/100:.2f}', steam_url, f'{my_buy_order_price/100:.2f}', tm_url)
+            update_trading_item(hash_name, AppIds.CSGO, f'{my_buy_order_price/100:.2f}', steam_url, f'{my_buy_order_price/100:.2f}', tm_url,
+                                'steam-tm_market', steam.nickname)
 
         time.sleep(10)
 

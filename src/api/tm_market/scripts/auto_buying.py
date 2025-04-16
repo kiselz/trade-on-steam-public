@@ -11,7 +11,7 @@ import time
 # how much (maximum) does it take for confirmator to create a new listing
 CONFIRMATOR_CHECK_PAUSE_SEC = 60
 
-def buy_profit_items(app_id: AppIds, min_roi: float, balance_threshold: int = 10000, min_item_price: int = 1000,
+def buy_profit_items(app_id: AppIds, min_roi: float, balance_threshold: int = 10000, min_item_price: int = 500,
                      min_last_month_sales_count: int = 300):
     """
     Buy profit items to sell on steam
@@ -78,12 +78,17 @@ def buy_profit_items(app_id: AppIds, min_roi: float, balance_threshold: int = 10
 
             tm_orders = tm.get_item_listings(app_id.value, hash_name)
 
+            if steam_sale_info is None:
+                print(f'[{hash_name}]: no steam sale info, skipping')
+                continue
+
             last_month_avg_price = SteamApi.get_seller_receive_price(steam_sale_info['last_month_avg_price'])
             last_month_sale_count = steam_sale_info['last_month_sales_count']
             tm_price = tm_price_table[hash_name]
             last_month_roi = (last_month_avg_price - tm_price) / tm_price * 100
             steam_price = steam_price_table[hash_name]
             steam_price = SteamApi.get_seller_receive_price(steam_price)
+
 
             release_datetime = steam.get_item_release_date(app_id, hash_name, steam_sale_info['history'])
             now_datetime = datetime.now()
@@ -111,7 +116,7 @@ def buy_profit_items(app_id: AppIds, min_roi: float, balance_threshold: int = 10
                     print(f'Buying {hash_name}: {curr_buy_count}x')
                     for _ in range(curr_buy_count):
                         tm.buy_item(app_id, hash_name, curr_price)
-                        time.sleep(5)
+                        # time.sleep(5)
 
                     balance -= curr_price * curr_buy_count
                     total_spent_balance += curr_price * curr_buy_count
@@ -139,12 +144,13 @@ def relist_steam_sell_orders_new(app_id: AppIds, min_roi: float):
     start_date = end_date - timedelta(days=21)
 
     buy_prices = tm.get_buy_prices(app_id, start_date, end_date)
-
+    # hash_name = 'StatTrak™ MP9 | Black Sand (Well-Worn)'
+    
     relist_steam_sell_orders(app_id, min_roi, buy_prices)
 
 
 if __name__ == "__main__":
-    min_roi = 20
+    min_roi = -50
 
     # buy_profit_items(AppIds.CSGO, min_roi)
     # time.sleep(5 * 60)

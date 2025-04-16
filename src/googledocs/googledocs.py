@@ -6,8 +6,9 @@ from gspread.cell import Cell
 from gspread.utils import ValueInputOption
 
 
-# credentials in ~/.config/gspread/
-GC = gspread.oauth()
+# credentials are located at ~/.config/gspread/
+# GC = gspread.oauth()
+GC = gspread.service_account()
 
 spreadsheets = {}
 
@@ -31,7 +32,8 @@ def open_spreadsheet(sh_name: str):
 
 
 def update_trading_item(hash_name: str, app_id: AppIds, buy_price: str, buy_place_url: str,
-                        sell_price: str, sell_place_url: str, tracking_id: str = ''):
+                        sell_price: str, sell_place_url: str, tracking_id: str = '',
+                        account_name: str = ''):
     """
     Update or add a new trading item
     """
@@ -58,12 +60,13 @@ def update_trading_item(hash_name: str, app_id: AppIds, buy_price: str, buy_plac
 
     hash_name_cell = Cell(row_number, 1, hash_name)
     app_id_cell = Cell(row_number, 3, app_id.name.lower())
+    account_cell = Cell(row_number, 4, account_name)
     buy_price_cell = Cell(row_number, 5, buy_price)
     buy_place_url_cell = Cell(row_number, 7, buy_place_url)
     sell_price_cell = Cell(row_number, 8, sell_price)
     sell_place_url_cell = Cell(row_number, 10, sell_place_url)
     tracking_id_cell = Cell(row_number, 13, tracking_id)
-    cells_list = [hash_name_cell, app_id_cell, buy_price_cell, buy_place_url_cell, 
+    cells_list = [hash_name_cell, account_cell, app_id_cell, buy_price_cell, buy_place_url_cell, 
                   sell_price_cell, sell_place_url_cell, tracking_id_cell]
     wh.update_cells(cells_list, ValueInputOption.user_entered)
     

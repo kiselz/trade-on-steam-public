@@ -9,7 +9,7 @@ import time
 
 def spam_sale_history(hash_name: str, sales_count: int, buyer_account: str, seller_account: str):
     """
-    Do the following with the history: https://market.csgo.com/en/?search=Sticker%20%7C%20sdy%20%7C%20Rio%202022
+    Do the same shit as with this item: https://market.csgo.com/en/?search=Sticker%20%7C%20sdy%20%7C%20Rio%202022
     """
     buyer_tm = TmMarketApi(buyer_account)
     seller_tm = TmMarketApi(seller_account)

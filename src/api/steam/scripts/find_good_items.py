@@ -5,10 +5,7 @@ from ...steam.steam_api import SteamApi
 from datetime import datetime, timedelta
 from ....utils import save_json, open_json, get_last_modification_date
 from ..enums import AppIds
-import src.algorithm.algorithm as algorithm
 import concurrent.futures
-import argparse
-import math
 
 
 def process_item(index: int, hash_name: str, app_id: int,
@@ -286,7 +283,10 @@ def find_falling_items():
     falling_items_list = list(filter(lambda entry: entry['tm_market_last_week_price_change'] <= 6, falling_items_list))
     falling_items_list.sort(key=lambda entry: entry['tm_market_supply_72h'])
 
-    # ensure that an this item was profitable at some point in the past
+    # print(len(falling_items_list))
+
+    
+    # ensure that this item was profitable at some point in the past
     # otherwise the program will output an item which is always not profitable
     # like this one: StatTrak™ Glock-18 | Water Elemental (Minimal Wear)
     def has_positive_roi(item_info: dict):
@@ -295,47 +295,53 @@ def find_falling_items():
 
         now = datetime.now()
         now_ts = int(now.timestamp())
-        six_months_ago_date = now - timedelta(days=180)
-        six_months_ago_ts = int(six_months_ago_date.timestamp())
-        last_half_year_history = tm_market.filter_history(history, 'timestamp', now_ts, six_months_ago_ts)
-        sum_of_prices = sum(list(map(lambda entry: entry['price'], last_half_year_history)))
-        last_half_year_avg_price = sum_of_prices / len(last_half_year_history)
-        item_info['tm_market_avg_price'] = last_half_year_avg_price
+        end_date = now - timedelta(days=180)
+        end_ts = int(end_date.timestamp())
+        history = tm_market.filter_history(history, 'timestamp', now_ts, end_ts)
+        sum_of_prices = sum(list(map(lambda entry: entry['price'] * 100, history)))
+        avg_price = sum_of_prices / len(history) if len(history) != 0 else 0
+        item_info['tm_market_avg_price'] = avg_price
         
-        item_info_ = process_item(-1, hash_name, 730, last_half_year_history, tm_market, steam, db)
+        item_info_ = process_item(-1, hash_name, 730, history, tm_market, steam, db)
+        if item_info_ is None:
+            return False
         is_posivitive_roi = [roi >= 0 for roi in item_info_['roi']]
         item_info['roi'] = item_info_['roi']
         item_info['tm_weekly_avg_prices'] = item_info_['tm_weekly_avg_prices']
         return True in is_posivitive_roi
 
     falling_items_list = list(filter(has_positive_roi, falling_items_list))
+    # print(len(falling_items_list))
 
     # i dont need items that 'peaked' last month
-    # item_info should containt already avg price for the last 6 months ('tm_weekly_avg_prices' and 'tm_market_avg_price' keys)
+    # item_info should contain already avg price for the last 6 months ('tm_weekly_avg_prices' and 'tm_market_avg_price' keys)
     def not_recently_peaked(item_info: dict):
         diffs = [price - item_info['tm_market_avg_price'] for price in item_info['tm_weekly_avg_prices']]
+        # print(f'last diffs: {diffs[-1]}, {diffs[-2]}, {diffs[-3]}, {diffs[-4]}')
         return len(item_info['tm_weekly_avg_prices']) >= 4 and \
                diffs[-1] < 0 and diffs[-2] < 0 and \
                diffs[-3] < 0 and diffs[-4] < 0
     falling_items_list = list(filter(not_recently_peaked, falling_items_list))
+    # print(len(falling_items_list))
     
     # i dont want recently released items as they will undoubtedly decrease in the price
-    def not_old_item(item_info: dict):
+    def not_new_item(item_info: dict):
         global db, steam
         steam_history = db.get_steam_sell_history(item_info['market_hash_name'])
         release_date = steam.get_item_release_date(AppIds.CSGO, item_info['market_hash_name'], steam_history)
         now = datetime.now()
 
         return (now - release_date).days >= 180
-    falling_items_list = list(filter(not_old_item, falling_items_list))
-
+    falling_items_list = list(filter(not_new_item, falling_items_list))
+    # print(len(falling_items_list))
+    
     print('done, saving data to api/steam/info/falling_items.json')
     save_json(falling_items_list, 'api/steam/info/falling_items.json')
 
 
 if __name__ == "__main__":
-    # get_items_roi_history(730)
-    # find_falling_items()
+    get_items_roi_history(730)
+    find_falling_items()
 
     """
     week_count = 5

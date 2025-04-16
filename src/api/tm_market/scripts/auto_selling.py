@@ -164,7 +164,7 @@ def ping(accounts: list):
             # if not r['success']:
             #     tm_market.refresh_access_token()
         
-        time.sleep(3 * 60)
+        time.sleep(2 * 60)
 
 def trade_request(accounts: list):
     tm_markets: list[TmMarketApi] = []

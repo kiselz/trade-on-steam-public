@@ -13,6 +13,8 @@ SERVER_URL = 'wss://wsprice.csgo.com/connection/websocket'
 MIN_ROI = 40
 MIN_LAST_MONTH_SALES_COUNT = 300
 MIN_ITEM_PRICE = 1000
+BALANCE_THRESHOLD = 10000
+
 
 tm = TmMarketApi()
 balance = tm.get_balance()
@@ -31,6 +33,9 @@ steam_prices = { hash_name: SteamApi.get_seller_receive_price(price) for hash_na
 # hash_name -> sale_info
 STEAM_SALES_INFO_CACHE = {}
 
+total_spent_balance = 0
+bought_hash_names = []
+
 
 
 class ItemNewPriceHandler(SubscriptionEventHandler):
@@ -45,7 +50,7 @@ class ItemNewPriceHandler(SubscriptionEventHandler):
         print("unsubscribed:", ctx)
     
     async def on_publication(self, ctx: PublicationContext) -> None:
-        global balance
+        global balance, total_spent_balance, BALANCE_THRESHOLD, BALANCE_THRESHOLD
         
         number_of_tasks = len(asyncio.all_tasks(asyncio.get_running_loop()))
         print(f'asyncio number of tasks: {number_of_tasks}')
@@ -106,13 +111,36 @@ class ItemNewPriceHandler(SubscriptionEventHandler):
             return
 
         # all checks are passed from now on
-        # TODO: check more orders of the same item
-        # buy_count = int(steam_sale_info['last_month_sales_count'] / 30)
-        # tm_orders = tm.get_item_sell_orders('csgo', hash_name)
-        # tm_orders = list(filter(
-        #     lambda order: order['price'] != 0 and ((last_month_avg_price - order['price']) / order['price'] * 100 >= min_roi), 
-        #     tm_orders))
-        print(f'buying {hash_name} (last month roi = {last_month_roi}, last month sales count = {last_month_sale_count})')
+        buy_count = int(steam_sale_info['last_month_sales_count'] / 30)
+        tm_orders = tm.get_item_sell_orders('csgo', hash_name)
+        tm_orders = list(filter(
+            lambda order: order['price'] != 0 and ((last_month_avg_price - order['price']) / order['price'] * 100 >= MIN_ROI), 
+            tm_orders))
+        if last_month_avg_price <= steam_price and \
+            last_month_sale_count >= MIN_LAST_MONTH_SALES_COUNT and len(tm_orders) > 0 and \
+            (now_datetime - release_datetime).days >= 180:
+
+            print(f'buying {hash_name} (last month roi = {last_month_roi}, last month sales count = {last_month_sale_count})')
+
+            index = 0
+            while buy_count > 0 and index < len(tm_orders) and balance >= BALANCE_THRESHOLD: 
+                curr_buy_count = min(tm_orders[index]['is_tradable_amount'], buy_count)
+                curr_price = tm_orders[index]['price']
+                curr_buy_count = min(curr_buy_count, int(balance / curr_price))
+                if curr_buy_count == 0:
+                    break
+
+                print(f'Buying {hash_name}: {curr_buy_count}x')
+                for _ in range(curr_buy_count):
+                    tm.buy_item(app_id, hash_name, curr_price)
+
+                balance -= curr_price * curr_buy_count
+                total_spent_balance += curr_price * curr_buy_count
+                buy_count -= curr_buy_count
+                index += 1
+        else:
+            print(f'not buying {hash_name}')
+        print(f'total spent balance: {total_spent_balance}')
         # tm.buy_item(AppIds.CSGO, hash_name, price, order_id)
         # balance -= price
 

@@ -104,6 +104,6 @@ def relist_steam_sell_orders(app_id: AppIds, min_roi: float, buy_prices: dict[st
         if count_of_item_ids_to_sell == 0:
             break
 
-        print('Sleeping for 10 minutes')
-        time.sleep(10 * 60)
+        print('Sleeping for 20 minutes')
+        time.sleep(20 * 60)
         listings = initialize_listings()

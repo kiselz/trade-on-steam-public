@@ -183,8 +183,30 @@ def refresh_info_worker(worker_index: int, hash_names: list,
             print(f'ts: {ts}')
             print(f'sell history: {sell_history}')
 
-        print(f'Worker {worker_index} [{index}/{len(hash_names)}] Added info about {hash_name} to db')
+        print(f'Worker {worker_index} [{index}/{len(hash_names)-1}] Added info about {hash_name} to db')
         # time.sleep(1)
+
+def refresh_not_updated_items():
+    db = Database()
+    hash_names = db.get_hash_names()
+    now = datetime.now()
+    hash_names_to_update = []
+    for index, hash_name in enumerate(hash_names):
+        steam_info = db.get_steam_market_info(hash_name, False)
+        if steam_info is None:
+            print(f'wtf steam info is none {hash_name}')
+            hash_names_to_update.append(hash_name)
+            continue
+
+        last_updated_ts = steam_info[4]
+        last_updated_dt = datetime.fromtimestamp(last_updated_ts)
+        if last_updated_dt.day == now.day:
+            print(f'no need to update {hash_name}')
+            continue
+        hash_names_to_update.append(hash_name)
+        
+    steam = SteamApi(use_proxy_handler=True)
+    refresh_info_worker(0, hash_names_to_update, steam, {}, db)
 
 
 if __name__ == "__main__":
@@ -201,4 +223,5 @@ if __name__ == "__main__":
     # print(f'start index: {start_index}')
     # print(f'end index: {end_index}')
     
-    start_threads(1, start_index, end_index)
+    start_threads(4, start_index, end_index)
+    # refresh_not_updated_items()

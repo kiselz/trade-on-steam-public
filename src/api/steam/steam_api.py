@@ -69,7 +69,7 @@ class SteamApi:
             'verify': False,
         }
         # enable debug here
-        # self.client = httpx.Client(headers=headers, **debug_enabled)
+        # self.client = httpx.Client(headers=self.headers, **debug_enabled)
 
         if refresh_cookies:
             self.refresh_cookie(force_refresh_cookies)

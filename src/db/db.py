@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta
 import psycopg2
 import json
-from typing import Literal
+from typing import Literal, Optional
 from psycopg2.errors import UniqueViolation
 from threading import Semaphore
 from ..config import get_config
@@ -298,7 +298,8 @@ class Database:
             VALUES (\'{hash_name}\', \'{sell_orders}\', {ts})'
         )
     
-    def get_tm_sell_orders(self, hash_name: str, count: int = 0):
+    def get_tm_sell_orders(self, hash_name: str, count: int = 0, 
+                           start_ts: Optional[int] = None, end_ts: Optional[int] = None):
         """
         Get all sell orders for given hash name
 
@@ -307,15 +308,21 @@ class Database:
         """
         hash_name = Database.escape_hash_name(hash_name)
         
-        self.cur.execute(
-            f'SELECT sell_order, ts FROM tm_market_sell_orders WHERE market_hash_name = \'{hash_name}\' \
-              ORDER BY ts desc LIMIT {count}'
-        )
-        rows = self.cur.fetchall()
+        query = f'SELECT sell_order, ts FROM tm_market_sell_orders WHERE market_hash_name = \'{hash_name}\''
+        if start_ts is not None:
+            query += f' AND ts >= {start_ts}'
+        if end_ts is not None:
+            query += f' AND ts <= {end_ts}'
+
+        query += f' ORDER BY ts desc LIMIT {count}'
+        with self._sem:
+            self.cur.execute(query)
+            rows = self.cur.fetchall()
+
         sell_orders = [{"sell_orders": row[0], "ts": row[1]} for row in rows]
         return sell_orders
 
-    def get_all_tm_sell_orders(self) -> dict:
+    def get_all_tm_sell_orders(self, start_ts: Optional[int] = None, end_ts: Optional[int] = None) -> dict:
         """
         Get all tm sell orders for all items
         """
@@ -323,11 +330,19 @@ class Database:
         curr_date = datetime.now()
         week_ago_date = curr_date - timedelta(days=8)
         week_ago_ts = int(week_ago_date.timestamp())
-        self.cur.execute(
-            f'SELECT market_hash_name, sell_order, ts FROM tm_market_sell_orders \
-             WHERE ts > {week_ago_ts}\
-             ORDER BY ts desc'
-        )
+        query = f'SELECT market_hash_name, sell_order, ts FROM tm_market_sell_orders'
+        if start_ts is None and end_ts is None:
+            query += f' WHERE ts >= {week_ago_ts}'
+        elif start_ts is not None and end_ts is None:
+            query += f' WHERE ts >= {start_ts}'
+        elif start_ts is None and end_ts is not None:
+            query += f' WHERE ts <= {end_ts}'
+        else:
+            query += f' WHERE ts >= {start_ts} AND ts <= {end_ts}'
+
+        query += ' ORDER BY ts desc'
+
+        self.cur.execute(query)
         rows = self.cur.fetchall()
         sell_orders_dict = {}
         for row in rows:

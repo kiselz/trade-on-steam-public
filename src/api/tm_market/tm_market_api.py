@@ -1,3 +1,4 @@
+from asyncio import current_task
 import requests
 import os
 import re
@@ -226,7 +227,7 @@ class TmMarketApi():
         js = self.make_request(method='get', url=URL, params=params)
         return js['data']
     
-    def get_item_prices(self, game: str, currency: str):
+    def get_item_prices(self, game: str, currency: str, format_response: bool = False):
         """
         Get volume and prices of all items on the marketplace
         """
@@ -234,7 +235,11 @@ class TmMarketApi():
         url = f'{self.get_api_url(game)}/prices/{currency}.json'
 
         js = self.make_request(url=url, method='get', put_api_key=False)
-        return js
+        if format_response:
+            price_table = {item['market_hash_name']: int(float(item['price']) * 100) for item in js['items']}
+            return price_table
+        else:
+            return js
     
     def get_history(self, start_date: int, end_date: int, game: str):
         """
@@ -320,9 +325,31 @@ class TmMarketApi():
         return sale_stat
 
     def get_buy_prices(self, app_id: AppIds, start_date: datetime, end_date: datetime) -> dict[str, float]:
-        operations_history = self.get_operation_history(int(start_date.timestamp()), int(end_date.timestamp()), app_id.name.lower())
+        curr_date = start_date + timedelta(days=1)
+
+        days_count = max(int((end_date - start_date).days), 1)
+        print(f'days count: {days_count}')
+        entries = []
+        
+        # create copy of start date to not change the passed datetime object
+        start_date_copy = datetime(
+            year=start_date.year,
+            month=start_date.month,
+            day=start_date.day,
+            hour=start_date.hour,
+            minute=start_date.minute,
+            second=start_date.second,
+            microsecond=start_date.microsecond
+        )
+
+        for _ in range(days_count):
+            operations_history = self.get_operation_history(int(start_date_copy.timestamp()), int(curr_date.timestamp()), app_id.name.lower())
+            entries.extend(operations_history)
+            curr_date += timedelta(days=1)
+            start_date_copy += timedelta(days=1)
+
         buy_prices = {}
-        for operation in operations_history:
+        for operation in entries:
             if operation['event'] != 'buy':
                 continue
 
@@ -340,6 +367,8 @@ class TmMarketApi():
             count = len(prices)
             avg_price = s / count
             buy_prices[hash_name] = avg_price
+        
+        # print(f'is "" in buy prices?: {"StatTrak™ Glock-18 | Winterized (Field-Tested)" in buy_prices}')
 
         return buy_prices
 
@@ -901,7 +930,6 @@ class TmMarketApi():
         js = {
             'access_token': self.access_token
         }
-
         r = self.make_request(method='post', url=url, json=js)
         return r
 

@@ -1,3 +1,4 @@
+import traceback
 from ..steam_api import SteamApi
 from ..enums import AppIds, Currency
 from ....googledocs.googledocs import get_in_game_items
@@ -7,6 +8,11 @@ import time
 
 # dota2, tf2
 APP_IDS_FOR_FARMING = [570, 440]
+
+# how many points are received for every ruble
+POINTS_PER_RUBLE = 1.03
+
+EARNED_POINTS = 0
 
 
 def prepare_in_game_items_list() -> list:
@@ -39,18 +45,27 @@ def prepare_in_game_items_list() -> list:
     return in_game_items
 
 def auto_farm_points():
+    global EARNED_POINTS, POINTS_PER_RUBLE
+
     steam = SteamApi()
     balance = steam.get_balance()
     
     in_game_items = prepare_in_game_items_list()
 
+    # hash_name -> in game price
+    bought_items = {}
     while True:
+        print(f'Earned points: {EARNED_POINTS}')
+
         sell_listings = steam.get_my_sell_listings()
         listed_hash_names = list(map(lambda listing: listing['hash_name'], sell_listings))
 
-        # hash_name -> in game price
-        bought_items = {}
-
+        # determine which items were sold
+        for hash_name in bought_items:
+            if hash_name not in listed_hash_names:
+                price = bought_items[hash_name]
+                EARNED_POINTS += price * POINTS_PER_RUBLE
+        
         # 1st step: buy items
         for item in in_game_items:
             price = item['price']
@@ -101,5 +116,9 @@ def auto_farm_points():
 
 
 if __name__ == "__main__":
-    auto_farm_points()
+    try:
+        auto_farm_points()
+    except (Exception, KeyboardInterrupt) as e:
+        traceback.print_exc()
+        print(f'Earned points: {EARNED_POINTS}')
 
