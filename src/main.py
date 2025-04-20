@@ -10,6 +10,7 @@ from .trading_schemes.trading_schemes import buy_list_steam_to_manncostore
 from .trading_schemes.trading_schemes import buy_list_mannco_to_steam
 from .info_handler.info_handler import scrape_hash_names, iterate_buy_info
 from .api.steam.steam_api import SteamApi
+from .api.steam.enums import AppIds
 from .api.tm_market.tm_market_api import TmMarketApi
 from .googledocs.googledocs import get_trading_items, update_trading_item
 from .db.db import Database
@@ -42,15 +43,9 @@ def get_sale_stats(start_ts: int, end_ts: int, tracking_id: str = ''):
 
 
 if __name__ == "__main__":
-    db = Database()
-    start_dt = datetime(year=2025, month=2, day=1)
-    start_ts = int(start_dt.timestamp())
-    end_dt = datetime(year=2025, month=2, day=8)
-    end_ts = int(end_dt.timestamp())
-    before_db_call_dt = datetime.now()
-    orders = db.get_all_tm_sell_orders(start_ts=start_ts, end_ts=end_ts)
-    after_db_call_dt = datetime.now()
-    call_duration = after_db_call_dt - before_db_call_dt
-    call_duration_seconds = (call_duration).total_seconds()
-    print(f'duration of calling of db: {call_duration_seconds} seconds')
+    steam = SteamApi()
+    inventory = steam.get_user_inventory(app_id=AppIds.CSGO.value, context_id=2)
+    print(f'inventory: {inventory}')
     # print(f'orders: {orders}')
+    # tm = TmMarketApi()
+    # print(tm.trade_request_give_p2p_all())

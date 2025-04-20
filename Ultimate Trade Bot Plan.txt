@@ -1,0 +1,31 @@
+Ultimate Trade Bot:
+
+all times are given in the GMT+2 timezone unless other timezone is explicitly written.
+
+tm market actions:
+1. constantly run the script 'api.tm_market.scripts.auto_selling.py', 'steam-cli-authenticator'
+2. every day at 2:00 pm do the following: if the balance is more than 100 rubles, run the script 'api.tm_market.scripts.auto_buying buy'
+3. every day at 2:00 pm do the following: if the 'api.tm_market.scripts.auto_buying relist' script is running, kill it, and run it again
+4. every day at 12:00 am do the following: run 'api.tm_market.scripts.refresh_db' ++++
+
+steam market actions:
+1. every day after the completion of the 'api.tm_market.scripts.refresh_db' script and if the balance is more than ???? rubles, run the 'api.steam.scripts.refresh_db' script (make sure to set up 4 proxies first...)
+2. after the 'api.steam.scripts.refresh_db' script completes, run 'api.steam.scripts.find_good_items' and then 'api.steam.scripts.find_good_items'
+3. every day at 9:10 am (trade ban expires every day at 7:00 gmt) check for items without a trade ban in all containers and withdraw such items from containers.
+
+
+Things To Implement:
+1. 'api.tm_market.scripts.auto_buying buy': if no more space in the steam's inventory is left, put all bought items into one of the containers. If no free containers are left, stop buying ++++
+2. 'api.steam.scripts.find_good_items:buy_good_items' - check all containers and not only inventory. or add an option to deposit only given list of hash names into casket.
+3. automatically set up 4 proxies and choose the valid ones (so the ones that don't throw SSL Error during a request) ++++ 
+4. Think about how to track gained profit
+5. logging stuff - just create logs folder, run every script like so 'script_name > logs/date_script_name_log.txt'. but how to get a date?
+6. project for moving items from/to containers ++++
+7. project for automatically creating trade offers to buyers (up until this moment i used the program from tm market's developers) ++++
+
+Tranferring To VPS:
+1. set up postgres database (server + schemas)
+2. python (works 100% on python 3.11)
+3. node (works 100% on 23.6.0)
+4. move 'TraderSteam', 'steam-cli-authenticator', 'SteamUpvotes' projects to to server. install all dependencies.
+5. set up cronjobs

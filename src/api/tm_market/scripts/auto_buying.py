@@ -4,9 +4,10 @@ from ...steam.scripts.auto_selling import relist_steam_sell_orders
 from ...steam.enums import AppIds, Currency
 from ....db.db import Database
 from ....utils import *
+from ...steam.csgo_inventory_manager import CsgoInventoryManager
 from datetime import datetime, timedelta
 import time
-
+import argparse
 
 # how much (maximum) does it take for confirmator to create a new listing
 CONFIRMATOR_CHECK_PAUSE_SEC = 60
@@ -20,6 +21,7 @@ def buy_profit_items(app_id: AppIds, min_roi: float, balance_threshold: int = 10
     PAUSE_SECONDS = 5 * 60
 
     steam = SteamApi()
+    csgo_inventory_manager = CsgoInventoryManager('chatthong')
     tm = TmMarketApi()
     balance = tm.get_balance()
 
@@ -63,6 +65,7 @@ def buy_profit_items(app_id: AppIds, min_roi: float, balance_threshold: int = 10
                      if roi_table[key] >= min_roi and tm_price_table[key] <= balance and tm_price_table[key] >= min_item_price}
         print(f'Count of potentially good items: {len(roi_table)}')
 
+        full_inventory = False
         for hash_name, roi in roi_table.items():
             if balance < balance_threshold:
                 break
@@ -100,35 +103,51 @@ def buy_profit_items(app_id: AppIds, min_roi: float, balance_threshold: int = 10
             
             buy_count = int(steam_sale_info['last_month_sales_count'] / 30)
 
-            if last_month_avg_price <= steam_price and \
-                last_month_sale_count >= min_last_month_sales_count and len(tm_orders) > 0 and \
-                (now_datetime - release_datetime).days >= 180:
-                bought_hash_names.add(hash_name)
+            if last_month_avg_price > steam_price or \
+                last_month_sale_count < min_last_month_sales_count or len(tm_orders) == 0 or \
+                (now_datetime - release_datetime).days < 180:
+                print(f'Not buying {hash_name}')
+                continue
 
-                index = 0
-                while buy_count > 0 and index < len(tm_orders) and balance >= balance_threshold: 
-                    curr_buy_count = min(tm_orders[index]['is_tradable_amount'], buy_count)
-                    curr_price = tm_orders[index]['price']
-                    curr_buy_count = min(curr_buy_count, int(balance / curr_price))
-                    if curr_buy_count == 0:
+            bought_hash_names.add(hash_name)
+            index = 0
+            to_break = False
+            while buy_count > 0 and index < len(tm_orders) and balance >= balance_threshold: 
+                curr_buy_count = min(tm_orders[index]['is_tradable_amount'], buy_count)
+                curr_price = tm_orders[index]['price']
+                curr_buy_count = min(curr_buy_count, int(balance / curr_price))
+                if curr_buy_count == 0:
+                    break
+
+                print(f'Buying {hash_name}: {curr_buy_count}x')
+                for _ in range(curr_buy_count):
+                    r = tm.buy_item(app_id, hash_name, curr_price)
+                    if r['success'] or r['code'] != 21:
+                        # we don't care if error code is not 21
+                        continue
+
+                    # from now on r['code'] = 21 and r['success'] = False
+                    print(f'Inventory is full, putting recently bought items into caskets')
+                    putted_count = csgo_inventory_manager.put_recently_bought_items_into_caskets()
+                    if putted_count == 0:
+                        print(f'Failed to put recently bought items into caskets. Not enough space in inventory and in caskets')
+                        full_inventory = True
                         break
 
-                    print(f'Buying {hash_name}: {curr_buy_count}x')
-                    for _ in range(curr_buy_count):
-                        tm.buy_item(app_id, hash_name, curr_price)
-                        # time.sleep(5)
+                if full_inventory:
+                    break
 
-                    balance -= curr_price * curr_buy_count
-                    total_spent_balance += curr_price * curr_buy_count
-                    buy_count -= curr_buy_count
-                    index += 1
+                balance -= curr_price * curr_buy_count
+                total_spent_balance += curr_price * curr_buy_count
+                buy_count -= curr_buy_count
+                index += 1
 
-            else:
-                print(f'Not buying {hash_name}')
+            if full_inventory:
+                break
 
             print(f'Total spent balance: {total_spent_balance}')
 
-        if balance < balance_threshold:
+        if balance < balance_threshold or full_inventory:
             break
 
         print(f'Sleeping for {PAUSE_SECONDS} seconds')
@@ -144,14 +163,17 @@ def relist_steam_sell_orders_new(app_id: AppIds, min_roi: float):
     start_date = end_date - timedelta(days=21)
 
     buy_prices = tm.get_buy_prices(app_id, start_date, end_date)
-    # hash_name = 'StatTrak™ MP9 | Black Sand (Well-Worn)'
-    
     relist_steam_sell_orders(app_id, min_roi, buy_prices)
 
 
 if __name__ == "__main__":
-    min_roi = -50
-
-    # buy_profit_items(AppIds.CSGO, min_roi)
-    # time.sleep(5 * 60)
-    relist_steam_sell_orders_new(AppIds.CSGO, min_roi)
+    parser = argparse.ArgumentParser(description='Auto buying and relisting bought items on steam')
+    parser.add_argument('mode', choices=['buy', 'relist'], help='Operation mode: buy or relist bought items on steam')
+    parser.add_argument('--min-roi', type=float, default=35., help='Minimum ROI percentage (default: 35%)')
+    
+    args = parser.parse_args()
+    
+    if args.mode == 'buy':
+        buy_profit_items(AppIds.CSGO, args.min_roi)
+    elif args.mode == 'relist':
+        relist_steam_sell_orders_new(AppIds.CSGO, args.min_roi)

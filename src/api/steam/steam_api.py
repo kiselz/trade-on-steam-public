@@ -6,6 +6,7 @@ import concurrent.futures
 import time
 import os
 import json
+import httpx
 from requests.exceptions import ConnectionError, ReadTimeout, Timeout
 from datetime import datetime, timedelta
 from bs4 import BeautifulSoup as bs
@@ -21,7 +22,6 @@ from ...proxies_handler import ProxiesHandler
 from .enums import Currency, AppIds
 from .exceptions import TooMuchRequestsException
 from json.decoder import JSONDecodeError
-import httpx
 
 
 STEAM_BASE_URL = 'https://steamcommunity.com/'
@@ -55,11 +55,8 @@ class SteamApi:
         if use_proxy_handler:
             self.proxies_handler = ProxiesHandler()
             self.proxy = self.proxies_handler.get_current_proxy()
-            # proxies_dict['proxies'] = {
-            #         'http://': self.proxy,
-            #         'https://': self.proxy.replace('http', 'https')
-            # }
             proxies_dict['proxies'] = self.proxy
+
         self.client = httpx.Client(headers=self.headers, **proxies_dict)
         debug_enabled = {
             'proxies': {

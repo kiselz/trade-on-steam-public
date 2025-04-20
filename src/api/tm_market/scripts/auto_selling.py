@@ -10,7 +10,7 @@ import time
 from threading import Thread
 from ..tm_market_api import TmMarketApi
 from ....googledocs.googledocs import get_trading_items
-
+from ...steam.tradeoffer_manager import TradeOfferManager
 
 tm_market_default = TmMarketApi()
 
@@ -166,16 +166,30 @@ def ping(accounts: list):
         
         time.sleep(2 * 60)
 
-def trade_request(accounts: list):
+def trade_request(accounts: list[str]):
     tm_markets: list[TmMarketApi] = []
+    trade_offer_managers: list[TradeOfferManager] = []
+    sent_trade_offers = {}
+
     for account in accounts:
         tm_markets.append(TmMarketApi(account, refresh_access_token=False))
+        trade_offer_managers.append(TradeOfferManager(account))
     
     while True:
-        for tm_market in tm_markets:
-            r = tm_market.give_p2p_all()
-            if r['success']:
-                print(f'[{tm_market.account}] Created trades: {r}')
+        for i, tm_market in enumerate(tm_markets):
+            trades = tm_market.trade_request_give_p2p_all()
+            if not trades['success']:
+                # no trades to create
+                continue
+            print(f'[{tm_market.account}] Trades to create: {trades}')
+            for trade in trades['offers']:
+                if trade['hash'] in sent_trade_offers:
+                    # trade was already sent
+                    continue
+                trade_offer_managers[i].send_trade_offer(trade['partner'], trade['token'], 
+                                                        trade['message'], trade['items'])
+                sent_trade_offers[trade['hash']] = True
+
         time.sleep(1 * 60)
 
 if __name__ == "__main__":

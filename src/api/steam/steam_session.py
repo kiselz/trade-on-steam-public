@@ -32,14 +32,16 @@ def extract_jwt_token(cookie_jar: CookieJar) -> str:
     jwt_token = steam_login_secure_val.split('%7C%7C')[1]
     return jwt_token
 
-
-def get_cookies_exp_date(cookie_jar: CookieJar) -> datetime:
-    jwt_token = extract_jwt_token(cookie_jar)
+def get_jwt_token_exp_date(jwt_token: str) -> datetime:
     payload = decode_jwt_token(jwt_token)
     exp_ts = payload['exp']
 
     exp_date = datetime.fromtimestamp(exp_ts)
     return exp_date
+
+def get_cookies_exp_date(cookie_jar: CookieJar) -> datetime:
+    jwt_token = extract_jwt_token(cookie_jar)
+    return get_jwt_token_exp_date(jwt_token)
 
 
 def get_new_cookies(refresh_token: str) -> FileCookieJar:

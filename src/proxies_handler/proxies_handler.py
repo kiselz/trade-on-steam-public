@@ -1,7 +1,7 @@
 from itertools import cycle
 
 
-PROXIES_FILEPATH = 'src/proxies_handler/proxies.txt'
+PROXIES_FILEPATH = 'src/proxies_handler/working_proxies.txt'
 
 
 class ProxiesHandler:

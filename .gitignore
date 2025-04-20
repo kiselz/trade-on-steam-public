@@ -5,10 +5,12 @@ data_dirs/
 venv/
 
 __pycache__/
-
+.pytest_cache/
 
 .DS_Store
 
 *.pyc
 
-tmp/
+tmp/*
+
+logs/*
