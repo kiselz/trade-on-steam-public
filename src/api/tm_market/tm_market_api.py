@@ -813,7 +813,10 @@ class TmMarketApi():
     def buy_item(self, app_id: AppIds, hash_name: str, price: int, order_id: int = None,
                  custom_id: str = None):
         """
-        Buy item
+        Buy item. 
+        In order to buy an item, one should automatically accept an incoming trade offer.
+        In this project it's done through class in `trade_offer_manager.py` in the 
+        `tm_market_auto_selling.py` script.
         
         Params:
             `app_id (AppIds)`: name of the platform (csgo, dota2, tf2, rust) \n

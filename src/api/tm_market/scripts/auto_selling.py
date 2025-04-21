@@ -175,6 +175,7 @@ def trade_request(accounts: list[str]):
     
     while True:
         for i, tm_market in enumerate(tm_markets):
+            # create all trades for sold items
             trades = tm_market.trade_request_give_p2p_all()
             if not trades['success']:
                 # no trades to create
@@ -193,6 +194,16 @@ def trade_request(accounts: list[str]):
                     sent_trade_offers[trade['hash']] = True
                 else:
                     print(f'[{tm_market.account}] Failed to send trade offer, response: {response}')
+            
+            # accept all incoming trades
+            r = tm_market.trades(extended=1)
+            if not r['success']:
+                print(f'[{tm_market.account}] No trades to accept')
+            else:
+                trades = list(filter(lambda x: x['dir'] == 'out' and x['trade_id'] != '0', r['trades']))
+                for trade in trades:
+                    trade_offer_managers[i].accept_trade(trade['trade_id'])
+                    print(f'[{tm_market.account}] Accepted trade: {trade}')
 
         time.sleep(1 * 60)
 
