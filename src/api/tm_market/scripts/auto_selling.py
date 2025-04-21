@@ -186,9 +186,15 @@ def trade_request(accounts: list[str]):
                 if trade['hash'] in sent_trade_offers:
                     # trade was already sent
                     continue
-                trade_offer_managers[i].send_trade_offer(trade['partner'], trade['token'], 
-                                                        trade['message'], trade['items'])
-                sent_trade_offers[trade['hash']] = True
+                response = trade_offer_managers[i].send_trade_offer(
+                    trade['partner'], trade['token'], trade['message'], trade['items']
+                )
+
+                if response['success']:
+                    tm_market.trade_ready(trade['offerId'])
+                    sent_trade_offers[trade['hash']] = True
+                else:
+                    print(f'[{tm_market.account}] Failed to send trade offer, response: {response}')
 
         time.sleep(1 * 60)
 

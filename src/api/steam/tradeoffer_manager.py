@@ -33,12 +33,15 @@ class TradeOfferManager:
 
     def send_trade_offer(self, partner_id: str, token: str, message: str, items: list[dict]):
         response = self._make_request('send', {'partnerId': partner_id, 'token': token, 'message': message, 'itemsToGive': items})
-        return response['count']
+        print(f'TradeOfferManager: Sent trade offer to {partner_id}, response: {response}')
+        return response
 
     def accept_trade_offer(self, trade_offer_id: str):
         response = self._make_request('accept', {'tradeOfferId': trade_offer_id})
-        return response['count']
+        print(f'TradeOfferManager: Accepted trade offer, response: {response}')
+        return response
     
     def get_trade_offer_status(self, trade_offer_id: str):
         response = self._make_request('status', {'tradeOfferId': trade_offer_id})
-        return response['status']
+        print(f'TradeOfferManager: Got trade offer status, response: {response}')
+        return response

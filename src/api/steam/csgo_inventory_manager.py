@@ -35,9 +35,9 @@ class CsgoInventoryManager:
     def put_items_into_caskets(self, item_ids: list[str]):
         response = self._make_request('deposit', {'itemIds': item_ids})
         print(f'CsgoInventoryManager: deposit response: {response}')
-        return response['count']
+        return response
 
     def withdraw_tradable_items_from_caskets(self):
         response = self._make_request('withdraw')
         print(f'CsgoInventoryManager: withdraw response: {response}')
-        return response['count']
+        return response

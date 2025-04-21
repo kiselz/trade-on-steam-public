@@ -1370,6 +1370,7 @@ class TmMarketApi():
             'tradeoffer': trade_offer_id,
         }
         r = self.make_request(method='get', url=url, params=params)
+        print(f'TmMarketApi: Trade offer {trade_offer_id} ready, response: {r}')
         return r
 
     def get_ws_token(self) -> str:
