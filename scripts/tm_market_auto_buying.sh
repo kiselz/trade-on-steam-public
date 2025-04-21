@@ -1,7 +1,4 @@
-#!/bin/zsh
-
-echo "Add to PATH node's location"
-export PATH="$PATH:/usr/bin"
+#!/bin/bash
 
 echo "Activating a virtual environment"
 source venv/bin/activate

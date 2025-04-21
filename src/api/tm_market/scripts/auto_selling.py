@@ -5,7 +5,6 @@ Functionality:
 2) put items on sale if they aren't
 3) assure that items on sale are 1st in sell orders (if it's possible)
 """
-
 import time
 from threading import Thread
 from ..tm_market_api import TmMarketApi
@@ -154,15 +153,14 @@ def auto_selling():
 def ping(accounts: list):
     tm_markets: list[TmMarketApi] = []
     for account in accounts:
-        tm_markets.append(TmMarketApi(account, refresh_access_token=False))
+        tm_markets.append(TmMarketApi(account, refresh_access_token=True))
     
     while True:
         # this ping works on all platforms
         for tm_market in tm_markets:
             r = tm_market.ping_new('csgo')
-            print(f'[{tm_market.account}]: {r}')
-            # if not r['success']:
-            #     tm_market.refresh_access_token()
+            if not r['success']:
+                tm_market.refresh_access_token()
         
         time.sleep(2 * 60)
 

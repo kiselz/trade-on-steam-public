@@ -54,6 +54,7 @@ class TmMarketApi():
         if refresh_access_token:
             steam = SteamApi(account)
             self.access_token = steam.get_webapi_token()
+            print(f'[{self.account}] access token: {self.access_token}')
 
         if create_cloud_scraper:
             self.scraper = cloudscraper.create_scraper()
@@ -931,6 +932,7 @@ class TmMarketApi():
             'access_token': self.access_token
         }
         r = self.make_request(method='post', url=url, json=js)
+        print(f'[{self.account}] ping new response: {r}')
         return r
 
 
