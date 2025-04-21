@@ -13,8 +13,11 @@ class Database:
         db_name = config['db']['dbname']
         user = config['db']['user']
         password = config['db']['password']
+        host = config['db']['host']
+        port = config['db']['port']
 
-        self.conn = psycopg2.connect(f"dbname={db_name} user={user} password={password}")
+        # self.conn = psycopg2.connect(f"dbname={db_name} user={user} password={password}")
+        self.conn = psycopg2.connect(dbname=db_name, user=user, password=password, host=host, port=port)
         self.conn.autocommit = True
         self.cur = self.conn.cursor()
         
