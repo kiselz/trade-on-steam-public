@@ -338,10 +338,12 @@ def find_falling_items():
     print('done, saving data to api/steam/info/falling_items.json')
     save_json(falling_items_list, 'api/steam/info/falling_items.json')
 
-
-if __name__ == "__main__":
+def run():
     get_items_roi_history(730)
     find_falling_items()
+
+if __name__ == "__main__":
+    run()
 
     """
     week_count = 5

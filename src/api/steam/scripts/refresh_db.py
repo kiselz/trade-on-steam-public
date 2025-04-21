@@ -5,6 +5,7 @@ from ..exceptions import TooMuchRequestsException
 from ....utils import measure_time
 from datetime import datetime
 from typing import Optional
+from .find_good_items import run as find_good_items_run
 import time
 import argparse
 import traceback
@@ -222,6 +223,11 @@ if __name__ == "__main__":
     end_index = int(args.end_index) if args.end_index is not None else None
     # print(f'start index: {start_index}')
     # print(f'end index: {end_index}')
+
+    s = SteamApi()
+    if s.get_balance() < 500000:
+        print('Refreshing db only when balance is more than 5000 rub')
+        exit(1)
     
     start_threads(4, start_index, end_index)
-    # refresh_not_updated_items()
+    find_good_items_run()

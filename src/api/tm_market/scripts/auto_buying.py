@@ -8,6 +8,8 @@ from ...steam.csgo_inventory_manager import CsgoInventoryManager
 from datetime import datetime, timedelta
 import time
 import argparse
+import os
+from pathlib import Path
 
 # how much (maximum) does it take for confirmator to create a new listing
 CONFIRMATOR_CHECK_PAUSE_SEC = 60
@@ -157,13 +159,29 @@ def buy_profit_items(app_id: AppIds, min_roi: float, balance_threshold: int = 10
 
 
 def relist_steam_sell_orders_new(app_id: AppIds, min_roi: float):
-    tm = TmMarketApi()
-    # getting buy prices from tm market
-    end_date = datetime.now()
-    start_date = end_date - timedelta(days=21)
+    # Check if another instance is already running
+    lock_file = Path("src/api/tm_market/scripts/relist.lock")
+    if lock_file.exists():
+        print("Another instance of relisting script is already running. Exiting...")
+        return
 
-    buy_prices = tm.get_buy_prices(app_id, start_date, end_date)
-    relist_steam_sell_orders(app_id, min_roi, buy_prices)
+    try:
+        # Create lock file
+        lock_file.touch()
+        
+        tm = TmMarketApi()
+        # getting buy prices from tm market
+        end_date = datetime.now()
+        start_date = end_date - timedelta(days=21)
+
+        buy_prices = tm.get_buy_prices(app_id, start_date, end_date)
+        relist_steam_sell_orders(app_id, min_roi, buy_prices)
+    except Exception as e:
+        print(f"Error occurred: {e}")
+    finally:
+        # Remove lock file
+        if lock_file.exists():
+            lock_file.unlink()
 
 
 if __name__ == "__main__":

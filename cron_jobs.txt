@@ -1,0 +1,17 @@
+# tm market actions
+## tm market auto buying for selling on steam market
+0 12 * * * cd /home/trader/steam-trade/TraderSteam/ && ./scripts/tm_market_auto_buying.sh buy &
+
+## refresh tm market database
+0 10 * * * cd /home/trader/steam-trade/TraderSteam/ && ./scripts/tm_market_refresh_db.sh &
+
+
+# steam market actions
+## withdraw tradable items from caskets
+10 7 * * * cd /home/trader/steam-trade/TraderSteam/ && ./scripts/steam_withdraw_tradable_items_from_caskets.sh &
+
+## relist items that were bought on tm market
+0 12 * * * cd /home/trader/steam-trade/TraderSteam/ && ./scripts/tm_market_auto_buying.sh relist &
+
+## refresh steam market database
+0 10 * * * cd /home/trader/steam-trade/TraderSteam/ && ./scripts/steam_refresh_db.sh &
