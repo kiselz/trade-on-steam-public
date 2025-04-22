@@ -167,7 +167,8 @@ def ping(accounts: list):
 def trade_request(accounts: list[str]):
     tm_markets: list[TmMarketApi] = []
     trade_offer_managers: list[TradeOfferManager] = []
-    sent_trade_offers = {}
+    sent_trade_offers: dict[str, bool] = {} # trade offer id -> bool
+    accepted_trades: dict[str, bool] = {} # trade id -> bool
 
     for account in accounts:
         tm_markets.append(TmMarketApi(account, refresh_access_token=False))
@@ -202,17 +203,28 @@ def trade_request(accounts: list[str]):
             else:
                 trades = list(filter(lambda x: x['dir'] == 'out' and x['trade_id'] != '0', r['trades']))
                 for trade in trades:
-                    trade_offer_managers[i].accept_trade_offer(trade['trade_id'])
-                    print(f'[{tm_market.account}] Accepted trade: {trade}')
+                    if trade['trade_id'] in accepted_trades:
+                        # trade was already accepted
+                        continue
+
+                    try:
+                        trade_offer_managers[i].accept_trade_offer(trade['trade_id'])
+                    except Exception as e:
+                        # sometimes a guy sends several trades with same items. 
+                        # after accepting one, accepting another one causes an error
+                        print(f'[{tm_market.account}] Failed to accept trade with id {trade["trade_id"]}, error: {e}')
+                    else:
+                        print(f'[{tm_market.account}] Accepted trade: {trade}')
+                    accepted_trades[trade['trade_id']] = True
 
         time.sleep(1 * 60)
 
 if __name__ == "__main__":
-    # t1 = Thread(target=auto_selling)
+    t1 = Thread(target=auto_selling)
     t2 = Thread(target=ping, args=[['chatthong',]])
     t3 = Thread(target=trade_request, args=[['chatthong',]])
     
-    # t1.start()
+    t1.start()
     t2.start()
     t3.start()
 
