@@ -95,7 +95,10 @@ def buy_profit_items(app_id: AppIds, min_roi: float, balance_threshold: int = 10
             steam_price = SteamApi.get_seller_receive_price(steam_price)
 
 
-            release_datetime = steam.get_item_release_date(app_id, hash_name, steam_sale_info['history'])
+            if len(steam_sale_info['history']) == 0:
+                release_datetime = datetime.now()
+            else:
+                release_datetime = steam.get_item_release_date(app_id, hash_name, steam_sale_info['history'])
             now_datetime = datetime.now()
 
             # filter orders whoose roi is greater or equal than min_roi

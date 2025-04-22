@@ -69,7 +69,7 @@ def check(items_status):
         status = item['status']
         # not sellable
         if status == 1:
-            print(f'Cant start selling {hash_name}: trade ban')
+            # print(f'Cant start selling {hash_name}: trade ban')
             continue
         
         platform = item['platform']
@@ -177,42 +177,42 @@ def trade_request(accounts: list[str]):
         for i, tm_market in enumerate(tm_markets):
             # create all trades for sold items
             trades = tm_market.trade_request_give_p2p_all()
-            if not trades['success']:
-                # no trades to create
-                continue
-            print(f'[{tm_market.account}] Trades to create: {trades}')
-            for trade in trades['offers']:
-                if trade['hash'] in sent_trade_offers:
-                    # trade was already sent
-                    continue
-                response = trade_offer_managers[i].send_trade_offer(
-                    trade['partner'], trade['token'], trade['message'], trade['items']
-                )
+            print(f'[{tm_market.account}] p2p trades to create: {trades}')
 
-                if response['success']:
-                    tm_market.trade_ready(trade['offerId'])
-                    sent_trade_offers[trade['hash']] = True
-                else:
-                    print(f'[{tm_market.account}] Failed to send trade offer, response: {response}')
+            if trades['success']:
+                for trade in trades['offers']:
+                    if trade['hash'] in sent_trade_offers:
+                        # trade was already sent
+                        continue
+                    response = trade_offer_managers[i].send_trade_offer(
+                        trade['partner'], trade['token'], trade['message'], trade['items']
+                    )
+
+                    if response['success']:
+                        tm_market.trade_ready(trade['offerId'])
+                        sent_trade_offers[trade['hash']] = True
+                    else:
+                        print(f'[{tm_market.account}] Failed to send trade offer, response: {response}')
             
             # accept all incoming trades
             r = tm_market.trades(extended=1)
+            print(f'[{tm_market.account}] all trades: {r}')
             if not r['success']:
                 print(f'[{tm_market.account}] No trades to accept')
             else:
                 trades = list(filter(lambda x: x['dir'] == 'out' and x['trade_id'] != '0', r['trades']))
                 for trade in trades:
-                    trade_offer_managers[i].accept_trade(trade['trade_id'])
+                    trade_offer_managers[i].accept_trade_offer(trade['trade_id'])
                     print(f'[{tm_market.account}] Accepted trade: {trade}')
 
         time.sleep(1 * 60)
 
 if __name__ == "__main__":
-    t1 = Thread(target=auto_selling)
+    # t1 = Thread(target=auto_selling)
     t2 = Thread(target=ping, args=[['chatthong',]])
     t3 = Thread(target=trade_request, args=[['chatthong',]])
     
-    t1.start()
+    # t1.start()
     t2.start()
     t3.start()
 

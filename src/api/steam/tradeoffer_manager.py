@@ -24,7 +24,9 @@ class TradeOfferManager:
         if body is None:
             body = {}
         body['refreshToken'] = self.refresh_token
-        response = requests.post(f'http://localhost:3000/api/trades/{command}', json=body)
+        response = requests.post(f'http://localhost:3000/api/trade/{command}', json=body)
+        # text = response.text
+        # print(f'TradeOfferManager: command {command}, reponse text: {text}')
         js = response.json()
 
         if js.get('success') is None:
@@ -37,7 +39,7 @@ class TradeOfferManager:
         return response
 
     def accept_trade_offer(self, trade_offer_id: str):
-        response = self._make_request('accept', {'tradeOfferId': trade_offer_id})
+        response = self._make_request(f'accept/{trade_offer_id}')
         print(f'TradeOfferManager: Accepted trade offer, response: {response}')
         return response
     
