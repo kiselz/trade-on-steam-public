@@ -185,7 +185,7 @@ def trade_request(accounts: list[str]):
                         # trade was already sent
                         continue
                     response = trade_offer_managers[i].send_trade_offer(
-                        trade['partner'], trade['token'], trade['message'], trade['items']
+                        trade['partner'], trade['token'], trade['tradeoffermessage'], trade['items']
                     )
 
                     if response['success']:
