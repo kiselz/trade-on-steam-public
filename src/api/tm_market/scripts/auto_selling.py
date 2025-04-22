@@ -209,6 +209,7 @@ def trade_request(accounts: list[str]):
 
                     try:
                         trade_offer_managers[i].accept_trade_offer(trade['trade_id'])
+                        time.sleep(1)
                     except Exception as e:
                         # sometimes a guy sends several trades with same items. 
                         # after accepting one, accepting another one causes an error
