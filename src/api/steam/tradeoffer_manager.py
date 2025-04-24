@@ -3,10 +3,19 @@ from subprocess import Popen, PIPE
 from .steam_session import get_jwt_token_exp_date
 from datetime import datetime
 from .exceptions import RefreshTokenExpiredException, RefreshTokenNotFoundException
-from typing import Literal, Optional
+from typing import Literal, Optional, Union
 import requests
+import re
 
-TradeOfferCommands = Literal['send', 'accept', 'status']
+# Define the TradeOfferCommands type
+TradeOfferCommands = Union[Literal['send'], Literal['status'], str]
+
+def validate_trade_offer_command(command: TradeOfferCommands) -> bool:
+    if command in ['send', 'status']:
+        return True
+
+    # accept/1234567890
+    return bool(re.match(r'^accept/\d+$', command))
 
 class TradeOfferManager:
     def __init__(self, nickname: str):
@@ -21,6 +30,9 @@ class TradeOfferManager:
             raise RefreshTokenExpiredException(f'Refresh token (Steam Client) for {nickname} expired')
     
     def _make_request(self, command: TradeOfferCommands, body: Optional[dict] = None) -> dict:
+        if not validate_trade_offer_command(command):
+            raise ValueError(f"Invalid trade offer command: {command}")
+            
         if body is None:
             body = {}
         body['refreshToken'] = self.refresh_token
