@@ -327,13 +327,16 @@ class Database:
 
     def get_all_tm_sell_orders(self, start_ts: Optional[int] = None, end_ts: Optional[int] = None) -> dict:
         """
-        Get all tm sell orders for all items
+        Get all tm sell orders ids for all items
+
+        Returns:
+            `sell_orders_dict (dict)`: dictionary of sell orders ids for all items
         """
 
         curr_date = datetime.now()
         week_ago_date = curr_date - timedelta(days=8)
         week_ago_ts = int(week_ago_date.timestamp())
-        query = f'SELECT market_hash_name, sell_order, ts FROM tm_market_sell_orders'
+        query = f'SELECT market_hash_name, sell_orders_id, ts FROM tm_market_sell_orders'
         if start_ts is None and end_ts is None:
             query += f' WHERE ts >= {week_ago_ts}'
         elif start_ts is not None and end_ts is None:
@@ -350,18 +353,29 @@ class Database:
         sell_orders_dict = {}
         for row in rows:
             market_hash_name = row[0]
-            sell_orders = row[1]
+            sell_orders_id = row[1]
             ts = row[2]
 
             if sell_orders_dict.get(market_hash_name):
-                sell_orders_dict[market_hash_name]['sell_orders'].append(sell_orders)
+                sell_orders_dict[market_hash_name]['sell_orders_ids'].append(sell_orders_id)
                 sell_orders_dict[market_hash_name]['ts'].append(ts)
             else:
                 sell_orders_dict[market_hash_name] = {
-                        'sell_orders': [sell_orders],
+                        'sell_orders_ids': [sell_orders_id],
                         'ts': [ts]
                 }
         return sell_orders_dict
+    
+    def get_tm_sell_orders_by_ids(self, sell_orders_ids: list[int]) -> list[int]:
+        """
+        Get all sell orders ids for given hash name
+        """
+        self.cur.execute(
+            f'SELECT sell_order FROM tm_market_sell_orders WHERE sell_orders_id IN ({", ".join(map(str, sell_orders_ids))})'
+        )
+        rows = self.cur.fetchall()
+        return [row[0] for row in rows]
+        
     
     def get_tm_avg_price(self, hash_name: str) -> int:
         """

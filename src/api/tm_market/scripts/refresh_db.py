@@ -37,7 +37,8 @@ def refresh_db(start_index: int):
                                      dates[0], dates[1], dates[2], False)
             continue
     
-        old_offers = sell_orders_info['sell_orders']
+        old_orders_ids = sell_orders_info['sell_orders_ids']
+        old_offers = db.get_tm_sell_orders_by_ids(old_orders_ids)
         old_timestamps = sell_orders_info['ts']
     
         for day_index, day_offset in enumerate([1, 3, 7]):
