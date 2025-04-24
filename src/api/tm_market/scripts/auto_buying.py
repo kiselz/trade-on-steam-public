@@ -38,6 +38,8 @@ def buy_profit_items(app_id: AppIds, min_roi: float, balance_threshold: int = 10
 
     inventory = steam.get_user_inventory(app_id.value, 2)
     for hash_name in inventory:
+        if hash_name == 'app_id' or hash_name == 'context_id':
+            continue
         bought_hash_names.add(hash_name)
     
     steam_price_table = steam.get_price_table(app_id.value)

@@ -4,7 +4,7 @@ This script is used to withdraw tradable items from caskets.
 It's better to run it every day at 7:10 am (UTC+0), 
 because trade ban expires every day at 7:00 am UTC+0.
 """
-from api.steam.csgo_inventory_manager import CsgoInventoryManager
+from ..csgo_inventory_manager import CsgoInventoryManager
 from argparse import ArgumentParser
 
 
