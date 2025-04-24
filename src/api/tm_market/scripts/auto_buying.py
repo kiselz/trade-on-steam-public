@@ -159,6 +159,12 @@ def buy_profit_items(app_id: AppIds, min_roi: float, balance_threshold: int = 10
         time.sleep(PAUSE_SECONDS)
         balance = tm.get_balance()
         try_count += 1
+    
+    item_ids = []
+    inventory = steam.get_user_inventory(app_id.value, 2)
+    for hash_name in bought_hash_names:
+        item_ids.extend(inventory[hash_name]['ids'])
+    putted_count = csgo_inventory_manager.put_items_into_caskets(item_ids)
 
 
 def relist_steam_sell_orders_new(app_id: AppIds, min_roi: float):

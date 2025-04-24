@@ -1,4 +1,5 @@
 import requests
+import time
 
 def test_proxy(proxy_url: str) -> bool:
     """
@@ -10,23 +11,29 @@ def test_proxy(proxy_url: str) -> bool:
     Returns:
         bool: True if the proxy is working, False otherwise
     """
-    try:
-        # Test URL - using a reliable and fast endpoint
-        test_url = "http://httpbin.org/ip"
-        
-        # Set up proxy configuration
-        proxies = {
-            "http": proxy_url,
-            "https": proxy_url.replace('http', 'https')
-        }
-        
-        # Make request with timeout to avoid hanging
-        _ = requests.get(test_url, proxies=proxies, timeout=30)
-        print(f'Proxy {proxy_url} is working')
-        return True
-    except Exception as e:
-        print(f'Proxy {proxy_url} is not working. Error: {e}')
-        return False
+    while True:
+        try:
+            # Test URL - using a reliable and fast endpoint
+            test_url = "http://httpbin.org/ip"
+            
+            # Set up proxy configuration
+            proxies = {
+                "http": proxy_url,
+                "https": proxy_url.replace('http', 'https')
+            }
+            
+            # Make request with timeout to avoid hanging
+            _ = requests.get(test_url, proxies=proxies, timeout=30)
+            print(f'Proxy {proxy_url} is working')
+            return True
+        except Exception as e:
+            print(f'Proxy {proxy_url} is not working. Error: {e}')
+            if 'Cannot connect to proxy' in str(e):
+                print(f'proxy is not running, waiting...')
+                time.sleep(10)
+                continue
+            else:
+                return False
 
 if __name__ == '__main__':
     with open ('src/proxies_handler/proxies.txt', 'r') as file:

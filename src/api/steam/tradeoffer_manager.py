@@ -42,11 +42,11 @@ class TradeOfferManager:
         js = response.json()
 
         if js.get('success') is None:
-            raise Exception(f'TradeOfferManager: Failed to {command} Error Message: {js.get("error")}')
+            raise Exception(f'TradeOfferManager: Failed to {command}, response status code = {response.status_code} Error Message: {js.get("error")}')
         return js
 
     def send_trade_offer(self, partner_id: str, token: str, message: str, items: list[dict]):
-        response = self._make_request('send', {'partnerId': partner_id, 'token': token, 'message': message, 'itemsToGive': items})
+        response = self._make_request('send', {'partner': partner_id, 'token': token, 'message': message, 'itemsToGive': items})
         print(f'TradeOfferManager: Sent trade offer to {partner_id}, response: {response}')
         return response
 

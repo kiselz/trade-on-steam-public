@@ -190,8 +190,9 @@ def trade_request(accounts: list[str]):
                     )
 
                     if response['success']:
-                        tm_market.trade_ready(trade['offerId'])
+                        # tm_market.trade_ready(response['offerId'])
                         sent_trade_offers[trade['hash']] = True
+                        time.sleep(1)
                     else:
                         print(f'[{tm_market.account}] Failed to send trade offer, response: {response}')
             

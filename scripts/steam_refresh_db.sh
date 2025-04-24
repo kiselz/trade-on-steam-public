@@ -1,9 +1,10 @@
 #!/bin/bash
-echo "Setting up proxies"
-../PhantomProxy/setup_proxies.sh
-deactivate
 
-echo "Activating a virtual environment"
+echo "Setting up proxies"
+cd ../PhantomProxy && ./setup_proxies.sh
+
+echo "Activating a trade-steam virtual environment"
+cd ../trade-on-steam
 source venv/bin/activate
 
 echo "Testing proxies"
