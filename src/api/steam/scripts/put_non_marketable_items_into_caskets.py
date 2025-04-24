@@ -13,6 +13,8 @@ def put_non_marketable_items_into_caskets(nickname: str):
     inventory = steam_api.get_user_inventory(AppIds.CSGO.value, 2, filter_options={'marketable': False})
     item_ids = []
     for hash_name in inventory:
+        if hash_name == 'app_id' or hash_name == 'context_id':
+            continue
         item_ids.extend(inventory[hash_name]['ids'])
     inventory_manager.put_items_into_caskets(item_ids)
 
