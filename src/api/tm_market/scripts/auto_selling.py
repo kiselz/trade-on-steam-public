@@ -164,7 +164,7 @@ def ping(accounts: list):
         
         time.sleep(2 * 60)
 
-def trade_request(accounts: list[str]):
+def trade_request(accounts: list[str], games: list[str]):
     tm_markets: list[TmMarketApi] = []
     trade_offer_managers: list[TradeOfferManager] = []
     sent_trade_offers: dict[str, bool] = {} # trade offer id -> bool
@@ -177,54 +177,55 @@ def trade_request(accounts: list[str]):
     while True:
         for i, tm_market in enumerate(tm_markets):
             # create all trades for sold items
-            trades = tm_market.trade_request_give_p2p_all()
-            print(f'[{tm_market.account}] p2p trades to create: {trades}')
+            for game in games:
+                trades = tm_market.trade_request_give_p2p_all(game)
+                print(f'[{tm_market.account}] p2p trades to create for {game} game: {trades}')
 
-            if trades['success']:
-                for trade in trades['offers']:
-                    if trade['hash'] in sent_trade_offers:
-                        # trade was already sent
-                        continue
-                    response = trade_offer_managers[i].send_trade_offer(
-                        trade['partner'], trade['token'], trade['tradeoffermessage'], trade['items']
-                    )
+                if trades['success']:
+                    for trade in trades['offers']:
+                        if trade['hash'] in sent_trade_offers:
+                            # trade was already sent
+                            continue
+                        response = trade_offer_managers[i].send_trade_offer(
+                            trade['partner'], trade['token'], trade['tradeoffermessage'], trade['items']
+                        )
 
-                    if response['success']:
-                        # tm_market.trade_ready(response['offerId'])
-                        sent_trade_offers[trade['hash']] = True
-                        time.sleep(1)
-                    else:
-                        print(f'[{tm_market.account}] Failed to send trade offer, response: {response}')
+                        if response['success']:
+                            # tm_market.trade_ready(response['offerId'])
+                            sent_trade_offers[trade['hash']] = True
+                            time.sleep(1)
+                        else:
+                            print(f'[{tm_market.account}] Failed to send trade offer, response: {response}')
             
-            # accept all incoming trades
-            r = tm_market.trades(extended=1)
-            print(f'[{tm_market.account}] all trades: {r}')
-            if not r['success']:
-                print(f'[{tm_market.account}] No trades to accept')
-            else:
-                trades = list(filter(lambda x: x['dir'] == 'out' and x['trade_id'] != '0', r['trades']))
-                for trade in trades:
-                    if trade['trade_id'] in accepted_trades:
-                        # trade was already accepted
-                        continue
+                # accept all incoming trades
+                r = tm_market.trades(game)
+                print(f'[{tm_market.account}] all trades for {game} game: {r}')
+                if not r['success']:
+                    print(f'[{tm_market.account}] No trades to accept')
+                else:
+                    trades = list(filter(lambda x: x['dir'] == 'out' and x['trade_id'] != '0', r['trades']))
+                    for trade in trades:
+                        if trade['trade_id'] in accepted_trades:
+                            # trade was already accepted
+                            continue
 
-                    try:
-                        trade_offer_managers[i].accept_trade_offer(trade['trade_id'])
-                        time.sleep(1)
-                    except Exception as e:
-                        # sometimes a guy sends several trades with same items. 
-                        # after accepting one, accepting another one causes an error
-                        print(f'[{tm_market.account}] Failed to accept trade with id {trade["trade_id"]}, error: {e}')
-                    else:
-                        print(f'[{tm_market.account}] Accepted trade: {trade}')
-                    accepted_trades[trade['trade_id']] = True
+                        try:
+                            trade_offer_managers[i].accept_trade_offer(trade['trade_id'])
+                            time.sleep(1)
+                        except Exception as e:
+                            # sometimes a guy sends several trades with same items. 
+                            # after accepting one, accepting another one causes an error
+                            print(f'[{tm_market.account}] Failed to accept trade with id {trade["trade_id"]}, error: {e}')
+                        else:
+                            print(f'[{tm_market.account}] Accepted trade: {trade}')
+                        accepted_trades[trade['trade_id']] = True
 
         time.sleep(1 * 60)
 
 if __name__ == "__main__":
     t1 = Thread(target=auto_selling)
     t2 = Thread(target=ping, args=[['chatthong',]])
-    t3 = Thread(target=trade_request, args=[['chatthong',]])
+    t3 = Thread(target=trade_request, args=[['chatthong', ['csgo', 'dota2']]])
     
     t1.start()
     t2.start()

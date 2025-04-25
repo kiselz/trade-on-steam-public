@@ -1353,14 +1353,14 @@ class TmMarketApi():
         else:
             return r
     
-    def trade_request_give_p2p_all(self):
-        url = self.get_api_url('csgo') + '/trade-request-give-p2p-all'
+    def trade_request_give_p2p_all(self, game: str):
+        url = self.get_api_url(game) + '/trade-request-give-p2p-all'
 
         r = self.make_request(method='get', url=url)
         return r
 
-    def trades(self, extended: int = 1):
-        url = self.get_api_url('csgo') + '/trades'
+    def trades(self, game: str, extended: int = 1):
+        url = self.get_api_url(game) + '/trades'
 
         params = {
             'extended': extended,
@@ -1368,8 +1368,8 @@ class TmMarketApi():
         r = self.make_request(method='get', url=url, params=params)
         return r
     
-    def trade_ready(self, trade_offer_id: int):
-        url = self.get_api_url('csgo') + '/trade-ready'
+    def trade_ready(self, game: str, trade_offer_id: int):
+        url = self.get_api_url(game) + '/trade-ready'
 
         params = {
             'tradeoffer': trade_offer_id,
