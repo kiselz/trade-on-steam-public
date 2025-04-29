@@ -20,8 +20,8 @@ def refresh_db(start_index: int):
     
     start_time = datetime.now()
 
-    print('Getting all tm sell orders from db (it should take some time)')
-    db_all_sell_orders = db.get_all_tm_sell_orders()
+    # print('Getting all tm sell orders from db (it should take some time)')
+    # db_all_sell_orders = db.get_all_tm_sell_orders()
     
     print(f'Getting all offers on tm market')
     tm_offers = tm_market.get_all_offers(AppIds.CSGO, Currency.RUB)
@@ -31,15 +31,15 @@ def refresh_db(start_index: int):
         supplies = [-1, -1, -1]
         dates = ['', '', '']
     
-        sell_orders_info = db_all_sell_orders.get(hash_name)
-        if sell_orders_info is None:
+        old_orders = db.get_tm_sell_orders(hash_name, 7)
+        if len(old_orders) == 0:
             db.add_tm_market_supply_info(hash_name, supplies[0], supplies[1], supplies[2],
                                      dates[0], dates[1], dates[2], False)
             continue
     
-        old_orders_ids = sell_orders_info['sell_orders_ids']
+        old_orders_ids = list(map(lambda orders: orders['sell_orders_id'], old_orders))
         old_offers = db.get_tm_sell_orders_by_ids(old_orders_ids)
-        old_timestamps = sell_orders_info['ts']
+        old_timestamps = list(map(lambda order: order['ts'], old_orders))
     
         for day_index, day_offset in enumerate([1, 3, 7]):
             if len(old_offers) < day_offset:

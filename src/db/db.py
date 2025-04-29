@@ -46,13 +46,12 @@ class Database:
         Params:
             `hash_name (str)`: market hash name
         """
-        if escape_hash_name:
-            hash_name = Database.escape_hash_name(hash_name)
+        # if escape_hash_name:
+        #     hash_name = Database.escape_hash_name(hash_name)
 
         try:
-            self.cur.execute(
-                f'INSERT INTO market_hash_names VALUES (\'{hash_name}\')'
-            )
+            query = f'INSERT INTO market_hash_names VALUES (%s)'
+            self.cur.execute(query, (hash_name,))
             print(f'Added {hash_name} in market_hash_names table')
         except UniqueViolation as e:
             print(f'{hash_name} is already in market_hash_names table')
@@ -66,12 +65,11 @@ class Database:
             `table_name (str)`: name of the table \n
             `escape_hash_name (bool)`: whether to escape hash name or not
         """
-        if escape_hash_name:
-            hash_name = Database.escape_hash_name(hash_name)
+        # if escape_hash_name:
+        #     hash_name = Database.escape_hash_name(hash_name)
 
-        self.cur.execute(
-            f'SELECT * FROM {table_name} WHERE market_hash_name = \'{hash_name}\''
-        )
+        query = f'SELECT * FROM {table_name} WHERE market_hash_name = %s'
+        self.cur.execute(query, (hash_name, ))
         row = self.cur.fetchone()
         return row is not None
     
@@ -88,9 +86,29 @@ class Database:
         hash_names = [row[0] for row in rows]
         return hash_names
 
+    def get_hash_names_ids(self) -> dict[str, int]:
+        """
+        Get all hash names with their ids
+        """
+        self.cur.execute('SELECT * FROM market_hash_names')
+        rows = self.cur.fetchall()
+        return {row[0]: row[1] for row in rows}
+    
+    def get_hash_name_id(self, hash_name: str) -> int:
+        """
+        Get id of the given hash name
+        """
+        query = f'SELECT id FROM market_hash_names WHERE market_hash_name = %s'
+        self.cur.execute(query, (hash_name,))
+        row = self.cur.fetchone()
+        if row is None:
+            self.add_new_hash_name(hash_name)
+            return self.get_hash_name_id(hash_name)
+        return row[0]
+
     def add_tm_market_info(self, hash_name: str, daily_sell_rate: float, sell_price: int, 
                            last_updated: int, url: str, escape_hash_name: bool = True,
-                           sell_history: dict = '\{\}', discount: int = -1):
+                           sell_history: dict = {}, discount: int = -1):
         """
         Add (or update) tm market info
 
@@ -103,54 +121,55 @@ class Database:
             `sell_history (dict)`: json object of sell history \n
             `discount (int)`: item's discount
         """
-        if escape_hash_name:
-            hash_name = Database.escape_hash_name(hash_name)
+        # if escape_hash_name:
+        #     hash_name = Database.escape_hash_name(hash_name)
 
-        if sell_history is None:
-            sell_history = '\{\}'
-        else:
-            sell_history = json.dumps(sell_history)
+        # if sell_history is None:
+        #     sell_history = '\{\}'
+        # else:
+        #     sell_history = json.dumps(sell_history)
+        sell_history_str = json.dumps(sell_history)
 
+        hash_name_id = self.get_hash_name_id(hash_name)
         if self.is_hash_name_in_table(hash_name, 'tm_market'):
-            self.cur.execute(
-                f'UPDATE tm_market \
-                SET sell_history = \'{sell_history}\', \
-                last_updated = {last_updated}, \
-                sell_rate = {daily_sell_rate}, \
-                sell_price = {sell_price}, \
-                url = \'{url}\', \
-                discount = \'{discount}\' \
-                WHERE market_hash_name = \'{hash_name}\' \
-                '
-            )
+            query = f'UPDATE tm_market \
+                    SET sell_history = %s, \
+                    last_updated = %s, \
+                    sell_rate = %s, \
+                    sell_price = %s, \
+                    url = %s, \
+                    discount = %s \
+                    WHERE market_hash_name_id = %s \
+                    '
+            self.cur.execute(query, (sell_history_str, last_updated, daily_sell_rate, sell_price, url, discount, hash_name_id))
         else:
-            self.cur.execute(
-                f'INSERT INTO tm_market(market_hash_name, sell_history, last_updated, sell_rate, sell_price, url, discount) \
-                VALUES (\'{hash_name}\', \'{sell_history}\', {last_updated}, {daily_sell_rate}, {sell_price}, \'{url}\', {discount})'
-            )
+            query = f'INSERT INTO tm_market(market_hash_name, sell_history, last_updated, sell_rate, sell_price, url, discount, market_hash_name_id) \
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)'
+            self.cur.execute(query, (hash_name, sell_history_str, last_updated, daily_sell_rate, sell_price, url, discount, hash_name_id))
     
     def add_tm_market_supply_info(self, hash_name: str, supply_24h: int, supply_72h: int, supply_7d: int, 
                                   dates_24h: str, dates_72h: str, dates_7d: str, 
                                   supply_count_inaccuracy: bool):
-        hash_name = Database.escape_hash_name(hash_name)
-        dates_24h = Database.escape_hash_name(dates_24h)
-        dates_72h = Database.escape_hash_name(dates_72h)
-        dates_7d = Database.escape_hash_name(dates_7d)
+        # hash_name = Database.escape_hash_name(hash_name)
+        # dates_24h = Database.escape_hash_name(dates_24h)
+        # dates_72h = Database.escape_hash_name(dates_72h)
+        # dates_7d = Database.escape_hash_name(dates_7d)
 
         if not self.is_hash_name_in_table(hash_name, 'tm_market'):
             self.add_new_hash_name(hash_name, False)
             self.add_tm_market_info(hash_name, 0.0, -1, -1, '', escape_hash_name=False)
 
+        query = f'UPDATE tm_market \
+                SET supply_24h = %s,\
+                supply_72h = %s,\
+                supply_7d = %s,\
+                dates_24h = %s,\
+                dates_72h = %s,\
+                dates_7d = %s, \
+                supply_count_inaccuracy = %s \
+                WHERE market_hash_name = %s'
         self.cur.execute(
-                f'UPDATE tm_market \
-                SET supply_24h = {supply_24h},\
-                supply_72h = {supply_72h},\
-                supply_7d = {supply_7d},\
-                dates_24h = \'{dates_24h}\',\
-                dates_72h = \'{dates_72h}\',\
-                dates_7d = \'{dates_7d}\', \
-                supply_count_inaccuracy = {supply_count_inaccuracy} \
-                WHERE market_hash_name = \'{hash_name}\''
+                query, (supply_24h, supply_72h, dates_24h, dates_72h, dates_7d, supply_count_inaccuracy, hash_name)
         )
 
     def add_steam_market_info(self, hash_name: str, 
@@ -169,36 +188,40 @@ class Database:
             `sell_history (dict)`: history of sales \n
             `last_week_price_change (float)`: last week price change in percentages\n
         """
-        hash_name = Database.escape_hash_name(hash_name)
-        sell_history = Database.escape_hash_name(json.dumps(sell_history))
+        # hash_name = Database.escape_hash_name(hash_name)
+        # sell_history = Database.escape_hash_name(json.dumps(sell_history))
 
         with self._sem:
             if self.is_hash_name_in_table(hash_name, 'steam_market'):
+                query = f'UPDATE steam_market \
+                        SET last_week_avg_price = %s, \
+                        last_week_sale_amount = %s, \
+                        last_week_price_change = %s, \
+                        last_month_avg_price = %s, \
+                        last_month_sale_amount = %s, \
+                        last_month_price_change = %s, \
+                        url = %s, \
+                        last_updated = %s, \
+                        sell_history = %s \
+                        WHERE market_hash_name = %s \
+                        '
                 self.cur.execute(
-                    f'UPDATE steam_market \
-                    SET last_week_avg_price = {last_week_avg_price}, \
-                    last_week_sale_amount = {last_week_sale_amount}, \
-                    last_week_price_change = {last_week_price_change}, \
-                    last_month_avg_price = {last_month_avg_price}, \
-                    last_month_sale_amount = {last_month_sale_amount}, \
-                    last_month_price_change = {last_month_price_change}, \
-                    url = \'{url}\', \
-                    last_updated = {last_updated}, \
-                    sell_history = \'{sell_history}\' \
-                    WHERE market_hash_name = \'{hash_name}\' \
-                    '
+                    query, (last_week_avg_price, last_week_sale_amount, last_week_price_change, last_month_avg_price, 
+                    last_month_sale_amount, last_month_price_change, url, last_updated, sell_history, hash_name)
                 )
             else:
+                hash_name_id = self.get_hash_name_id(hash_name)
+                query = f'INSERT INTO steam_market( \
+                        market_hash_name, \
+                        last_week_avg_price, last_week_sale_amount, last_week_price_change, \
+                        last_month_avg_price, last_month_sale_amount, last_month_price_change, \
+                        url, last_updated, sell_history, market_hash_name_id ) \
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)'
                 self.cur.execute(
-                    f'INSERT INTO steam_market( \
-                    market_hash_name, \
-                    last_week_avg_price, last_week_sale_amount, last_week_price_change, \
-                    last_month_avg_price, last_month_sale_amount, last_month_price_change, \
-                    url, last_updated, sell_history ) \
-                    VALUES (\'{hash_name}\', \
-                    {last_week_avg_price}, {last_week_sale_amount}, {last_week_price_change}, \
-                    {last_month_avg_price}, {last_month_sale_amount}, {last_month_price_change}, \
-                    \'{url}\', {last_updated}, \'{sell_history}\')'
+                    query,
+                    (hash_name, last_week_avg_price, last_week_sale_amount, last_week_price_change,
+                     last_month_avg_price, last_month_sale_amount, last_month_price_change,
+                     url, last_updated, sell_history, hash_name_id)
                 )
         
     def get_steam_market_info(self, hash_name: str, use_semaphor: bool = True):
@@ -211,11 +234,12 @@ class Database:
         Returns:
             `row (tuple)`: row from steam market table
         """
-        hash_name = Database.escape_hash_name(hash_name)
+        # hash_name = Database.escape_hash_name(hash_name)
 
         def _get_row():
+            query = f'SELECT * FROM steam_market WHERE market_hash_name = %s'
             self.cur.execute(
-                f'SELECT * FROM steam_market WHERE market_hash_name = \'{hash_name}\''
+                query, (hash_name, )
             )
             row = self.cur.fetchone()
             return row
@@ -273,11 +297,12 @@ class Database:
         Params:
             `hash_name (str)`: hash name of the skin
         """
-        hash_name = Database.escape_hash_name(hash_name)
+        # hash_name = Database.escape_hash_name(hash_name)
 
         with self._sem:
+            query = f'SELECT * FROM tm_market WHERE market_hash_name = %s'
             self.cur.execute(
-                f'SELECT * FROM tm_market WHERE market_hash_name = \'{hash_name}\''
+                query, (hash_name, )
             )
             row = self.cur.fetchone()
             return row
@@ -292,13 +317,15 @@ class Database:
             `sell_orders (dict)`: json object of sell orders \n
             `ts (int)`: timestamp when the data was collected
         """
-        hash_name = Database.escape_hash_name(hash_name)
+        # hash_name = Database.escape_hash_name(hash_name)
+        hash_name_id = self.get_hash_name_id(hash_name)
 
-        sell_orders = Database.escape_hash_name(json.dumps(sell_orders))
+        sell_orders_str = json.dumps(sell_orders)
         
+        query = f'INSERT INTO tm_market_sell_orders(market_hash_name, sell_order, ts, market_hash_name_id) \
+                  VALUES (%s, %s, %s, %s)'
         self.cur.execute(
-            f'INSERT INTO tm_market_sell_orders(market_hash_name, sell_order, ts) \
-            VALUES (\'{hash_name}\', \'{sell_orders}\', {ts})'
+            query, (hash_name, sell_orders_str, ts, hash_name_id,)
         )
     
     def get_tm_sell_orders(self, hash_name: str, count: int = 0, 
@@ -309,9 +336,11 @@ class Database:
         Params:
             `hash_name (str)`: hash name of the skin
         """
-        hash_name = Database.escape_hash_name(hash_name)
+        # hash_name = Database.escape_hash_name(hash_name)
+        hash_name_id = self.get_hash_name_id(hash_name)
         
-        query = f'SELECT sell_order, ts FROM tm_market_sell_orders WHERE market_hash_name = \'{hash_name}\''
+        query = f'SELECT sell_orders_id, ts FROM tm_market_sell_orders WHERE market_hash_name_id = {hash_name_id}'
+        # query = f'SELECT sell_order, ts FROM tm_market_sell_orders WHERE market_hash_name = \'{hash_name}\''
         if start_ts is not None:
             query += f' AND ts >= {start_ts}'
         if end_ts is not None:
@@ -322,7 +351,7 @@ class Database:
             self.cur.execute(query)
             rows = self.cur.fetchall()
 
-        sell_orders = [{"sell_orders": row[0], "ts": row[1]} for row in rows]
+        sell_orders = [{"sell_orders_id": row[0], "ts": row[1]} for row in rows]
         return sell_orders
 
     def get_all_tm_sell_orders(self, start_ts: Optional[int] = None, end_ts: Optional[int] = None) -> dict:
@@ -384,10 +413,11 @@ class Database:
         Params: 
             `hash_name (str)`: hash name of the skin
         """
-        hash_name = Database.escape_hash_name(hash_name)
+        # hash_name = Database.escape_hash_name(hash_name)
 
+        query = f'SELECT sell_price FROM tm_market WHERE market_hash_name = %s'
         self.cur.execute(
-            f'SELECT sell_price FROM tm_market WHERE market_hash_name = \'{hash_name}\''
+            query, (hash_name, )
         )
         row = self.cur.fetchone()
         if row is None:
@@ -402,11 +432,12 @@ class Database:
         Params: 
             `hash_name (str)`: hash name of the skin
         """
-        hash_name = Database.escape_hash_name(hash_name)
+        # hash_name = Database.escape_hash_name(hash_name)
 
         with self._sem:
+            query = f'SELECT sell_rate FROM tm_market WHERE market_hash_name = %s'
             self.cur.execute(
-                f'SELECT sell_rate FROM tm_market WHERE market_hash_name = \'{hash_name}\''
+                query, (hash_name, )
             )
             row = self.cur.fetchone()
             if row is None:
@@ -421,10 +452,11 @@ class Database:
         Params: 
             `hash_name (str)`: hash name of the skin
         """
-        hash_name = Database.escape_hash_name(hash_name)
+        # hash_name = Database.escape_hash_name(hash_name)
 
+        query = f'SELECT discount FROM tm_market WHERE market_hash_name = %s'
         self.cur.execute(
-            f'SELECT discount FROM tm_market WHERE market_hash_name = \'{hash_name}\''
+            query, (hash_name,)
         )
         row = self.cur.fetchone()
         if row is None:
@@ -438,11 +470,12 @@ class Database:
         Params:
             `hash_name (str)`: hash name of the skin
         """
-        hash_name = Database.escape_hash_name(hash_name)
+        # hash_name = Database.escape_hash_name(hash_name)
 
         with self._sem:
+            query = f'SELECT sell_history FROM tm_market WHERE market_hash_name = %s'
             self.cur.execute(
-                f'SELECT sell_history FROM tm_market WHERE market_hash_name = \'{hash_name}\''
+                query, (hash_name,)
             )
             row = self.cur.fetchone()
 

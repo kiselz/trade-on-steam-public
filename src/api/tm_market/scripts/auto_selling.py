@@ -114,6 +114,7 @@ def initialize():
     items = get_trading_items('steam-tm_market')
     if items is None:
         return 
+    items = {hash_name: item for hash_name, item in items.items() if item['platform'] != 'dota2'}
     items_status = {'platforms': set(), 'items': {}, 'accounts': {}}
     for hash_name in items:
         account = items[hash_name]['account']
@@ -225,7 +226,7 @@ def trade_request(accounts: list[str], games: list[str]):
 if __name__ == "__main__":
     t1 = Thread(target=auto_selling)
     t2 = Thread(target=ping, args=[['chatthong',]])
-    t3 = Thread(target=trade_request, args=[['chatthong', ['csgo', 'dota2']]])
+    t3 = Thread(target=trade_request, args=[['chatthong'], ['csgo',]])
     
     t1.start()
     t2.start()

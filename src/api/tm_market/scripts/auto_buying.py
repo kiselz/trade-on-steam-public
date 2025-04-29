@@ -187,7 +187,7 @@ def relist_steam_sell_orders_new(app_id: AppIds, min_roi: float):
 
         buy_prices = tm.get_buy_prices(app_id, start_date, end_date)
         relist_steam_sell_orders(app_id, min_roi, buy_prices)
-    except Exception as e:
+    except (Exception, KeyboardInterrupt) as e:
         print(f"Error occurred: {e}")
     finally:
         # Remove lock file
