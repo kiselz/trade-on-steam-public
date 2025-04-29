@@ -259,6 +259,7 @@ def find_falling_items():
                                             entry['tm_market_supply_72h'] >= 0 and \
                                             entry['tm_market_supply_7d'] >= 0 and \
                                             entry['tm_market_supply_72h'] <= 10 and \
+                                            (entry['tm_market_daily_sale_rate'] * 7 > entry['tm_market_supply_7d'] * 2) and \
                                             entry['steam_market_last_month_price_change'] <= 2 and \
                                             not entry['tm_market_supply_count_inaccuracy'] and \
                                             len(entry['roi']) >= 1 and \
