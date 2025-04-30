@@ -169,7 +169,7 @@ class Database:
                 supply_count_inaccuracy = %s \
                 WHERE market_hash_name = %s'
         self.cur.execute(
-                query, (supply_24h, supply_72h, dates_24h, dates_72h, dates_7d, supply_count_inaccuracy, hash_name)
+                query, (supply_24h, supply_72h, supply_7d, dates_24h, dates_72h, dates_7d, supply_count_inaccuracy, hash_name)
         )
 
     def add_steam_market_info(self, hash_name: str, 
