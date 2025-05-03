@@ -24,10 +24,12 @@ def refresh_db(start_index: int):
     # db_all_sell_orders = db.get_all_tm_sell_orders()
     
     print(f'Getting all offers on tm market')
-    tm_offers = tm_market.get_all_offers(AppIds.CSGO, Currency.RUB)
+    tm_offer_keys_mapping, tm_offers = tm_market.get_all_offers(AppIds.CSGO, Currency.RUB)
     
     print('Calculating item supplies')
     for hash_name, offers in tm_offers.items():
+        # transform offers (list) to dict with keys
+        offers = list(map(lambda offer: {tm_offer_keys_mapping[index]: value for index, value in enumerate(offer)}, offers))
         supplies = [-1, -1, -1]
         dates = ['', '', '']
     
@@ -63,6 +65,7 @@ def refresh_db(start_index: int):
         curr_datetime = datetime.now()
         ts = int(curr_datetime.timestamp())
     
+        offers = list(map(lambda offer: {tm_offer_keys_mapping[index]: value for index, value in enumerate(offer)}, offers))
         offers.sort(key=lambda offer: offer['price'])
         db.add_tm_market_sell_orders(hash_name, offers, ts)
     

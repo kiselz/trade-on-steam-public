@@ -12,7 +12,7 @@ from playwright.sync_api._generated import Route
 from playwright.sync_api._generated import Request
 from playwright.sync_api._generated import Response
 from asyncio.exceptions import CancelledError
-from typing import Literal
+from typing import Literal, Generator
 from waiting import wait
 from urllib.parse import quote
 from requests.exceptions import ProxyError
@@ -390,7 +390,7 @@ class TmMarketApi():
         with open(f'{dir}/{currency.upper()}.json', 'w') as file:
             file.write(r)
 
-    def get_all_offers(self, app_id: AppIds, currency: Currency) -> dict:
+    def get_all_offers(self, app_id: AppIds, currency: Currency) -> tuple[dict, dict[str, list]]:
         """
         Get all offers on tm market
 
@@ -399,13 +399,20 @@ class TmMarketApi():
             `currency (str)`: currency to display prices (rub, usd, eur)
         """
         url = f'{self.get_api_url(app_id.name.lower(), "")}/full-export/{currency.name.upper()}.json'
-        
+
         js = self.make_request(url=url, method='get', put_api_key=False)
 
-        # map each index to the corresponding key
+        # map each index to the corresponding key and vice versa
         keys_mapping = {}
         for index, key in enumerate(js['format']):
             keys_mapping[index] = key
+            keys_mapping[key] = index
+
+        # for memory efficiency delete certain keys
+        keys_to_delete = [
+            'classid', 'instanceid', 'real_instance', 'old_price', 'type', 'chance_to_transfer',
+            'base_id',
+        ]
 
         items_offers = {}
         for item in js['items']:
@@ -419,13 +426,29 @@ class TmMarketApi():
                     offer_dict[key] = value
 
                 hash_name = offer_dict['market_hash_name']
+
                 if not items_offers.get(hash_name):
                     items_offers[hash_name] = []
-                items_offers[hash_name].append(offer_dict)
+                
+                offer = [offer[index] for index in range(len(offer)) if keys_mapping[index] not in keys_to_delete]
+                items_offers[hash_name].append(offer)
 
         for hash_name, offers in items_offers.items():
-            offers.sort(key=lambda offer: offer['price'])
-        return items_offers
+            # sort offers by price
+            offers.sort(key=lambda offer: offer[0])
+
+        # shift keys indicies because of deleted keys
+        keys_to_delete.sort(key=lambda key: keys_mapping[key])
+        for deleted_keys_count, key in enumerate(keys_to_delete):
+            key_index = keys_mapping[key]
+            for index in range(key_index+1, len(js['format'])-deleted_keys_count):
+                key_to_shift = keys_mapping[index]
+                keys_mapping[key_to_shift] -= 1
+                keys_mapping[index-1] = key_to_shift
+                del keys_mapping[index]
+            del keys_mapping[key]
+
+        return keys_mapping, items_offers
 
     def get_item_sale_info_browser(self, game: str, market_hash_name: str):
         """
