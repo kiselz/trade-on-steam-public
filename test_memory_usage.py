@@ -54,5 +54,10 @@ def print_object_size(obj: Any, name: str = "Object") -> None:
 
 if __name__ == "__main__":
     tm = TmMarketApi()
-    all_offers = tm.get_all_offers(AppIds.CSGO, Currency.USD)
+    tm_offer_keys_mapping, all_offers = tm.get_all_offers(AppIds.CSGO, Currency.RUB)
     print_object_size(all_offers, "Tm Market All Offers")
+
+    offers = all_offers['Sticker | Into The Breach (Gold) | Paris 2023']
+    print(offers)
+    offers = list(map(lambda offer: {tm_offer_keys_mapping[index]: value for index, value in enumerate(offer)}, offers))
+    print(offers)
