@@ -110,7 +110,7 @@ def buy_profit_items(app_id: AppIds, min_roi: float, balance_threshold: int = 10
             
             buy_count = int(steam_sale_info['last_month_sales_count'] / 30)
 
-            if last_month_avg_price > steam_price or \
+            if last_month_avg_price < steam_price or \
                 last_month_sale_count < min_last_month_sales_count or len(tm_orders) == 0 or \
                 last_month_roi < min_roi or \
                 (now_datetime - release_datetime).days < 180:
