@@ -63,6 +63,7 @@ def check(items_status):
     1) If item is not yet on sale, start selling
     2) If item is on sale, set items to lowest price (but greater than the price in google docs)
     """
+    price_list = None
     for hash_name in items_status['items']:
 
         item = items_status['items'][hash_name]
@@ -75,9 +76,17 @@ def check(items_status):
         platform = item['platform']
         account = item['account']
         tm_market: TmMarketApi = items_status['accounts'][account]
+
+        if price_list is None:
+            price_list = tm_market.get_item_prices(platform, 'RUB', format_response=True)
+
+        if hash_name not in price_list:
+            print(f'{hash_name} not in tm market price list')
+            continue
         
-        sell_orders = tm_market.get_item_sell_orders(platform, hash_name)
-        lowest_price = sell_orders[0]['price']
+        # sell_orders = tm_market.get_item_sell_orders(platform, hash_name)
+        # lowest_price = sell_orders[0]['price']
+        lowest_price = price_list[hash_name]
         min_sell_price = item['min_sell_price']
 
         # sellable, not on sale
@@ -187,9 +196,13 @@ def trade_request(accounts: list[str], games: list[str]):
                         if trade['hash'] in sent_trade_offers:
                             # trade was already sent
                             continue
-                        response = trade_offer_managers[i].send_trade_offer(
-                            trade['partner'], trade['token'], trade['tradeoffermessage'], trade['items']
-                        )
+                        try:
+                            response = trade_offer_managers[i].send_trade_offer(
+                                trade['partner'], trade['token'], trade['tradeoffermessage'], trade['items']
+                            )
+                        except Exception as e:
+                            sent_trade_offers[trade['hash']] = True
+                            continue
 
                         if response['success']:
                             # tm_market.trade_ready(response['offerId'])
