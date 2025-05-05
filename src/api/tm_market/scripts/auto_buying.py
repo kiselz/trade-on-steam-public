@@ -27,6 +27,10 @@ def buy_profit_items(app_id: AppIds, min_roi: float, balance_threshold: int = 10
     tm = TmMarketApi()
     balance = tm.get_balance()
 
+    if balance < balance_threshold:
+        print(f'current balance: {balance}, minimal balance for buying: {balance_threshold}')
+        return
+
     steam_sale_info_cache: dict[str, dict] = {}
 
     total_spent_balance = 0
