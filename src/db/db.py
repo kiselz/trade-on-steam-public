@@ -191,6 +191,8 @@ class Database:
         # hash_name = Database.escape_hash_name(hash_name)
         # sell_history = Database.escape_hash_name(json.dumps(sell_history))
 
+        sell_history_str = json.dumps(sell_history)
+
         with self._sem:
             if self.is_hash_name_in_table(hash_name, 'steam_market'):
                 query = f'UPDATE steam_market \
@@ -207,7 +209,7 @@ class Database:
                         '
                 self.cur.execute(
                     query, (last_week_avg_price, last_week_sale_amount, last_week_price_change, last_month_avg_price, 
-                    last_month_sale_amount, last_month_price_change, url, last_updated, sell_history, hash_name)
+                    last_month_sale_amount, last_month_price_change, url, last_updated, sell_history_str, hash_name)
                 )
             else:
                 hash_name_id = self.get_hash_name_id(hash_name)
@@ -221,7 +223,7 @@ class Database:
                     query,
                     (hash_name, last_week_avg_price, last_week_sale_amount, last_week_price_change,
                      last_month_avg_price, last_month_sale_amount, last_month_price_change,
-                     url, last_updated, sell_history, hash_name_id)
+                     url, last_updated, sell_history_str, hash_name_id)
                 )
         
     def get_steam_market_info(self, hash_name: str, use_semaphor: bool = True):
