@@ -36,6 +36,10 @@ def process_item(index: int, hash_name: str, app_id: int,
 
     if tm_sell_history is None:
         tm_market_info = db.get_tm_market_info(hash_name)
+        if tm_market_info is None:
+            print(f'[{index}/{len(hash_names)-1}] No tm market info for {hash_name}')
+            return
+
         tm_sell_history = tm_market_info[1]
         tm_last_week_daily_sale_rate = tm_market_info[4]
     else:
@@ -165,10 +169,11 @@ def get_items_roi_history(app_id: int):
     # wait for all thread to finish
     for future in concurrent.futures.as_completed(futures):
         res = future.result()
+        if res is None:
+            continue
         items_info.append(res)
         #print(f'exc: {future.exception()}')
 
-    items_info = list(filter(lambda item: item is not None, items_info))
     items_info.sort(key=lambda info: info['avg_roi'], reverse=True)
     print('Done, saving data to api/steam/info/items_roi_history.json')
     save_json(items_info, 'api/steam/info/items_roi_history.json')
@@ -255,8 +260,11 @@ def find_falling_items():
     include_item_conditions = lambda entry: entry['tm_market_daily_sale_rate'] >= 2 and \
                                             entry['steam_market_last_week_avg_price'] >= 5000 and \
                                             entry['steam_market_last_week_avg_price'] <= 1000000 and \
+                                            entry['tm_market_supply_24h'] is not None and \
                                             entry['tm_market_supply_24h'] >= 0 and \
+                                            entry['tm_market_supply_72h'] is not None and \
                                             entry['tm_market_supply_72h'] >= 0 and \
+                                            entry['tm_market_supply_7d'] is not None and \
                                             entry['tm_market_supply_7d'] >= 0 and \
                                             entry['tm_market_supply_72h'] <= 10 and \
                                             (entry['tm_market_daily_sale_rate'] * 7 > entry['tm_market_supply_7d'] * 2) and \

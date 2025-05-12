@@ -108,7 +108,7 @@ class Database:
 
     def add_tm_market_info(self, hash_name: str, daily_sell_rate: float, sell_price: int, 
                            last_updated: int, url: str, escape_hash_name: bool = True,
-                           sell_history: dict = {}, discount: int = -1):
+                           sell_history: list = [], discount: int = -1):
         """
         Add (or update) tm market info
 
