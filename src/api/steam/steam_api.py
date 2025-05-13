@@ -40,7 +40,10 @@ CSFLOAT_INSPECT_PORT = '80'
 
 class SteamApi:
     def __init__(self, nickname: str = 'chatthong', refresh_cookies: bool = True,
-                 use_proxy_handler: bool = False, force_refresh_cookies: bool = False,): 
+                 use_proxy_handler: bool = False, proxy_url: Optional[str] = None, 
+                 force_refresh_cookies: bool = False,
+                 raise_request_exception: bool = False,
+                 request_timeout: int = 130): 
         config = get_config()
         self.nickname = nickname
 
@@ -53,11 +56,16 @@ class SteamApi:
         self.proxy = None
         proxies_dict = {}
         if use_proxy_handler:
-            self.proxies_handler = ProxiesHandler()
-            self.proxy = self.proxies_handler.get_current_proxy()
+            if proxy_url is not None:
+                self.proxy = proxy_url
+            else:
+                self.proxies_handler = ProxiesHandler()
+                self.proxy = self.proxies_handler.get_current_proxy()
             proxies_dict['proxies'] = self.proxy
 
         self.client = httpx.Client(headers=self.headers, **proxies_dict)
+        self.raise_request_exception = raise_request_exception
+        self.request_timeout = request_timeout
         debug_enabled = {
             'proxies': {
                 "http://": "http://127.0.0.1:8080",
@@ -92,10 +100,11 @@ class SteamApi:
         try_count = 0
         while True:
             try:
-                r = self.client.request(*options, **kwargs, timeout=130, follow_redirects=True)
+                r = self.client.request(*options, **kwargs, timeout=self.request_timeout, follow_redirects=True)
                 try_count += 1
             except (httpx.TimeoutException, httpx.ConnectError, httpx.RemoteProtocolError) as e:
-                print(e)
+                if self.raise_request_exception:
+                    raise e
                 time.sleep(3)
                 continue
             

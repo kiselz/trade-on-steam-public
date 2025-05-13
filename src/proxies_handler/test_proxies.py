@@ -1,5 +1,7 @@
 import requests
 import time
+from ..api.steam.steam_api import SteamApi
+
 
 def test_proxy(proxy_url: str) -> bool:
     """
@@ -14,7 +16,7 @@ def test_proxy(proxy_url: str) -> bool:
     while True:
         try:
             # Test URL - using a reliable and fast endpoint
-            test_url = "http://httpbin.org/ip"
+            test_url = "https://httpbin.org/ip"
             
             # Set up proxy configuration
             proxies = {
@@ -35,13 +37,31 @@ def test_proxy(proxy_url: str) -> bool:
             else:
                 return False
 
+def test_proxy2(steam: SteamApi, proxy_url: str) -> bool:
+    while True:
+        try:
+            _ = steam.get_sale_info(730, 'Fever Case')
+            return True
+        except Exception as e:
+            print(f'Proxy {proxy_url} is not working. Error: {e}')
+            if 'Cannot connect to proxy' in str(e):
+                print(f'proxy is not running, waiting...')
+                time.sleep(10)
+                continue
+            else:
+                return False
+
 if __name__ == '__main__':
     with open ('src/proxies_handler/proxies.txt', 'r') as file:
         proxies = file.readlines()
 
     proxies = [proxy.strip() for proxy in proxies]
 
-    working_proxies = list(filter(test_proxy, proxies))
+    working_proxies = []
+    for proxy in proxies:
+        steam = SteamApi(use_proxy_handler=True, proxy_url=proxy, raise_request_exception=True, request_timeout=10)
+        if test_proxy2(steam, proxy):
+            working_proxies.append(proxy)
     print(working_proxies)
 
     with open ('src/proxies_handler/working_proxies.txt', 'w') as file:
