@@ -50,7 +50,7 @@ def refresh_db(start_index: int):
             supply = calculate_supply_order_ids(old_orders, offers)
             supplies[day_index] = supply
     
-            old_ts = old_timestamps[day_index]
+            old_ts = old_timestamps[day_offset-1]
             old_datetime = datetime.fromtimestamp(old_ts)
             curr_datetime = datetime.now()
     
