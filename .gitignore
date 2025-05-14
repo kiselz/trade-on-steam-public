@@ -3,6 +3,7 @@
 data_dirs/
 
 venv/
+.venv/
 
 __pycache__/
 .pytest_cache/
