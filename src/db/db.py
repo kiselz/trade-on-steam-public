@@ -402,7 +402,7 @@ class Database:
         Get all sell orders ids for given hash name
         """
         self.cur.execute(
-            f'SELECT sell_order FROM tm_market_sell_orders WHERE sell_orders_id IN ({", ".join(map(str, sell_orders_ids))})'
+            f'SELECT sell_order FROM tm_market_sell_orders WHERE sell_orders_id IN ({", ".join(map(str, sell_orders_ids))}) ORDER BY ts desc'
         )
         rows = self.cur.fetchall()
         return [row[0] for row in rows]
