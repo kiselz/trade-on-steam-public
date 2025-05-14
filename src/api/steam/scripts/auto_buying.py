@@ -102,6 +102,11 @@ def buy_good_items(check_inventory_before_buying: bool = True):
     # remove items that are already in the inventory
     if check_inventory_before_buying:
         falling_items = list(filter(lambda item: item['market_hash_name'] not in inv_hash_names, falling_items))
+    
+    # remove items that I have buy orders for
+    buy_orders = steam.get_my_buy_orders()
+    buy_orders_hash_names = [order['hash_name'] for order in buy_orders]
+    falling_items = list(filter(lambda item: item['market_hash_name'] not in buy_orders_hash_names, falling_items))
 
     balance = steam.get_balance()
  
