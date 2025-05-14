@@ -289,7 +289,7 @@ def find_falling_items():
 
     # print(f'len of falling items list: {len(falling_items_list)}')
 
-    falling_items_list = list(filter(lambda entry: entry['tm_market_last_week_price_change'] <= 6, falling_items_list))
+    falling_items_list = list(filter(lambda entry: entry['tm_market_last_week_price_change'] <= 2, falling_items_list))
     falling_items_list.sort(key=lambda entry: entry['tm_market_supply_72h'])
 
     # print(len(falling_items_list))
