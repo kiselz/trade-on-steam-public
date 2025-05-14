@@ -450,6 +450,19 @@ class SteamApi:
             month_sale_info[1] += int(sale[1] * 100) * int(sale[2])
         month_sale_info[2] = 0 if month_sale_info[0] == 0 else month_sale_info[1] / month_sale_info[0]
         return month_sale_info
+    
+    def calculate_avg_price(self, sales: list) -> tuple[float, int]:
+        """
+        Calculatae avg price and total sales count for the given sales
+        """
+        total_count = 0
+        total_value = 0
+        avg_price = 0 
+        for sale in sales:
+            total_count += int(sale[2])
+            total_value += int(sale[1] * 100) * int(sale[2])
+        avg_price = 0 if total_count == 0 else total_value / total_count
+        return avg_price, total_count
 
     def get_sale_info(self, app_id: int, hash_name: str):
         sale_history, item_nameid = self.get_sale_history(app_id, hash_name)
@@ -466,34 +479,13 @@ class SteamApi:
                 'last_week_sales': last_week_sales,
         }
         # calculating last month avg price
-        total_count = 0
-        total_value = 0
-        last_month_avg_price = 0 
-        for sale in last_month_sales:
-            total_count += int(sale[2])
-            total_value += int(sale[1] * 100) * int(sale[2])
-        last_month_avg_price = 0 if total_count == 0 else total_value / total_count
-        sale_info['last_month_sales_count'] = total_count
+        last_month_avg_price, sale_info['last_month_sales_count'] = self.calculate_avg_price(last_month_sales)
 
         # calculating last week avg price
-        total_count = 0
-        total_value = 0
-        last_week_avg_price = 0 
-        for sale in last_week_sales:
-            total_count += int(sale[2])
-            total_value += int(sale[1] * 100) * int(sale[2])
-        last_week_avg_price = 0 if total_count == 0 else total_value / total_count
-        sale_info['last_week_sales_count'] = total_count
+        last_week_avg_price, sale_info['last_week_sales_count'] = self.calculate_avg_price(last_week_sales)
  
         # calculating last day avg price
-        total_count = 0
-        total_value = 0
-        last_day_avg_price = 0 
-        for sale in last_day_sales:
-            total_count += int(sale[2])
-            total_value += int(sale[1] * 100) * int(sale[2])
-        last_day_avg_price = 0 if total_count == 0 else total_value / total_count
-        sale_info['last_day_sales_count'] = total_count
+        last_day_avg_price, sale_info['last_day_sales_count'] = self.calculate_avg_price(last_day_sales)
 
         sale_info['last_month_avg_price'] = last_month_avg_price
         sale_info['last_week_avg_price'] = last_week_avg_price
