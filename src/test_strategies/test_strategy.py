@@ -9,13 +9,13 @@ from datetime import datetime, timedelta
 
 
 def calculate_steam_history_chars(steam: SteamApi, 
-                                  history: list, 
-                                  reference_price: float) -> tuple[float, float, int]:
+                                  history: list) -> tuple[float, float, int]:
     """
     Returns the avg price, price change, sales count for the given steam history
     """
     avg_price, sale_amount = steam.calculate_avg_price(history)
-    price_change = (reference_price - avg_price) / avg_price * 100
+    last_price = int(float(history[-1][1]) * 100)
+    price_change = (last_price - avg_price) / avg_price * 100
     return avg_price, price_change, sale_amount
 
 
@@ -33,14 +33,14 @@ def create_steam_market_info(db: Database,
         return
 
     # assuming that the item is successfully bought during the week
-    next_week = buy_datetime + timedelta(days=7)
-    next_week_steam_history = steam.filter_history(
-            steam_history, 'timestamp', int(buy_datetime.timestamp()), int(next_week.timestamp())
-    )
-    if len(next_week_steam_history) == 0:
-        print(f'cannot create steam info for {hash_name}: no steam sell history in period "{buy_datetime} - {next_week}". its needed for the estimated buy price')
-        return
-    next_week_avg_price, _ = steam.calculate_avg_price(next_week_steam_history)
+    # next_week = buy_datetime + timedelta(days=7)
+    # next_week_steam_history = steam.filter_history(
+    #         steam_history, 'timestamp', int(buy_datetime.timestamp()), int(next_week.timestamp())
+    # )
+    # if len(next_week_steam_history) == 0:
+    #     print(f'cannot create steam info for {hash_name}: no steam sell history in period "{buy_datetime} - {next_week}". its needed for the estimated buy price')
+    #     return
+    # next_week_avg_price, _ = steam.calculate_avg_price(next_week_steam_history)
 
     # last month
     last_month_ago = buy_datetime - timedelta(days=30)
@@ -54,7 +54,7 @@ def create_steam_market_info(db: Database,
     steam_market_last_month_avg_price, \
     steam_market_last_month_price_change, \
     steam_market_last_month_sale_amount = calculate_steam_history_chars(
-            steam, last_month_steam_history, next_week_avg_price
+            steam, last_month_steam_history
     )
 
     # last week
@@ -69,7 +69,7 @@ def create_steam_market_info(db: Database,
     steam_market_last_week_avg_price, \
     steam_market_last_week_price_change, \
     steam_market_last_week_sale_amount = calculate_steam_history_chars(
-            steam, last_week_steam_history, next_week_avg_price
+            steam, last_week_steam_history
     )
 
     # url 
@@ -95,10 +95,11 @@ def create_tm_market_info(db: Database,
         print(f'cannot create tm market info for {hash_name}: no tm market info found in db')
         return
 
+    # this isnt correct because i dont have the history on the buy day
     tm_sell_history = tm_market_info[1]
     tm_market_daily_sale_rate = tm.get_sales_per_day(tm_sell_history)
 
-    week_ago = buy_datetime - timedelta(days=8)
+    week_ago = buy_datetime - timedelta(days=9)
     week_ago_sell_orders_ids = db.get_tm_sell_orders(
             hash_name, 8, int(week_ago.timestamp()), int(buy_datetime.timestamp())
     )
