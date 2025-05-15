@@ -92,12 +92,12 @@ def get_trading_items(tracking_id: str = ''):
     while True:
         try:
             wh = sh.worksheet('trading')
+            wh_items = wh.get(f'A2:M999')
             break
         except Exception as e:
             print('error while getting a worksheet, trying again')
             time.sleep(3)
 
-    wh_items = wh.get(f'A2:M999')
 
     items = {}
     for row in wh_items:
