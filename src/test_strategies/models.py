@@ -45,4 +45,4 @@ class ItemInfo(BaseModel):
     def serialize_steam_market_info(self, steam_market_info: SteamMarketInfo) -> dict:
         return steam_market_info.as_dict()
 
-type TradingStrategy = Callable[[list[ItemInfo]], bool]
+TradingStrategy = Callable[[list[ItemInfo]], bool]
