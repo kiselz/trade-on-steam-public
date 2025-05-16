@@ -166,11 +166,20 @@ def ping(accounts: list):
         tm_markets.append(TmMarketApi(account, refresh_access_token=True))
     
     while True:
-        # this ping works on all platforms
-        for tm_market in tm_markets:
-            r = tm_market.ping_new('csgo')
-            if not r['success']:
-                tm_market.refresh_access_token()
+        try:
+            # this ping works on all platforms
+            for tm_market in tm_markets:
+                try:
+                    r = tm_market.ping_new('csgo')
+                    if not r['success']:
+                        print(f"[{tm_market.account}] Ping failed, attempting to refresh token")
+                        refresh_result = tm_market.refresh_access_token()
+                        if not refresh_result:
+                            print(f"[{tm_market.account}] Failed to refresh token")
+                except Exception as e:
+                    print(f"[{tm_market.account}] Error during ping: {str(e)}")
+        except Exception as e:
+            print(f"Critical error in ping thread: {str(e)}")
         
         time.sleep(2 * 60)
 
