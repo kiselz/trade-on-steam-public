@@ -1,17 +1,23 @@
+SHELL=/bin/bash
+
+# all times are given in the UTC+0 unless it's explicitly written
+
 # tm market actions
-## tm market auto buying for selling on steam market
-0 12 * * * cd /home/trader/steam-trade/TraderSteam/ && ./scripts/tm_market_auto_buying.sh buy &
+## every day at 10:00 am: tm market refresh db
+0 10 * * * source /home/trader/.local/bin/env && source /home/trader/.bashrc && cd /home/trader/steam-trade/trade-on-steam/ && ./scripts/tm_market_refresh_db.sh &> logs/tm_market_refresh_db.txt
 
-## refresh tm market database
-0 10 * * * cd /home/trader/steam-trade/TraderSteam/ && ./scripts/tm_market_refresh_db.sh &
-
+## every day at 12:10 am: tm market auto buying profit items
+10 12 * * * source /home/trader/.local/bin/env && source /home/trader/.bashrc && cd /home/trader/steam-trade/trade-on-steam/ && ./scripts/tm_market_auto_buying.sh buy &> logs/tm_market_auto_buying.txt
 
 # steam market actions
-## withdraw tradable items from caskets
-10 7 * * * cd /home/trader/steam-trade/TraderSteam/ && ./scripts/steam_withdraw_tradable_items_from_caskets.sh &
+## every day at 7:10: withdraw tradable items from caskets
+10 7 * * * source /home/trader/.local/bin/env && source /home/trader/.bashrc && cd /home/trader/steam-trade/trade-on-steam/ && ./scripts/steam_withdraw_tradable_items_from_caskets.sh &> logs/steam_withdraw_items.txt
 
-## relist items that were bought on tm market
-0 12 * * * cd /home/trader/steam-trade/TraderSteam/ && ./scripts/tm_market_auto_buying.sh relist &
+## every day at 14:00: relist items that were bought on tm market
+0 14 * * * source /home/trader/.local/bin/env && source /home/trader/.bashrc && cd /home/trader/steam-trade/trade-on-steam/ && ./scripts/tm_market_auto_buying.sh relist &> logs/steam_relistings_items.txt
 
-## refresh steam market database
-0 10 * * * cd /home/trader/steam-trade/TraderSteam/ && ./scripts/steam_refresh_db.sh &
+## evrey day at 20:10: refresh steam market database
+10 20 * * * source /home/trader/.local/bin/env && source /home/trader/.bashrc && cd /home/trader/steam-trade/trade-on-steam/ && ./scripts/steam_refresh_db.sh &> logs/steam_refresh_db.txt
+
+## test shit
+# 55 13 * * * source /home/trader/.local/bin/env && cd /home/trader/steam-trade/trade-on-steam/ && uv run -m src.main &> logs/test_cron.txt
