@@ -175,12 +175,13 @@ class TmMarketApi():
             url = base_url + '?' + urlencode({'search': item_name})
             return url
 
-    def refresh_access_token(self):
+    def refresh_access_token(self) -> bool:
         """
         refresh access token for enabling sales
         """
         steam = SteamApi(self.account)
         self.access_token = steam.get_webapi_token()
+        return self.access_token is not None
 
     def get_balance(self) -> int:
         """
