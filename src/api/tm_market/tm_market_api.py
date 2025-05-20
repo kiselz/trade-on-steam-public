@@ -179,7 +179,7 @@ class TmMarketApi():
         """
         refresh access token for enabling sales
         """
-        steam = SteamApi(self.account)
+        steam = SteamApi(self.account, force_refresh_cookies=True)
         self.access_token = steam.get_webapi_token()
         return self.access_token is not None
 
