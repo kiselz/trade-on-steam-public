@@ -322,14 +322,16 @@ def find_falling_items():
     falling_items_list = list(filter(has_positive_roi, falling_items_list))
     # print(len(falling_items_list))
 
-    # i dont need items that 'peaked' last month
+    # i dont need items that 'peaked' in last 2 months
     # item_info should contain already avg price for the last 6 months ('tm_weekly_avg_prices' and 'tm_market_avg_price' keys)
     def not_recently_peaked(item_info: dict):
         diffs = [price - item_info['tm_market_avg_price'] for price in item_info['tm_weekly_avg_prices']]
         # print(f'last diffs: {diffs[-1]}, {diffs[-2]}, {diffs[-3]}, {diffs[-4]}')
-        return len(item_info['tm_weekly_avg_prices']) >= 4 and \
+        return len(item_info['tm_weekly_avg_prices']) >= 8 and \
                diffs[-1] < 0 and diffs[-2] < 0 and \
-               diffs[-3] < 0 and diffs[-4] < 0
+               diffs[-3] < 0 and diffs[-4] < 0 and \
+               diffs[-5] < 0 and diffs[-6] < 0 and \
+               diffs[-7] < 0 and diffs[-8] < 0
     falling_items_list = list(filter(not_recently_peaked, falling_items_list))
     # print(len(falling_items_list))
     
