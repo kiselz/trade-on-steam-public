@@ -260,6 +260,7 @@ def find_falling_items():
     include_item_conditions = lambda entry: entry['tm_market_daily_sale_rate'] >= 2 and \
                                             entry['steam_market_last_week_avg_price'] >= 5000 and \
                                             entry['steam_market_last_week_avg_price'] <= 1000000 and \
+                                            entry['steam_market_last_month_sale_amount'] <= 1000 and \
                                             entry['tm_market_supply_24h'] is not None and \
                                             entry['tm_market_supply_24h'] >= 0 and \
                                             entry['tm_market_supply_72h'] is not None and \
