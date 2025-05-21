@@ -172,6 +172,36 @@ class Database:
                 query, (supply_24h, supply_72h, supply_7d, dates_24h, dates_72h, dates_7d, supply_count_inaccuracy, hash_name)
         )
 
+    def add_tm_market_full_sale_history(self, hash_name: str, sales: list, ts: int):
+        # hash_name = Database.escape_hash_name(hash_name)
+        hash_name_id = self.get_hash_name_id(hash_name)
+        sales_str = json.dumps(sales)
+
+        if not self.is_hash_name_in_table(hash_name, 'tm_market_full_sale_history'):
+            query = f'INSERT INTO tm_market_full_sale_history(market_hash_name, market_hash_name_id, full_history, ts) \
+                      VALUES (%s, %s, %s, %s)'
+            self.cur.execute(
+                query, (hash_name, hash_name_id, sales_str, ts)
+            )
+        else:
+            query = f'UPDATE tm_market_full_sale_history \
+                    full_history = %s, \
+                    ts = %s \
+                    WHERE market_hash_name_id = %s \
+                    '
+            self.cur.execute(
+                query, (sales_str, ts, hash_name_id)
+            )
+
+    def get_tm_market_full_sale_history(self, hash_name: str):
+        hash_name_id = self.get_hash_name_id(hash_name)
+        query = 'SELECT full_histroy from tm_marekt_full_sale_history WHERE market_hash_name_id = %s'
+        self.cur.execute(query, (hash_name_id, ))
+        row = self.cur.fetchone()
+        if row is None:
+            raise Exception(f'No full sale history was found in db for {hash_name}')
+        return row[0]
+
     def add_steam_market_info(self, hash_name: str, 
                               last_week_avg_price: int, last_week_sale_amount: int, last_week_price_change: float,
                               last_month_avg_price: int, last_month_sale_amount: int, last_month_price_change: float,

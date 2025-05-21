@@ -5,6 +5,7 @@ import re
 import copy
 import time
 import cloudscraper
+import ssl
 from ...config import get_config
 from ...browser.browser import Browser
 from urllib.parse import urlencode
@@ -57,7 +58,7 @@ class TmMarketApi():
             print(f'[{self.account}] access token: {self.access_token}')
 
         if create_cloud_scraper:
-            self.scraper = cloudscraper.create_scraper()
+            self.scraper = cloudscraper.create_scraper(ssl_context=ssl._create_unverified_context())
     
 
     def make_request(self, get_json=True, put_api_key=True, use_cloud_scraper=False,
@@ -69,6 +70,7 @@ class TmMarketApi():
         additional_params = {
             'key': self.api_key,
         }
+
 
         if put_api_key and not use_cloud_scraper:
             if kwargs.get('params', None):
@@ -91,7 +93,6 @@ class TmMarketApi():
             # 'verify': False,
         }
         # kwargs.update(proxies_enabled)
-
         
         if not use_cloud_scraper:
             request_lib = requests
@@ -113,9 +114,9 @@ class TmMarketApi():
                     # no item was found on old market design
                     return None
                 else:
-                    time.sleep(3)
-            except ProxyError and Exception as e:
-                print(e)
+                    r.raise_for_status()
+            except ProxyError as e:
+                print(f'tm market api make request exception: {e}')
                 time.sleep(3)
         if get_json:
             return r.json()
