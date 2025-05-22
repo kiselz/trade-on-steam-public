@@ -1,0 +1,80 @@
+from pydantic import BaseModel
+from typing import Optional, Literal
+from datetime import datetime
+
+PurchaseStatus = Literal[
+    'wait_unlock', 'wait_accept', 'accepted', 'return', 
+    'processing', 'wait_withdraw'
+]
+ReturnReason = Literal[
+    'wait_withdraw_timeout', 'manual_cancel', 'trade_timeout', 
+    'trade_create_error', 'trade_canceled'
+]
+Error = Literal[
+    'unknown_error', 'invalid_trade_url', 'user_cant_trade', 
+    'private_inventory', 'user_trade_ban', 'user_inventory_full'
+]
+class PurchasedSkin(BaseModel):
+    id: int
+    name: str
+    item_float: Optional[float]
+    unlock_at: Optional[datetime]
+    item_asset_id: Optional[str]
+    price: float
+    status: PurchaseStatus
+    return_reason: Optional[ReturnReason]
+    return_charged_commission: Optional[float]
+    error: Optional[Error]
+    steam_trade_offer_id: Optional[str]
+    steam_trade_offer_created_at: Optional[str]
+    steam_trade_offer_expiry_at: Optional[str]
+    steam_trade_offer_finished_at: Optional[str]
+
+
+class Purchase(BaseModel):
+    purchase_id: int
+    steam_id: str
+    created_at: datetime
+    custom_id: Optional[str]
+    skins: list[PurchasedSkin]
+
+
+class Sticker(BaseModel):
+    name: str
+    image: str
+    wear: int
+    slot: int
+
+class Gem(BaseModel):
+    identifiers: list[str]
+    image_urls: list[str]
+    name: str
+    description: str
+    color: str
+
+class Skin(BaseModel):
+    id: int
+    name: str
+    price: float
+    unlock_at: Optional[datetime]
+    item_class_id: str
+    created_at: datetime
+    item_float: str
+    name_tag: Optional[str]
+    item_paint_index: Optional[str]
+    item_paint_seed: Optional[str]
+    stickers: Optional[list[Sticker]]
+    gems: Optional[list[Gem]]
+    styles: dict[str, bool]
+    item_asset_id: Optional[str]
+    game_id: Optional[int]
+
+class Pagination1(BaseModel):
+    next_cursor: str
+    per_page: int
+
+class Pagination2(BaseModel):
+    current_page: int
+    last_page: int
+    per_page: int
+    total: int

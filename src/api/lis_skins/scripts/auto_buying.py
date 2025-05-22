@@ -1,12 +1,15 @@
 from api.skinport.skinport import Skinport
 from ..lis_skins import Lis_Skins
 from ...steam.enums import AppIds
-from ....utils import save_json, open_json
+from ....utils import save_json, open_json, get_last_modification_date
 from ....googledocs.googledocs import update_trading_item
 
 
 def auto_buy_good_items(app_id: AppIds, min_roi: float):
-    good_items_info = open_json(f'api/lis_skins/info/filtered_skinport_api_{app_id.name.lower()}_unlocked.json')
+    good_items_filename = f'api/lis_skins/info/filtered_skinport_api_{app_id.name.lower()}_unlocked.json'
+    modif_date = get_last_modification_date(f'src/{good_items_filename}')
+    print(f'last modification date: {modif_date}')
+    good_items_info = open_json(good_items_filename)
 
     lis_skins = Lis_Skins()
     total_buy_price = 0

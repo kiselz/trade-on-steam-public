@@ -43,8 +43,8 @@ class Skinport:
             'verify': False,
         }
         # enable debug here
-        self.client = httpx.Client(http2=True, default_encoding='utf-8', timeout=None, **debug_enabled)
-        # self.client = httpx.Client(http2=True, timeout=None)
+        # self.client = httpx.Client(http2=True, default_encoding='utf-8', timeout=None, **debug_enabled)
+        self.client = httpx.Client(http2=True, timeout=None)
 
         # self.client = cloudscraper.create_scraper()
     
@@ -83,6 +83,8 @@ class Skinport:
             if kwargs.get('headers') is None or \
                (kwargs.get('headers') is not None and kwargs['headers'].get('user-agent') is None):
                 additional_headers['user-agent'] = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+
+        additional_headers['Accept-Encoding'] = 'br'
         
         if kwargs.get('headers') is not None:
             kwargs['headers'].update(additional_headers)
@@ -265,9 +267,14 @@ class Skinport:
                               params=params, headers=headers,)
         return r['items']
 
-    def search_all_items(self, app_id: AppIds, hash_name: str, sort: str = None, order: str = None, lock: int = None):
+    def search_all_items(self, app_id: AppIds, hash_name: str, 
+                         sort: str | None = None, 
+                         order: str | None = None, 
+                         lock: int | None = None):
         """
         Like search but keep iterating over pages to get all search results
+
+        When lock is None it means that all items will be in search results - with and without tradelock
         """
         all_items = []
         for skip in range(1000001):

@@ -12,7 +12,7 @@ def add_skinport_info(app_id: AppIds):
 
     sale_histories_dict = {}
     hash_names = list(items_info.keys())
-    for i in range(0, 999, 96):
+    for i in range(0, 2001, 96):
         start_index = i
         end_index = i + 96
         hash_names_part = hash_names[start_index:end_index]
@@ -70,23 +70,26 @@ def total_possible_buy_price(app_id: AppIds, min_roi: float):
         curr_buy_price = 0
         buy_count = max(1, int(info['skinport_volume'] / 10))
         curr_buy_count = 0
+
+        str_prices = []
         for listing in info['item_listings']:
             if listing['roi'] < min_roi:
                 continue
             curr_buy_price += listing['price']
             curr_buy_count += 1
+            str_prices.append(f'{listing["price"]}$')
             if curr_buy_count >= buy_count:
                 break
-        print(f'[{hash_name}] buy price = {curr_buy_price}')
+        print(f'[{hash_name}] total buy price = {curr_buy_price}$, buy prices: {", ".join(str_prices)}')
         total_buy_price += curr_buy_price
-    print(f'total possible buy price: {total_buy_price}')
+    print(f'total possible buy price: {total_buy_price}$')
 
 
 if __name__ == '__main__':
-    min_roi = 25
+    min_roi = 30
     is_min_roi = lambda listings: len(listings) > 0 and listings[0].get('roi') is not None and listings[0]['roi'] >= min_roi
     conditions = lambda item: is_min_roi(item['item_listings'])
 
-    # add_skinport_info(AppIds.CSGO)
-    # filter_item_info(conditions, AppIds.CSGO)
+    add_skinport_info(AppIds.CSGO)
+    filter_item_info(conditions, AppIds.CSGO)
     total_possible_buy_price(AppIds.CSGO, min_roi)
