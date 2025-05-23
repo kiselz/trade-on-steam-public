@@ -12,7 +12,7 @@ from datetime import datetime, timedelta
 from bs4 import BeautifulSoup as bs
 from urllib.parse import quote
 from ...config import get_config
-from typing import Literal, Optional
+from typing import Literal, Optional, Tuple
 from ...browser.browser import Browser
 from ...browser.async_browser import AsyncBrowser
 from playwright.sync_api import TimeoutError
@@ -905,6 +905,28 @@ class SteamApi:
 
         balance = int(float(balance_div.text.strip().split(' ')[0].replace(',', '.')) * 100)
         return balance
+
+    def get_trade_url(self) -> str:
+        """
+        Get trade url
+        """
+        url = 'https://steamcommunity.com/id/rawreligionz/tradeoffers/privacy'
+        html = self.make_request(url=url, method='get', get_json=False)
+        soup = bs(html, 'html.parser')
+
+        trade_url_input = soup.find('input', id='trade_offer_access_url')
+        trade_url = trade_url_input.get('value')
+        return trade_url
+    
+    def get_partner_and_token(self) -> Tuple[str, str]:
+        """
+        Get partner and token ids
+        """
+        trade_url = self.get_trade_url()
+
+        parnter = trade_url[trade_url.index('=')+1:trade_url.index('&')]
+        token = trade_url[trade_url.rindex('=')+1:]
+        return partner, token
 
     def get_item_float(self, inspect_link: str) -> float:
         """
