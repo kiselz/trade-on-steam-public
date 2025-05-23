@@ -1,5 +1,5 @@
 from pydantic import BaseModel, model_validator
-from typing import Optional, Literal, Self
+from typing import Optional, Literal
 
 
 class MarketBuyRequestBody(BaseModel):
@@ -7,25 +7,25 @@ class MarketBuyRequestBody(BaseModel):
     partner: str
     token: str
 
-    max_price: Optional[float]
-    custom_id: Optional[str]
-    skip_unavailable: Optional[bool]
+    max_price: Optional[float] = None
+    custom_id: Optional[str] = None
+    skip_unavailable: Optional[bool] = None
 
 
 Games = Literal['csgo', 'dota2', 'rust']
 SortBy = Literal['oldest', 'newest', 'lowest_price', 'highest_price']
 UnlockDays = Literal[0, 1, 2, 3, 4, 5, 6, 7, 8]
 class MarketSearchRequestQuery(BaseModel):
-    cursor: Optional[str]
+    cursor: Optional[str] = None
     game: Games
-    float_from: Optional[float]
-    float_to: Optional[float]
-    only_locked: Optional[Literal[0, 1]]
-    names: Optional[list[str]]
-    price_from: Optional[float]
-    price_to: Optional[float]
-    sort_by: Optional[SortBy]
-    unlock_days: Optional[list[UnlockDays]]
+    float_from: Optional[float] = None
+    float_to: Optional[float] = None
+    only_locked: Optional[Literal[0, 1]] = None
+    names: Optional[list[str]] = None
+    price_from: Optional[float] = None
+    price_to: Optional[float] = None
+    sort_by: Optional[SortBy] = None
+    unlock_days: Optional[list[UnlockDays]] = None
 
 class MarketInfoRequestQuery(BaseModel):
     custom_ids: list[str]
@@ -39,17 +39,17 @@ class MarketHistoryRequestQuery(BaseModel):
 class MarketWithdrawAllRequestBody(BaseModel):
     custom_ids: list[str]
     purchase_ids: list[int]
-    partner: Optional[str]
-    token: Optional[str]
+    partner: Optional[str] = None
+    token: Optional[str] = None
 
 class MarketWithdrawRequestBody(BaseModel):
-    custom_id: Optional[str]
-    purchase_id: Optional[int]
-    partner: Optional[str]
-    token: Optional[str]
+    custom_id: Optional[str] = None
+    purchase_id: Optional[int] = None
+    partner: Optional[str] = None
+    token: Optional[str] = None
 
     @model_validator(mode='after')
-    def check_ids(self) -> Self:
+    def check_ids(self):
         if self.custom_id is None and self.purchase_id is None:
             raise Exception('At least "custom_id" or "purchase_id" fields should be set')
         return self

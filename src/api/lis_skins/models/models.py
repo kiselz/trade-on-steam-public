@@ -17,25 +17,25 @@ Error = Literal[
 class PurchasedSkin(BaseModel):
     id: int
     name: str
-    item_float: Optional[float]
-    unlock_at: Optional[datetime]
-    item_asset_id: Optional[str]
+    item_float: Optional[float] = None
+    unlock_at: Optional[datetime] = None
+    item_asset_id: Optional[str] = None
     price: float
     status: PurchaseStatus
-    return_reason: Optional[ReturnReason]
-    return_charged_commission: Optional[float]
-    error: Optional[Error]
-    steam_trade_offer_id: Optional[str]
-    steam_trade_offer_created_at: Optional[str]
-    steam_trade_offer_expiry_at: Optional[str]
-    steam_trade_offer_finished_at: Optional[str]
+    return_reason: Optional[ReturnReason] = None
+    return_charged_commission: Optional[float] = None
+    error: Optional[Error] = None
+    steam_trade_offer_id: Optional[str] = None
+    steam_trade_offer_created_at: Optional[str] = None
+    steam_trade_offer_expiry_at: Optional[str] = None
+    steam_trade_offer_finished_at: Optional[str] = None
 
 
 class Purchase(BaseModel):
     purchase_id: int
     steam_id: str
     created_at: datetime
-    custom_id: Optional[str]
+    custom_id: Optional[str] = None
     skins: list[PurchasedSkin]
 
 
@@ -56,18 +56,18 @@ class Skin(BaseModel):
     id: int
     name: str
     price: float
-    unlock_at: Optional[datetime]
+    unlock_at: Optional[datetime] = None
     item_class_id: str
     created_at: datetime
     item_float: str
-    name_tag: Optional[str]
-    item_paint_index: Optional[str]
-    item_paint_seed: Optional[str]
-    stickers: Optional[list[Sticker]]
-    gems: Optional[list[Gem]]
+    name_tag: Optional[str] = None
+    item_paint_index: Optional[str] = None
+    item_paint_seed: Optional[str] = None
+    stickers: Optional[list[Sticker]] = None
+    gems: Optional[list[Gem]] = None
     styles: dict[str, bool]
-    item_asset_id: Optional[str]
-    game_id: Optional[int]
+    item_asset_id: Optional[str] = None
+    game_id: Optional[int] = None
 
 class Pagination1(BaseModel):
     next_cursor: str

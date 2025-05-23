@@ -1,3 +1,6 @@
+"""
+Buy "good" items for selling them on skinport market
+"""
 from api.skinport.skinport import Skinport
 from ..lis_skins import Lis_Skins
 from ...steam.enums import AppIds

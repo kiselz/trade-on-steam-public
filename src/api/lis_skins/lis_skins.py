@@ -19,11 +19,11 @@ SupportedAppIds = Literal[
 ]
 
 class LisSkins:
-    def __init__(self) -> None:
+    def __init__(self, username: str) -> None:
         config = get_config()
         self.user_agent = config['lis_skins']['user_agent']
         self.cookies = config['lis_skins']['cookies']
-        self.api_key = config['lis_skins']['api_key']
+        self.api_key = config['lis_skins']['api_keys'][username]
 
         self.client = httpx.Client()
 
@@ -60,7 +60,8 @@ class LisSkins:
             elif r.status_code == 200:
                 break
             else:
-                r.raise_for_status()
+                js = r.json()
+                raise Exception(js['error'])
         if get_json:
             return r.json()
         else:
