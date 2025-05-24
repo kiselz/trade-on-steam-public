@@ -835,6 +835,13 @@ class TmMarketApi():
         r = self.make_request(method='get', url=url)
         return r
     
+    def update_inventory(self, game: str):
+        url = self.get_api_url(game) + '/update-inventory'
+
+        r = self.make_request(method='get', url=url)
+        print(f'TmMarketApi ({self.account}) update-inventory response: {r}')
+        return r
+
     def buy_item(self, app_id: AppIds, hash_name: str, price: int, order_id: int = None,
                  custom_id: str = None):
         """
