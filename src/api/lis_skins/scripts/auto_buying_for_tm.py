@@ -1,11 +1,15 @@
-from api.lis_skins.models.request_models import MarketInfoRequestQuery
+from ..models.request_models import MarketInfoRequestQuery
 from ....utils import open_json
 from ..lis_skins import LisSkins
 from ...steam.steam_api import SteamApi
+from ...tm_market.tm_market_api import TmMarketApi
 from ....db.db import Database
 from ..models import MarketSearchRequestQuery, MarketBuyRequestBody
 from ...steam.tradeoffer_manager import TradeOfferManager
+from ...steam.enums import AppIds
+from ....googledocs.googledocs import update_trading_item
 import time
+import traceback
 
 
 USD_TO_RUB_RATE = 80
@@ -16,15 +20,22 @@ def auto_buy_for_tm(username: str):
     lis_skins = LisSkins(username)
     steam = SteamApi(username)
     partner, token = steam.get_partner_and_token()
+    inventory = steam.get_user_inventory(AppIds.CSGO.value, 2)
+    inv_hash_names = list(inventory.keys())
 
     falling_items = open_json('api/steam/info/falling_items.json')
     db = Database()
 
     trade_offer_manager = TradeOfferManager(username)
 
+
     purchase_ids = []
     for item in falling_items:
         hash_name = item['market_hash_name']
+        if hash_name in inv_hash_names:
+            print(f'"{hash_name}" already in the inventory, skipping')
+            continue
+
         steam_last_week_avg_price = db.get_steam_last_week_avg_price(hash_name)
         if steam_last_week_avg_price is None:
             print(f'no steam last week avg price was found in db for "{hash_name}"')
@@ -57,8 +68,20 @@ def auto_buy_for_tm(username: str):
                 partner=partner,
                 token=token
             )
-            buy_response = lis_skins.buy_item(body)
+            try:
+                buy_response = lis_skins.buy_item(body)
+            except Exception as e:
+                traceback.print_exc()
+                print(f'did not manage to buy {hash_name}, error: {e}')
+                continue
             purchase_ids.append(buy_response.data.purchase_id)
+
+            lis_skins_url = LisSkins.get_market_url(hash_name, AppIds.CSGO)
+            tm_market_url = TmMarketApi.get_market_url(AppIds.CSGO.value, hash_name)
+            tm_sell_price = (price * 1.2)
+            tm_sell_price = int(price * 100) / 100 # keep only 2 digits after the point
+            update_trading_item(hash_name, AppIds.CSGO, str(price/100), lis_skins_url, 
+                                str(tm_sell_price), tm_market_url, 'lis_skins-tm_market', username)
             print(f'bought {hash_name}')
     
     # TODO: what if I buy a locked skin? Obviously a tradeoffer can't be created...
