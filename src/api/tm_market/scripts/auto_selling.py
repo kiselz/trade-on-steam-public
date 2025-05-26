@@ -120,7 +120,7 @@ def initialize():
     Get items from google docs with min sell price
     """
     
-    items = get_trading_items('steam-tm_market')
+    items = get_trading_items()
     if items is None:
         return 
     items = {hash_name: item for hash_name, item in items.items() if item['platform'] != 'dota2'}
