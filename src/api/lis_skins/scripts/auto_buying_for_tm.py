@@ -8,6 +8,8 @@ from ..models import MarketSearchRequestQuery, MarketBuyRequestBody
 from ...steam.tradeoffer_manager import TradeOfferManager
 from ...steam.enums import AppIds
 from ....googledocs.googledocs import update_trading_item
+from datetime import datetime
+import math
 import time
 import traceback
 
@@ -28,10 +30,14 @@ def auto_buy_for_tm(username: str):
 
     trade_offer_manager = TradeOfferManager(username)
 
+    get_orders_count_until_target_price = lambda target_price, sell_orders: \
+        len(list(filter(lambda order: int(order['price']) <= target_price, sell_orders)))
 
     purchase_ids = []
     for item in falling_items:
         hash_name = item['market_hash_name']
+        tm_last_month_daily_sale_rate = item['tm_last_month_daily_sale_rate']
+        tm_last_month_daily_sale_rate -= item['tm_market_supply_7d'] / 7 # account for a new supply
         if hash_name in inv_hash_names:
             print(f'"{hash_name}" already in the inventory, skipping')
             continue
@@ -41,11 +47,23 @@ def auto_buy_for_tm(username: str):
             print(f'no steam last week avg price was found in db for "{hash_name}"')
             continue
 
+        # get the last saved orders
+        tm_sell_orders_id = db.get_tm_sell_orders(hash_name, 1)[0]
+        ts = tm_sell_orders_id['ts']
+        tm_sell_orders_datetime = datetime.fromtimestamp(ts)
+        print(f'tm sell orders were updated last time on {tm_sell_orders_datetime}')
+        tm_sell_orders = db.get_tm_sell_orders_by_ids([tm_sell_orders_id['sell_orders_ids']])
+
+
         query = MarketSearchRequestQuery(
             game='csgo',
             names=[hash_name]
         )
         r = lis_skins.search_skins(query)
+        # maybe it's redundant because it's already sorted...
+        r.data.sort(key=lambda skin: skin.price)
+
+        buy_count, total_buy_price = 0, 0
         for skin in r.data:
             if skin.name != hash_name:
                 continue
@@ -55,13 +73,21 @@ def auto_buy_for_tm(username: str):
             balance = balance_response.data['balance']
             if price > balance:
                 print(f'[{hash_name}] not enough balance to buy the skin (price = {price}, balance = {balance})')
-                continue
+                break
             price *= 100 * USD_TO_RUB_RATE # convert to cents and then to kopecks
+
+            # for which price I would like to sell the item on tm market
+            tm_sell_target_price = price * 1.2
+            tm_orders_count = get_orders_count_until_target_price(tm_sell_target_price, tm_sell_orders)
+            days_until_target_price = math.ceil(tm_orders_count / tm_last_month_daily_sale_rate)
+            if days_until_target_price > 8:
+                print(f'[{hash_name}] too much orders on tm market, skipping it')
+                break
 
             discount = (steam_last_week_avg_price - price) / price * 100
             if discount < MINIMUM_DISCOUNT:
                 print(f'[{hash_name}] discount relative to steam last week avg price = {discount}, min discount = {MINIMUM_DISCOUNT}')
-                continue
+                break
             
             body = MarketBuyRequestBody(
                 ids=[skin.id],
@@ -76,13 +102,17 @@ def auto_buy_for_tm(username: str):
                 continue
             purchase_ids.append(buy_response.data.purchase_id)
 
+            buy_count += 1
+            total_buy_price += price
+
+        if buy_count != 0:
             lis_skins_url = LisSkins.get_market_url(hash_name, AppIds.CSGO)
             tm_market_url = TmMarketApi.get_market_url(AppIds.CSGO.value, hash_name)
-            tm_sell_price = (price * 1.2)
-            tm_sell_price = int(price * 100) / 100 # keep only 2 digits after the point
-            update_trading_item(hash_name, AppIds.CSGO, str(price/100), lis_skins_url, 
-                                str(tm_sell_price), tm_market_url, 'lis_skins-tm_market', username)
-            print(f'bought {hash_name}')
+            avg_buy_price = total_buy_price / buy_count
+            tm_sell_price = (avg_buy_price * 1.2)
+            update_trading_item(hash_name, AppIds.CSGO, f'{avg_buy_price:.2f}', lis_skins_url, 
+                                f'{tm_sell_price:2f}', tm_market_url, 'lis_skins-tm_market', username)
+            print(f'bought {hash_name}, avg price = {avg_buy_price}, buy count = {buy_count}')
     
     # TODO: what if I buy a locked skin? Obviously a tradeoffer can't be created...
 

@@ -42,8 +42,12 @@ def process_item(index: int, hash_name: str, app_id: int,
 
         tm_sell_history = tm_market_info[1]
         tm_last_week_daily_sale_rate = tm_market_info[4]
+        tm_last_month_daily_sale_rate = -1
     else:
-        tm_last_week_daily_sale_rate = -1
+        filtered_tm_sell_history = tm.filter_history(tm_sell_history, 'week')
+        tm_last_week_daily_sale_rate = tm.get_sales_per_day(filtered_tm_sell_history, 7)
+        filtered_tm_sell_history = tm.filter_history(tm_sell_history, 'month')
+        tm_last_month_daily_sale_rate = tm.get_sales_per_day(filtered_tm_sell_history, 7)
 
     tm_last_week_avg_price = None
 
@@ -66,6 +70,7 @@ def process_item(index: int, hash_name: str, app_id: int,
         'tm_url': tm_url,
         'tm_last_week_avg_price': tm_last_week_avg_price,
         'tm_last_week_daily_sale_rate': tm_last_week_daily_sale_rate,
+        'tm_last_month_daily_sale_rate': tm_last_month_daily_sale_rate,
         'roi': [],
         'tm_weekly_avg_prices': []
     }
@@ -318,6 +323,7 @@ def find_falling_items():
         is_posivitive_roi = [roi >= 0 for roi in item_info_['roi']]
         item_info['roi'] = item_info_['roi']
         item_info['tm_weekly_avg_prices'] = item_info_['tm_weekly_avg_prices']
+        item_info['tm_last_month_daily_sale_rate'] = item_info_['tm_last_month_daily_sale_rate']
         return True in is_posivitive_roi
 
     falling_items_list = list(filter(has_positive_roi, falling_items_list))

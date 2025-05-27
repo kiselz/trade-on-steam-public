@@ -5,6 +5,8 @@ from ..enums.enums import Currency, AppIds
 from ...tm_market.tm_market_api import TmMarketApi
 from ....utils import open_json, save_json
 from ....googledocs.googledocs import update_trading_item, get_in_game_items
+from ....db.db import Database
+from datetime import datetime
 import math
 import random
 import time
@@ -99,6 +101,8 @@ def buy_good_items(check_inventory_before_buying: bool = True):
     inventory = steam.get_user_inventory(730, 2)
     inv_hash_names = list(inventory.keys())
 
+    db = Database()
+
     # remove items that are already in the inventory
     if check_inventory_before_buying:
         falling_items = list(filter(lambda item: item['market_hash_name'] not in inv_hash_names, falling_items))
@@ -114,12 +118,17 @@ def buy_good_items(check_inventory_before_buying: bool = True):
     falling_items = falling_items[:40]
     bought_items = []
 
+    get_orders_count_until_target_price = lambda target_price, sell_orders: \
+        len(list(filter(lambda order: int(order['price']) <= target_price, sell_orders)))
+
     for item in falling_items:
         hash_name = item['market_hash_name']
-        daily_sale_rate = int(item['tm_market_daily_sale_rate'])
+        daily_sale_rate = int(item['tm_last_month_daily_sale_rate'])
+        daily_sale_rate -= item['tm_market_supply_7d'] / 7 # account for a new supply
         steam_market_last_week_avg_price = item['steam_market_last_week_avg_price']
         steam_url = SteamApi.get_market_url(AppIds.CSGO.value, hash_name)
         tm_url = TmMarketApi.get_market_url(AppIds.CSGO.value, hash_name)
+
         
         item_nameid = steam.get_item_nameid(AppIds.CSGO.value, hash_name)
         orders_histogram = steam.get_item_orders_histogram('RU', 'english', Currency.RUB, item_nameid, AppIds.CSGO, hash_name)
@@ -128,6 +137,19 @@ def buy_good_items(check_inventory_before_buying: bool = True):
 
         if steam_market_last_week_avg_price < my_buy_order_price:
             continue
+
+        tm_sell_orders_id = db.get_tm_sell_orders(hash_name, 1)[0]
+        ts = tm_sell_orders_id['ts']
+        tm_sell_orders_datetime = datetime.fromtimestamp(ts)
+        print(f'tm sell orders were updated last time on {tm_sell_orders_datetime}')
+        tm_sell_orders = db.get_tm_sell_orders_by_ids([tm_sell_orders_id['sell_orders_ids']])
+
+        tm_sell_target_price = my_buy_order_price
+        tm_orders_count = get_orders_count_until_target_price(tm_sell_target_price, tm_sell_orders)
+        days_until_target_price = math.ceil(tm_orders_count / daily_sale_rate)
+        if days_until_target_price > 8:
+            print(f'[{hash_name}] too much orders on tm market, skipping it')
+            break
 
         buy_count = min(int(balance / my_buy_order_price), int(daily_sale_rate))
         if buy_count != 0:
