@@ -339,6 +339,40 @@ class SteamApi:
         ))
         return filtered_history
 
+    # TODO: its just fucking stupid to have 2 same method, refactor it some day...
+    @classmethod
+    def static_filter_history(cls, history_data: list, filter_type: Literal['day', 'week', 'month', 'year', 'timestamp'],
+                       start_ts: int = None, end_ts: int = None):
+
+        if filter_type == 'timestamp' and (start_ts is None or end_ts is None):
+            raise Exception('start_ts and end_ts should not be none')
+
+
+        if filter_type != 'timestamp':
+            end_date = datetime.now()
+            end_ts = end_date.timestamp()
+
+            if filter_type == 'day':
+                start_date = end_date - timedelta(days=1)
+            elif filter_type == 'week':
+                start_date = end_date - timedelta(days=7)
+            elif filter_type == 'month':
+                start_date = end_date - timedelta(days=30)
+            elif filter_type == 'year':
+                start_date = end_date - timedelta(days=365)
+            else:
+                raise Exception('filter type should be equal to "day", "week", "month", "year" or "timestamp"') 
+
+            start_ts = start_date.timestamp()
+       
+        filtered_history = list(filter(
+            lambda sale: 
+                datetime.strptime(sale[0], '%b %d %Y %H: +0').timestamp() >= start_ts and \
+                datetime.strptime(sale[0], '%b %d %Y %H: +0').timestamp() <= end_ts,
+            history_data 
+        ))
+        return filtered_history
+
     def get_sale_history(self, app_id: int, hash_name: str, currency: Currency | None = Currency.RUB):
         """
         Get sales history
@@ -452,6 +486,20 @@ class SteamApi:
         return month_sale_info
     
     def calculate_avg_price(self, sales: list) -> tuple[float, int]:
+        """
+        Calculatae avg price and total sales count for the given sales
+        """
+        total_count = 0
+        total_value = 0
+        avg_price = 0 
+        for sale in sales:
+            total_count += int(sale[2])
+            total_value += int(sale[1] * 100) * int(sale[2])
+        avg_price = 0 if total_count == 0 else total_value / total_count
+        return avg_price, total_count
+
+    @classmethod
+    def static_calculate_avg_price(cls, sales: list) -> tuple[float, int]:
         """
         Calculatae avg price and total sales count for the given sales
         """
