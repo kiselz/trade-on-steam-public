@@ -207,20 +207,20 @@ def find_falling_items():
     print('Getting all falling items (it should take some time)')
     falling_items = db.get_items('falling')
 
-    modif_date = get_last_modification_date('src/api/steam/info/items_roi_history.json')
-    print(f'item roi history last modification date: {modif_date}')
-    items_roi_history = open_json('api/steam/info/items_roi_history.json')
+    # modif_date = get_last_modification_date('src/api/steam/info/items_roi_history.json')
+    # print(f'item roi history last modification date: {modif_date}')
+    # items_roi_history = open_json('api/steam/info/items_roi_history.json')
     # hash_name -> history of roi
-    items_roi_history_dict = {
-            entry['hash_name']: {'roi': entry['roi']} for entry in items_roi_history
-    }
+    # items_roi_history_dict = {
+    #         entry['hash_name']: {'roi': entry['roi']} for entry in items_roi_history
+    # }
 
     # add roi history to items
-    falling_items = {
-        hash_name: {**entry, **items_roi_history_dict[hash_name]}
-        for hash_name, entry in falling_items.items()
-        if hash_name in items_roi_history_dict
-    } 
+    # falling_items = {
+    #     hash_name: {**entry, **items_roi_history_dict[hash_name]}
+    #     for hash_name, entry in falling_items.items()
+    #     if hash_name in items_roi_history_dict
+    # } 
 
     print('calculating price changes on tm market')
     for hash_name, entry in falling_items.items():
@@ -265,7 +265,7 @@ def find_falling_items():
     include_item_conditions = lambda entry: entry['tm_market_daily_sale_rate'] >= 2 and \
                                             entry['steam_market_last_week_avg_price'] >= 5000 and \
                                             entry['steam_market_last_week_avg_price'] <= 1000000 and \
-                                            entry['steam_market_last_month_sale_amount'] <= 1000 and \
+                                            entry['steam_market_last_month_sale_amount'] <= 3000 and \
                                             entry['tm_market_supply_24h'] is not None and \
                                             entry['tm_market_supply_24h'] >= 0 and \
                                             entry['tm_market_supply_72h'] is not None and \
@@ -275,9 +275,9 @@ def find_falling_items():
                                             entry['tm_market_supply_72h'] <= 10 and \
                                             (entry['tm_market_daily_sale_rate'] * 7 > entry['tm_market_supply_7d'] * 2) and \
                                             entry['steam_market_last_month_price_change'] <= 2 and \
-                                            not entry['tm_market_supply_count_inaccuracy'] and \
-                                            len(entry['roi']) >= 1 and \
-                                            entry['roi'][-1] < 0
+                                            not entry['tm_market_supply_count_inaccuracy']
+                                            # len(entry['roi']) >= 1 and \
+                                            # entry['roi'][-1] < 0
                                             # entry['tm_market_daily_sale_rate'] <= 10  and \
                                             # (entry['roi'][-1] < 0 and entry['roi'][-2] < 0 and \
                                             # entry['roi'][-3] < 0 and entry['roi'][-4] < 0) and \
@@ -329,6 +329,12 @@ def find_falling_items():
     falling_items_list = list(filter(has_positive_roi, falling_items_list))
     # print(len(falling_items_list))
 
+    def has_bad_roi_last_month(entry: dict):
+        return len(entry['roi'] >= 4) and \
+               (entry['roi'][-1] < 0 and entry['roi'][-2] < 0 and \
+               entry['roi'][-3] < 0 and entry['roi'][-4] < 0)
+    falling_items_list = list(filter(has_bad_roi_last_month, falling_items_list))
+
     # i dont need items that 'peaked' in last 2 months
     # item_info should contain already avg price for the last 6 months ('tm_weekly_avg_prices' and 'tm_market_avg_price' keys)
     def not_recently_peaked(item_info: dict):
@@ -357,7 +363,7 @@ def find_falling_items():
     save_json(falling_items_list, 'api/steam/info/falling_items.json')
 
 def run():
-    get_items_roi_history(730)
+    # get_items_roi_history(730)
     find_falling_items()
 
 if __name__ == "__main__":
