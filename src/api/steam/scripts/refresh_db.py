@@ -225,9 +225,9 @@ if __name__ == "__main__":
     # print(f'end index: {end_index}')
 
     s = SteamApi()
-    if s.get_balance() < 500000:
-        print('Refreshing db only when balance is more than 5000 rub')
-        exit(1)
+    # if s.get_balance() < 500000:
+    #     print('Refreshing db only when balance is more than 5000 rub')
+    #     exit(1)
     
     start_threads(4, start_index, end_index)
     find_good_items_run()

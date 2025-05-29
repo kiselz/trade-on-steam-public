@@ -177,16 +177,11 @@ def buy_profit_items(app_id: AppIds, min_roi: float, balance_threshold: int = 10
 
 def relist_steam_sell_orders_new(app_id: AppIds, min_roi: float):
     # Check if another instance is already running
-    curr_process = psutil.Process()
-    curr_pid = curr_process.pid
-    curr_cmdline = curr_process.cmdline()
-    print('curr cmdline:', curr_cmdline)
+    curr_pid = os.getpid()
     for process in psutil.process_iter(['cmdline', 'pid']):
         cmdline = process.info['cmdline']
         pid = process.info['pid']
         if pid != curr_pid and 'src.api.tm_market.scripts.auto_buying' in cmdline and 'relist' in cmdline:
-            print('pid:', pid)
-            print('cmdline:', cmdline)
             print("Another instance of steam relisting script is already running. Exiting...")
             return
 

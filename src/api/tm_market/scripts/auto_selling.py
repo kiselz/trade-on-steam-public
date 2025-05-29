@@ -6,6 +6,7 @@ Functionality:
 3) assure that items on sale are 1st in sell orders (if it's possible)
 """
 import time
+import traceback
 from threading import Thread
 from ..tm_market_api import TmMarketApi
 from ....googledocs.googledocs import get_trading_items
@@ -35,13 +36,21 @@ def refresh(items_status):
     for tm_market in items_status['accounts'].values():
         for platform in items_status['platforms']:
             # when no such items, the list is empty
-            inventory_items = tm_market.get_sellable_items(platform)['items']
-            sellable_items.extend(inventory_items)
+            try:
+                inventory_items = tm_market.get_sellable_items(platform)['items']
+                sellable_items.extend(inventory_items)
+            except Exception as e:
+                traceback.print_exc()
+                print(f'error happened when trying to get sellable items, error: {e}')
 
             # when no such items, the site returns null
-            sale_items = tm_market.get_items_on_sale(platform)['items']
-            if sale_items is not None:
-                items_on_sale.extend(sale_items)
+            try:
+                sale_items = tm_market.get_items_on_sale(platform)['items']
+                if sale_items is not None:
+                    items_on_sale.extend(sale_items)
+            except Exception as e:
+                traceback.print_exc()
+                print(f'error happened when trying to get items on sale, error: {e}')
 
     for item in sellable_items:
         hash_name = item['market_hash_name']

@@ -39,13 +39,34 @@ def find_low_valued_skins():
     hash_names = db.get_hash_names()
     for hash_name in hash_names:
         steam_history = db.get_steam_sell_history(hash_name)
+        if type(steam_history) != list:
+            print(f'[{hash_name}] type of steam history is not list')
+            continue
+
+        now = datetime(year=2025, month=5, day=27)
+        half_year_ago = now - timedelta(days=180)
+        steam_history = SteamApi.static_filter_history(steam_history, 'timestamp', int(half_year_ago.timestamp()), int(now.timestamp()))
+
+        if len(steam_history) == 0:
+            print(f'[{hash_name}] len(steam_sell_history) = 0')
+            continue
+
+        print(f'filtered steam history: {steam_history}')
 
         print(f'counting weekly prices for {hash_name}...')
         weekly_prices = count_weekly_prices(steam_history)
+        if len(weekly_prices) == 0:
+            print(f'[{hash_name}] len(weekly_prices) = 0')
+            continue
+        print(f'weekly prices: {weekly_prices}')
         min_weekly_price = min(weekly_prices)
         current_weekly_price = weekly_prices[0]
 
         # difference between current weekly price and the minimal one in percentages
+        if min_weekly_price == 0:
+            print(f'[{hash_name}] min weekly price = 0')
+            continue
+
         diff = abs(min_weekly_price - current_weekly_price) / min_weekly_price * 100
         if diff <= 3:
             skin_info = {
