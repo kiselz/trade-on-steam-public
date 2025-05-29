@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>DB Refresh</title>
+        <style>
+            body {
+                font-family: Arial, sans-serif;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                height: 100vh;
+                margin: 0;
+                background-color: #f0f2f5;
+            }
+            button {
+                padding: 15px 30px;
+                font-size: 18px;
+                background-color: #4CAF50;
+                color: white;
+                border: none;
+                border-radius: 4px;
+                cursor: pointer;
+                transition: background-color 0.3s;
+            }
+            button:hover {
+                background-color: #45a049;
+            }
+            button:disabled {
+                background-color: #cccccc;
+                cursor: not-allowed;
+            }
+        </style>
+    </head>
+    <body>
+        <button onclick="refreshDB()" id="refreshButton">Start Refreshing DB</button>
+        <script>
+            async function refreshDB() {
+                const button = document.getElementById('refreshButton');
+                button.disabled = true;
+                button.textContent = 'Refreshing...';
+                
+                try {
+                    const response = await fetch('/refresh-db', { method: 'POST' });
+                    if (response.ok) {
+                        alert('Database refresh completed successfully!');
+                    } else {
+                        alert('Error refreshing database');
+                    }
+                } catch (error) {
+                    alert('Error refreshing database');
+                } finally {
+                    button.disabled = false;
+                    button.textContent = 'Start Refreshing DB';
+                }
+            }
+        </script>
+    </body>
+</html> 
