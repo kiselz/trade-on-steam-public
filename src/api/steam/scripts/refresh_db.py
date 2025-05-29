@@ -230,4 +230,4 @@ if __name__ == "__main__":
     #     exit(1)
     
     start_threads(4, start_index, end_index)
-    find_good_items_run()
+    # find_good_items_run()
