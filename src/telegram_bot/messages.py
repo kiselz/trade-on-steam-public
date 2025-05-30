@@ -23,8 +23,12 @@ Unauthorized access.
 GOOD_STEAM_SKIN_INFO = """
 This Item Is Good One {market_hash_name}
 
-Avg Buy Price: {avg_buy_price}
-Tm Target Sell Price: {tm_sell_target_price}
+Steam Last Week Avg Price: {steam_market_last_week_avg_price} 1/100₽
+Steam Last Month Avg Price: {steam_market_last_month_avg_price} 1/100₽
+
+Tm Market Supply 24h: {tm_market_supply_24h}
+Tm Market Supply 72h: {tm_market_supply_72h}
+Tm Market Supply 7d: {tm_market_supply_7d}
 
 Steam Url: {steam_market_url}
 Tm Market Url: {tm_market_url}
