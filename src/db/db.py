@@ -202,6 +202,15 @@ class Database:
             raise Exception(f'No full sale history was found in db for {hash_name}')
         return row[0]
 
+    def get_steam_market_last_updated(self) -> datetime:
+        query = 'SELECT last_updated FROM steam_market ORDER BY last_updated LIMIT 1'
+        self.cur.execute(query, )
+        row = self.cur.fetchone()
+        if row is None:
+            print('couldnt get last updated timestamp from steam market table...')
+            return datetime.fromtimestamp(0)
+        return datetime.fromtimestamp(row[0])
+
     def add_steam_market_info(self, hash_name: str, 
                               last_week_avg_price: int, last_week_sale_amount: int, last_week_price_change: float,
                               last_month_avg_price: int, last_month_sale_amount: int, last_month_price_change: float,

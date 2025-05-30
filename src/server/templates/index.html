@@ -2,15 +2,36 @@
 <html>
     <head>
         <title>DB Refresh</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <style>
             body {
                 font-family: Arial, sans-serif;
                 display: flex;
                 justify-content: center;
                 align-items: center;
-                height: 100vh;
+                min-height: 100vh;
                 margin: 0;
                 background-color: #f0f2f5;
+                padding: 20px;
+            }
+            .container {
+                text-align: center;
+                background: white;
+                padding: 2rem;
+                border-radius: 8px;
+                box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+                width: 100%;
+                max-width: 400px;
+                box-sizing: border-box;
+            }
+            input {
+                padding: 12px;
+                margin: 10px 0;
+                border: 1px solid #ddd;
+                border-radius: 4px;
+                width: 100%;
+                box-sizing: border-box;
+                font-size: 16px;
             }
             button {
                 padding: 15px 30px;
@@ -21,6 +42,8 @@
                 border-radius: 4px;
                 cursor: pointer;
                 transition: background-color 0.3s;
+                width: 100%;
+                margin-top: 10px;
             }
             button:hover {
                 background-color: #45a049;
@@ -29,25 +52,65 @@
                 background-color: #cccccc;
                 cursor: not-allowed;
             }
+            .error {
+                color: #ff0000;
+                margin-top: 10px;
+                font-size: 14px;
+            }
+            @media (max-width: 480px) {
+                .container {
+                    padding: 1.5rem;
+                }
+                button {
+                    padding: 12px 24px;
+                    font-size: 16px;
+                }
+                input {
+                    padding: 10px;
+                    font-size: 16px;
+                }
+            }
         </style>
     </head>
     <body>
-        <button onclick="refreshDB()" id="refreshButton">Start Refreshing DB</button>
+        <div class="container">
+            <input type="password" id="password" placeholder="Enter password">
+            <br>
+            <button onclick="refreshDB()" id="refreshButton">Start Refreshing DB</button>
+            <div id="error" class="error"></div>
+        </div>
         <script>
             async function refreshDB() {
                 const button = document.getElementById('refreshButton');
+                const password = document.getElementById('password').value;
+                const errorDiv = document.getElementById('error');
+                
+                if (!password) {
+                    errorDiv.textContent = 'Please enter a password';
+                    return;
+                }
+                
                 button.disabled = true;
                 button.textContent = 'Refreshing...';
+                errorDiv.textContent = '';
                 
                 try {
-                    const response = await fetch('/refresh-db', { method: 'POST' });
+                    const formData = new FormData();
+                    formData.append('password', password);
+                    
+                    const response = await fetch('/refresh-steam-db', {
+                        method: 'POST',
+                        body: formData
+                    });
+                    
                     if (response.ok) {
                         alert('Database refresh completed successfully!');
                     } else {
-                        alert('Error refreshing database');
+                        const data = await response.json();
+                        errorDiv.textContent = data.detail || 'Error refreshing database';
                     }
                 } catch (error) {
-                    alert('Error refreshing database');
+                    errorDiv.textContent = 'Error refreshing database';
                 } finally {
                     button.disabled = false;
                     button.textContent = 'Start Refreshing DB';
