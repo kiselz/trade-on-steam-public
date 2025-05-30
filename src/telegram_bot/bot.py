@@ -9,6 +9,8 @@ from datetime import datetime
 from ..config import get_config
 from ..utils import run_script, is_script_running, kill_script, open_json
 from ..db.db import Database
+from .monitor_script_task import MonitorTask, PostAction
+
 
 logger = logging.getLogger(__name__)
 
@@ -25,7 +27,6 @@ class TelegramBot:
         self.bot = Bot(token=self.bot_token)
         self.application = Application.builder().token(self.bot_token).build()
         self.monitoring_tasks: Dict[int, asyncio.Task] = {}  # Store monitoring tasks by user ID
-        self.tasks_post_actions: Dict[int, asyncio.Task] = {}  # Store tasks post actions by user ID
 
         self.db = Database()
         
@@ -93,15 +94,14 @@ class TelegramBot:
         last_updated_dt = self.db.get_steam_market_last_updated()
         await update.message.reply_text(f"Last Updated Steam Market Table On {last_updated_dt}")
 
-        async def print_good_items(bot: TelegramBot, chat_id: int):
+        async def print_good_items(bot: Bot, chat_id: int):
             good_items = open_json('api/steam/info/falling_items.json')
             for item in good_items:
                 formatted_msg = messages.GOOD_STEAM_SKIN_INFO.format_map(item)
-                await bot.bot.send_message(chat_id, formatted_msg)
-        post_task = asyncio.create_task(print_good_items(self, update.message.chat_id))
+                await bot.send_message(chat_id, formatted_msg)
             
         try:
-            await self._start_script(update, "steam_find_good_items.sh", post_task)
+            await self._start_script(update, "steam_find_good_items.sh", print_good_items)
         except Exception as e:
             logger.error(f"Failed to start steam_find_good_items script: {e}")
             await update.message.reply_text(f"Failed to start steam_find_good_items: {str(e)}")
@@ -121,15 +121,14 @@ class TelegramBot:
 
 
         # send back to the info about bought items
-        async def print_bought_items(bot: TelegramBot, chat_id: int):
+        async def print_bought_items(bot: Bot, chat_id: int):
             bought_items = open_json('api/lis_skins/info/bought_for_tm_items.json')
             for item in bought_items:
                 formatted_msg = messages.BOUGHT_LIS_SKIN_INFO.format_map(item)
-                await bot.bot.send_message(chat_id, formatted_msg)
-        post_task = asyncio.create_task(print_bought_items(self, update.message.chat_id))
+                await bot.send_message(chat_id, formatted_msg)
 
         try:
-            await self._start_script(update, "lis_skins_tm_auto_buying.sh", post_task)
+            await self._start_script(update, "lis_skins_tm_auto_buying.sh", print_bought_items)
         except Exception as e:
             logger.error(f"Failed to start lis_skins_tm_auto_buying script: {e}")
             await update.message.reply_text(f"Failed to start lis_skins_tm_auto_buying: {str(e)}")
@@ -142,40 +141,9 @@ class TelegramBot:
         """Run the bot asynchronously."""
         return self.application.run_polling() 
         
-    async def _monitor_script_completion(self, user_id: int, chat_id: int, script_name: str) -> None:
-        """Monitor the script until it completes and notify the user."""
-        try:
-            while is_script_running(script_name):
-                await asyncio.sleep(10)  # Check every 10 seconds
-                
-            # Script has completed
-            await self.bot.send_message(
-                chat_id=chat_id,
-                text=f"✅ Script '{script_name}' has completed successfully!"
-            )
-        except asyncio.CancelledError:
-            logger.info(f"Monitoring task cancelled for the script '{script_name}'")
-        except Exception as e:
-            logger.error(f"Error in monitoring task for the script '{script_name}': {e}")
-            try:
-                await self.bot.send_message(
-                    chat_id=chat_id,
-                    text=f"❌ An error occurred while monitoring the script '{script_name}'."
-                )
-            except Exception as send_error:
-                logger.error(f"Failed to send error notification: {send_error}")
-        finally:
-            if user_id in self.monitoring_tasks:
-                del self.monitoring_tasks[user_id]
-
-            # do the post actions
-            if user_id in self.tasks_post_actions:
-                task = self.tasks_post_actions[user_id]
-                await task
-                del self.tasks_post_actions[user_id]
 
 
-    async def _start_script(self, update: Update, script_name: str, post_task: Optional[asyncio.Task]) -> bool:
+    async def _start_script(self, update: Update, script_name: str, post_action: Optional[PostAction]) -> bool:
         """Start the script and monitor its completion."""
         if is_script_running(script_name):
             await update.message.reply_text(f"Script '{script_name}' is already running.")
@@ -192,15 +160,10 @@ class TelegramBot:
         if user_id in self.monitoring_tasks:
             self.monitoring_tasks[user_id].cancel()
 
-        if user_id in self.tasks_post_actions:
-            self.tasks_post_actions[user_id].cancel()
-            
+        task = MonitorTask(self.bot, script_name, post_action)
         self.monitoring_tasks[user_id] = asyncio.create_task(
-            self._monitor_script_completion(user_id, update.message.chat_id, script_name)
+                task.start_polling(update.message.chat_id)
         )
-        if post_task is not None:
-            self.tasks_post_actions[user_id] = post_task
-
         return True
 
     async def _kill_script(self, update: Update, script_name: str) -> bool:
