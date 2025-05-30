@@ -1,5 +1,5 @@
 from ..models.request_models import MarketInfoRequestQuery
-from ....utils import open_json
+from ....utils import open_json, save_json
 from ..lis_skins import LisSkins
 from ...steam.steam_api import SteamApi
 from ...tm_market.tm_market_api import TmMarketApi
@@ -34,6 +34,7 @@ def auto_buy_for_tm(username: str):
         len(list(filter(lambda order: int(order['price']) <= target_price, sell_orders)))
 
     purchase_ids = []
+    purchased_skins_info = [] 
     for item in falling_items:
         hash_name = item['market_hash_name']
         tm_last_month_daily_sale_rate = item['tm_last_month_daily_sale_rate']
@@ -110,6 +111,15 @@ def auto_buy_for_tm(username: str):
             tm_market_url = TmMarketApi.get_market_url(AppIds.CSGO.value, hash_name)
             avg_buy_price = total_buy_price / buy_count
             tm_sell_price = (avg_buy_price * 1.2)
+            skin_info = {
+                    'hash_name': hash_name,
+                    'avg_buy_price': avg_buy_price,
+                    'tm_sell_target_price': tm_sell_price,
+                    'lis_skins_url': lis_skins_url,
+                    'steam_url': SteamApi.get_market_url(AppIds.CSGO.value, hash_name),
+                    'tm_url': tm_market_url
+            }
+            purchased_skins_info.append(skin_info)
             update_trading_item(hash_name, AppIds.CSGO, f'{avg_buy_price:.2f}', lis_skins_url, 
                                 f'{tm_sell_price:2f}', tm_market_url, 'lis_skins-tm_market', username)
             print(f'bought {hash_name}, avg price = {avg_buy_price}, buy count = {buy_count}')
@@ -140,6 +150,9 @@ def auto_buy_for_tm(username: str):
     for trade_offer_id in trade_offer_ids:
         trade_offer_manager.accept_trade_offer(trade_offer_id)
         time.sleep(1)
+
+    print('saved info about bought items at api/lis_skins/bought_for_tm_items.json')
+    save_json(purchased_skins_info, 'api/lis_skins/info/bought_for_tm_items.json')
 
 if __name__ == '__main__':
 

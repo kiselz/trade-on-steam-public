@@ -1,16 +1,17 @@
 import logging
 import asyncio
 import src.telegram_bot.messages as messages
-from typing import Optional, Set, Dict
+from typing import Optional, Set, Dict, Callable
 from telegram import Bot, Update, Message, User
 from telegram.ext import Application, CommandHandler, ContextTypes
 from telegram.error import TelegramError
 from datetime import datetime
 from ..config import get_config
-from ..utils import run_script, is_script_running, kill_script
+from ..utils import run_script, is_script_running, kill_script, open_json
 from ..db.db import Database
 
 logger = logging.getLogger(__name__)
+
 
 class TelegramBot:
     def __init__(self):
@@ -24,6 +25,7 @@ class TelegramBot:
         self.bot = Bot(token=self.bot_token)
         self.application = Application.builder().token(self.bot_token).build()
         self.monitoring_tasks: Dict[int, asyncio.Task] = {}  # Store monitoring tasks by user ID
+        self.tasks_post_actions: Dict[int, asyncio.Task] = {}  # Store tasks post actions by user ID
 
         self.db = Database()
         
@@ -31,6 +33,7 @@ class TelegramBot:
         self.application.add_handler(CommandHandler("start", self.start_command))
         self.application.add_handler(CommandHandler("refresh_steam_db", self.refresh_steam_db_command))
         self.application.add_handler(CommandHandler("find_steam_good_items", self.find_steam_good_items_command))
+        self.application.add_handler(CommandHandler("auto_buy_lis_skins_tm", self.auto_buy_lis_skins_tm_command))
         
     async def start_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         """Handle the /start command."""
@@ -69,7 +72,7 @@ class TelegramBot:
             return
             
         try:
-            await self._start_script(update, "steam_refresh_db.sh")
+            await self._start_script(update, "steam_refresh_db.sh", None)
         except Exception as e:
             logger.error(f"Failed to start refresh script: {e}")
             await update.message.reply_text(f"Failed to start refresh script: {str(e)}")
@@ -89,12 +92,47 @@ class TelegramBot:
 
         last_updated_dt = self.db.get_steam_market_last_updated()
         await update.message.reply_text(f"Last Updated Steam Market Table On {last_updated_dt}")
+
+        async def print_good_items(bot: TelegramBot, chat_id: int):
+            good_items = open_json('api/steam/info/falling_items.json')
+            for item in good_items:
+                formatted_msg = messages.GOOD_STEAM_SKIN_INFO.format_map(item)
+                await bot.bot.send_message(chat_id, formatted_msg)
+        post_task = asyncio.create_task(print_good_items(self, update.message.chat_id))
             
         try:
-            await self._start_script(update, "steam_find_good_items.sh")
+            await self._start_script(update, "steam_find_good_items.sh", post_task)
         except Exception as e:
             logger.error(f"Failed to start steam_find_good_items script: {e}")
             await update.message.reply_text(f"Failed to start steam_find_good_items: {str(e)}")
+
+    async def auto_buy_lis_skins_tm_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+        """Handle the /auto_buy_lis_skins_tm command."""
+        if not update.effective_chat or not update.message or not update.message.from_user:
+            return
+
+        if is_script_running('lis_skins_tm_auto_buying.sh'):
+            await update.message.reply_text("Cant start auto buying on lis skins, the script is already running")
+            return
+            
+        if not self._is_authorized(update.message.from_user.id):
+            await update.message.reply_text(messages.UNAUTHORIZED_ACCESS)
+            return
+
+
+        # send back to the info about bought items
+        async def print_bought_items(bot: TelegramBot, chat_id: int):
+            bought_items = open_json('api/lis_skins/info/bought_for_tm_items.json')
+            for item in bought_items:
+                formatted_msg = messages.BOUGHT_LIS_SKIN_INFO.format_map(item)
+                await bot.bot.send_message(chat_id, formatted_msg)
+        post_task = asyncio.create_task(print_bought_items(self, update.message.chat_id))
+
+        try:
+            await self._start_script(update, "lis_skins_tm_auto_buying.sh", post_task)
+        except Exception as e:
+            logger.error(f"Failed to start lis_skins_tm_auto_buying script: {e}")
+            await update.message.reply_text(f"Failed to start lis_skins_tm_auto_buying: {str(e)}")
 
     def run(self):
         """Run the bot."""
@@ -130,7 +168,14 @@ class TelegramBot:
             if user_id in self.monitoring_tasks:
                 del self.monitoring_tasks[user_id]
 
-    async def _start_script(self, update: Update, script_name: str) -> bool:
+            # do the post actions
+            if user_id in self.tasks_post_actions:
+                task = self.tasks_post_actions[user_id]
+                await task
+                del self.tasks_post_actions[user_id]
+
+
+    async def _start_script(self, update: Update, script_name: str, post_task: Optional[asyncio.Task]) -> bool:
         """Start the script and monitor its completion."""
         if is_script_running(script_name):
             await update.message.reply_text(f"Script '{script_name}' is already running.")
@@ -146,10 +191,16 @@ class TelegramBot:
         user_id = update.message.from_user.id
         if user_id in self.monitoring_tasks:
             self.monitoring_tasks[user_id].cancel()
+
+        if user_id in self.tasks_post_actions:
+            self.tasks_post_actions[user_id].cancel()
             
         self.monitoring_tasks[user_id] = asyncio.create_task(
             self._monitor_script_completion(user_id, update.message.chat_id, script_name)
         )
+        if post_task is not None:
+            self.tasks_post_actions[user_id] = post_task
+
         return True
 
     async def _kill_script(self, update: Update, script_name: str) -> bool:
