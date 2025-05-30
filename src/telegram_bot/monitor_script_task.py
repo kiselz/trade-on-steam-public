@@ -1,8 +1,8 @@
 import asyncio
 import logging
-from utils import is_script_running
 from typing import Optional, Awaitable, Callable
 from telegram import Bot
+from ..utils import is_script_running
 
 logger = logging.getLogger(__name__)
 # 2nd argument:  chat_id
@@ -17,7 +17,7 @@ class MonitorTask:
         self._bot = bot
         self._post_action = post_action
 
-    async def start_polling(self,chat_id: int) -> None:
+    async def start_polling(self, chat_id: int) -> None:
         """Monitor the script until it completes and notify the user."""
         try:
             while is_script_running(self._script_name):
