@@ -70,6 +70,9 @@ def refresh_db(start_index: int):
         db.add_tm_market_sell_orders(hash_name, offers, ts)
     
         min_prices[hash_name] = offers[0]['price']
+
+    # release the memory
+    del tm_offers
     
     print('Saving tm sell history')
     hash_names = db.get_hash_names()

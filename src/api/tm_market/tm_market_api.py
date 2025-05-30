@@ -113,6 +113,9 @@ class TmMarketApi():
                 elif r.status_code == 404:
                     # no item was found on old market design
                     return None
+                elif r.status_code == 500:
+                    print(f'tm market api response has 500 status code')
+                    time.sleep(3)
                 else:
                     r.raise_for_status()
             except ProxyError as e:
