@@ -203,7 +203,7 @@ class Database:
         return row[0]
 
     def get_steam_market_last_updated(self) -> datetime:
-        query = 'SELECT last_updated FROM steam_market ORDER BY last_updated LIMIT 1'
+        query = 'SELECT last_updated FROM steam_market ORDER BY last_updated DESC LIMIT 1'
         self.cur.execute(query, )
         row = self.cur.fetchone()
         if row is None:
@@ -538,7 +538,7 @@ class Database:
             tm_market.dates_24h, tm_market.dates_72h, tm_market.dates_7d, \
             tm_market.supply_count_inaccuracy, tm_market.last_updated \
             FROM steam_market \
-            LEFT JOIN tm_market ON steam_market.market_hash_name = tm_market.market_hash_name \
+            INNER JOIN tm_market ON steam_market.market_hash_name = tm_market.market_hash_name \
             WHERE steam_market.last_week_price_change {comparison_str} \
             ORDER BY tm_market.last_updated desc'
         )   

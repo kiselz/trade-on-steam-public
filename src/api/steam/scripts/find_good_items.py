@@ -330,7 +330,7 @@ def find_falling_items():
     # print(len(falling_items_list))
 
     def has_bad_roi_last_month(entry: dict):
-        return len(entry['roi'] >= 4) and \
+        return len(entry['roi']) >= 4 and \
                (entry['roi'][-1] < 0 and entry['roi'][-2] < 0 and \
                entry['roi'][-3] < 0 and entry['roi'][-4] < 0)
     falling_items_list = list(filter(has_bad_roi_last_month, falling_items_list))

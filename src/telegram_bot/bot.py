@@ -108,7 +108,7 @@ class TelegramBot:
         """Monitor the script until it completes and notify the user."""
         try:
             while is_script_running(script_name):
-                await asyncio.sleep(30)  # Check every 30 seconds
+                await asyncio.sleep(10)  # Check every 10 seconds
                 
             # Script has completed
             await self.bot.send_message(
