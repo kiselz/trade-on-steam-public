@@ -5,7 +5,7 @@ from ..exceptions import TooMuchRequestsException
 from ....utils import measure_time
 from datetime import datetime
 from typing import Optional
-from .find_good_items import run as find_good_items_run
+from .find_good_items import main as find_good_items_main
 import time
 import argparse
 import traceback
@@ -230,4 +230,4 @@ if __name__ == "__main__":
     #     exit(1)
     
     start_threads(4, start_index, end_index)
-    # find_good_items_run()
+    # find_good_items_main()
