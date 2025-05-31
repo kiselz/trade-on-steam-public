@@ -26,7 +26,7 @@ class TelegramBot:
         self.authorized_users: Set[int] = set()  # Store authorized user IDs
         self.bot = Bot(token=self.bot_token)
         self.application = Application.builder().token(self.bot_token).build()
-        self.monitoring_tasks: Dict[int, asyncio.Task] = {}  # Store monitoring tasks by user ID
+        self.monitoring_tasks: Dict[int, Dict[str, asyncio.Task]] = {}  # Store monitoring tasks by user ID
 
         self.db = Database()
         
@@ -219,13 +219,15 @@ class TelegramBot:
         
         # Start monitoring the script
         user_id = update.message.from_user.id
-        if user_id in self.monitoring_tasks:
-            self.monitoring_tasks[user_id].cancel()
+        if user_id not in self.monitoring_tasks:
+            self.monitoring_tasks[user_id] = {}
 
-        task = MonitorTask(self.bot, script_name, post_action)
-        self.monitoring_tasks[user_id] = asyncio.create_task(
-                task.start_polling(update.message.chat_id)
-        )
+        if script_name in self.monitoring_tasks[user_id]:
+            self.monitoring_tasks[user_id][script_name].cancel()
+
+        task = MonitorTask(self.bot, script_name, post_action).create_task(update.message.chat_id)
+        self.monitoring_tasks[user_id][script_name] = task
+
         return True
 
     async def _kill_script(self, update: Update, script_name: str) -> bool:

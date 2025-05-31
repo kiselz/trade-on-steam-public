@@ -43,3 +43,7 @@ class MonitorTask:
             # do the post action if defined
             if self._post_action is not None:
                 await self._post_action(self._bot, chat_id)
+    
+    def create_task(self, chat_id: int) -> asyncio.Task:
+        return asyncio.create_task(self.start_polling(chat_id))
+
