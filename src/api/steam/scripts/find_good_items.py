@@ -385,7 +385,7 @@ def find_good_items_from_low_valued_skins():
         initial_items[hash_name] = {}
         initial_items[hash_name]['market_hash_name'] = hash_name
 
-        initial_items[hash_name]['steam_market_url'] = steam_market_info[1] 
+        initial_items[hash_name]['steam_market_url'] = steam_market_info[3] 
         initial_items[hash_name]['steam_market_last_week_avg_price'] = steam_market_info[1]
         initial_items[hash_name]['steam_market_last_week_sale_amount'] = steam_market_info[2]
         initial_items[hash_name]['steam_market_last_week_price_change'] = steam_market_info[6]
