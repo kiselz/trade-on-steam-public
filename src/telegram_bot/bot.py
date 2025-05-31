@@ -36,11 +36,15 @@ class TelegramBot:
         self.application.add_handler(CommandHandler("find_steam_good_items", self.find_steam_good_items_command))
         self.application.add_handler(CommandHandler("auto_buy_lis_skins_tm", self.auto_buy_lis_skins_tm_command))
         self.application.add_handler(CommandHandler("restart_tm_auto_selling", self.restart_tm_auto_selling_command))
+        self.commands = [
+            ('/start', 'Show the welcome message'),
+            ('/refresh_steam_db', 'Start refreshing steam market table'),
+            ('/find_steam_good_items', 'Find good steam items'),
+            ('/auto_buy_lis_skins_tm', 'Auto buy skins on lis skins for selling on tm'),
+            ('/restart_tm_auto_selling', 'Restart tm auto selling'),
+        ]
 
-        # add menu button commands
-        self.menu_button_commands = MenuButtonDefault()
 
-        
     async def start_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         """Handle the /start command."""
         if not update.effective_chat or not update.message:
@@ -56,10 +60,10 @@ class TelegramBot:
             # Check if the username matches the authorized one
             if user.username and user.username == self.authorized_username:
                 self.authorized_users.add(user.id)
+                await self._set_menu_commands()
                 await update.message.reply_text(
                     messages.WELCOME_NEW_USER
                 )
-                await user.set_menu_button(self.menu_button_commands)
             else:
                 logger.warning(f"Unauthorized access attempt from user {user.username} (ID: {user.id})")
                 await update.message.reply_text(messages.UNAUTHORIZED_ACCESS)
@@ -116,7 +120,6 @@ class TelegramBot:
             logger.error(f"Failed to start steam_find_good_items script: {e}")
             await update.message.reply_text(f"Failed to start steam_find_good_items: {str(e)}")
 
-        await update.message.from_user.set_menu_button(self.menu_button_commands)
 
     async def auto_buy_lis_skins_tm_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         """Handle the /auto_buy_lis_skins_tm command."""
@@ -145,7 +148,6 @@ class TelegramBot:
             logger.error(f"Failed to start lis_skins_tm_auto_buying script: {e}")
             await update.message.reply_text(f"Failed to start lis_skins_tm_auto_buying: {str(e)}")
 
-        await update.message.from_user.set_menu_button(self.menu_button_commands)
 
     async def restart_tm_auto_selling_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         """Handle the /restart_tm_auto_selling command."""
@@ -168,7 +170,6 @@ class TelegramBot:
             logger.error(f"Failed to restart tm auto selling script: {e}")
             await update.message.reply_text(f"Failed to restart tm auto selling script: {str(e)}")
 
-        await update.message.from_user.set_menu_button(self.menu_button_commands)
 
 
     def run(self):
@@ -179,6 +180,9 @@ class TelegramBot:
         """Run the bot asynchronously."""
         return self.application.run_polling() 
         
+    async def _set_menu_commands(self):
+        await self.bot.set_my_commands(self.commands)
+
 
     async def _start_script(self, update: Update, script_name: str, post_action: Optional[PostAction]) -> bool:
         """Start the script and monitor its completion."""
