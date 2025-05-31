@@ -3,6 +3,7 @@ Welcome to Steam Trade Bot!
 
 Available commands:
 /refresh_steam_db - Refresh Steam database
+/find_steam_low_valued_skins - Find Steam Low Valued Skins
 /find_steam_good_items - Find Steam Good Items
 /auto_buy_lis_skins_tm - Buy Skins On Lis-Skins To Sell Them On TM
 /restart_tm_auto_selling - Restart Tm Market Auto Selling Script
@@ -13,6 +14,7 @@ Welcome back to Steam Trade Bot!
 
 Available commands:
 /refresh_steam_db - Refresh Steam Database
+/find_steam_low_valued_skins - Find Steam Low Valued Skins
 /find_steam_good_items - Find Steam Good Items
 /auto_buy_lis_skins_tm - Buy Skins On Lis-Skins To Sell Them On TM
 /restart_tm_auto_selling - Restart Tm Market Auto Selling Script
