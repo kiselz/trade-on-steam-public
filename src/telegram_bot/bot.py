@@ -2,7 +2,7 @@ import logging
 import asyncio
 import src.telegram_bot.messages as messages
 from typing import Optional, Set, Dict, Callable
-from telegram import Bot, Update, Message, User, MenuButtonCommands
+from telegram import Bot, Update, Message, User, MenuButtonDefault
 from telegram.ext import Application, CommandHandler, ContextTypes
 from telegram.error import TelegramError
 from datetime import datetime
@@ -38,7 +38,7 @@ class TelegramBot:
         self.application.add_handler(CommandHandler("restart_tm_auto_selling", self.restart_tm_auto_selling_command))
 
         # add menu button commands
-        self.menu_button_commands = MenuButtonCommands()
+        self.menu_button_commands = MenuButtonDefault()
 
         
     async def start_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
