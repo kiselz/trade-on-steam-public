@@ -61,7 +61,7 @@ class SteamApi:
             else:
                 self.proxies_handler = ProxiesHandler()
                 self.proxy = self.proxies_handler.get_current_proxy()
-            proxies_dict['proxies'] = self.proxy
+            proxies_dict['proxy'] = self.proxy
 
         self.client = httpx.Client(headers=self.headers, **proxies_dict)
         self.raise_request_exception = raise_request_exception
@@ -166,7 +166,7 @@ class SteamApi:
 
     def set_new_proxies(self):
         self.proxy = self.proxies_handler.get_next_proxy()
-        self.client = httpx.Client(headers=self.headers, proxies=self.proxy, cookies=self.cookie_jar)
+        self.client = httpx.Client(headers=self.headers, proxy=self.proxy, cookies=self.cookie_jar)
 
     def refresh_cookie(self, force: bool = False):
         self.cookie_jar = get_cookies(self.nickname, force)
