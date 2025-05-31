@@ -35,6 +35,7 @@ class TelegramBot:
         self.application.add_handler(CommandHandler("refresh_steam_db", self.refresh_steam_db_command))
         self.application.add_handler(CommandHandler("find_steam_good_items", self.find_steam_good_items_command))
         self.application.add_handler(CommandHandler("auto_buy_lis_skins_tm", self.auto_buy_lis_skins_tm_command))
+        self.application.add_handler(CommandHandler("restart_tm_auto_selling", self.restart_tm_auto_selling_command))
         
     async def start_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         """Handle the /start command."""
@@ -67,6 +68,10 @@ class TelegramBot:
         """Handle the /refresh_steam_db command."""
         if not update.effective_chat or not update.message or not update.message.from_user:
             return
+
+        if is_script_running('steam_refresh_db.sh') or is_script_running('src.api.steam.scripts.refresh_db'):
+            await update.message.reply_text("Cant start refreshing of stea market table, refreshing process is still running")
+            return
             
         if not self._is_authorized(update.message.from_user.id):
             await update.message.reply_text(messages.UNAUTHORIZED_ACCESS)
@@ -83,7 +88,7 @@ class TelegramBot:
         if not update.effective_chat or not update.message or not update.message.from_user:
             return
 
-        if is_script_running('steam_refresh_db.sh'):
+        if is_script_running('steam_find_good_items.sh') or is_script_running('src.api.steam.scripts.find_good_items'):
             await update.message.reply_text("Cant start finding good items, refreshing process is still running")
             return
             
@@ -111,7 +116,7 @@ class TelegramBot:
         if not update.effective_chat or not update.message or not update.message.from_user:
             return
 
-        if is_script_running('lis_skins_tm_auto_buying.sh'):
+        if is_script_running('lis_skins_tm_auto_buying.sh') or is_script_running('src.api.lis_skins.scripts.auto_buying_for_tm'):
             await update.message.reply_text("Cant start auto buying on lis skins, the script is already running")
             return
             
@@ -133,6 +138,28 @@ class TelegramBot:
             logger.error(f"Failed to start lis_skins_tm_auto_buying script: {e}")
             await update.message.reply_text(f"Failed to start lis_skins_tm_auto_buying: {str(e)}")
 
+    async def restart_tm_auto_selling_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+        """Handle the /restart_tm_auto_selling command."""
+        if not update.effective_chat or not update.message or not update.message.from_user:
+            return
+            
+        if not self._is_authorized(update.message.from_user.id):
+            await update.message.reply_text(messages.UNAUTHORIZED_ACCESS)
+            return
+            
+        try:
+            await self._kill_script(update, "tm_market_auto_selling.sh")
+            # if i started the script by myself, the first kill will not work,
+            # as there will be only 2 processes: uv run -m ... and python3 -m ...,
+            # while if i run it with self._start_script there are 3 processes: 
+            # /bin/bash -c ... + 2 same mentioned above processes
+            await self._kill_script(update, "src.api.tm_market_auto_selling")
+            await self._start_script(update, "tm_market_auto_selling.sh", None)
+        except Exception as e:
+            logger.error(f"Failed to restart tm auto selling script: {e}")
+            await update.message.reply_text(f"Failed to restart tm auto selling script: {str(e)}")
+
+
     def run(self):
         """Run the bot."""
         self.application.run_polling()
@@ -142,11 +169,10 @@ class TelegramBot:
         return self.application.run_polling() 
         
 
-
     async def _start_script(self, update: Update, script_name: str, post_action: Optional[PostAction]) -> bool:
         """Start the script and monitor its completion."""
         if is_script_running(script_name):
-            await update.message.reply_text(f"Script '{script_name}' is already running.")
+            await update.message.reply_text(f"Script '{script_name}' is already running, no need to start it")
             return False
         
         if not run_script(script_name):
@@ -171,14 +197,14 @@ class TelegramBot:
         Kill the given script if it's running
         """
         if not is_script_running(script_name):
-            await update.message.reply_text(f"Script '{script_name}'")
+            logger.info(f"Script '{script_name}' is not running, cant kill it")
             return False
         
         if kill_script(script_name):
-            await update.message.reply_text(f"Script '{script_name}' was successfully killed")
+            logger.info(f"Script '{script_name}' was successfully killed")
             return True
         else:
-            await update.message.reply_text(f"Script '{script_name}' wasn't killed, probably it's not running")
+            logger.info(f"Script '{script_name}' wasn't killed, probably it's not running")
             return False
 
         

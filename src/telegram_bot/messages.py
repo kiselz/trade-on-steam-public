@@ -5,6 +5,7 @@ Available commands:
 /refresh_steam_db - Refresh Steam database
 /find_steam_good_items - Find Steam Good Items
 /auto_buy_lis_skins_tm - Buy Skins On Lis-Skins To Sell Them On TM
+/restart_tm_auto_selling - Rest Tm Market Auto Selling Script
 """
 
 WELCOME = """
@@ -14,6 +15,7 @@ Available commands:
 /refresh_steam_db - Refresh Steam Database
 /find_steam_good_items - Find Steam Good Items
 /auto_buy_lis_skins_tm - Buy Skins On Lis-Skins To Sell Them On TM
+/restart_tm_auto_selling - Rest Tm Market Auto Selling Script
 """
 
 UNAUTHORIZED_ACCESS = """
