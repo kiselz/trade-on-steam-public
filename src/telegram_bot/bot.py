@@ -33,12 +33,14 @@ class TelegramBot:
         # Add command handlers
         self.application.add_handler(CommandHandler("start", self.start_command))
         self.application.add_handler(CommandHandler("refresh_steam_db", self.refresh_steam_db_command))
+        self.application.add_handler(CommandHandler("find_steam_low_valued_skins", self.find_steam_low_valued_skins_command))
         self.application.add_handler(CommandHandler("find_steam_good_items", self.find_steam_good_items_command))
         self.application.add_handler(CommandHandler("auto_buy_lis_skins_tm", self.auto_buy_lis_skins_tm_command))
         self.application.add_handler(CommandHandler("restart_tm_auto_selling", self.restart_tm_auto_selling_command))
         self.commands = [
             ('/start', 'Show the welcome message'),
             ('/refresh_steam_db', 'Start refreshing steam market table'),
+            ('/find_steam_low_valued_skins', 'Find low valued steam items'),
             ('/find_steam_good_items', 'Find good steam items'),
             ('/auto_buy_lis_skins_tm', 'Auto buy skins on lis skins for selling on tm'),
             ('/restart_tm_auto_selling', 'Restart tm auto selling'),
@@ -170,6 +172,25 @@ class TelegramBot:
             logger.error(f"Failed to restart tm auto selling script: {e}")
             await update.message.reply_text(f"Failed to restart tm auto selling script: {str(e)}")
 
+
+    async def find_steam_low_valued_skins_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+        """Handle the /find_steam_low_valued_skins command."""
+        if not update.effective_chat or not update.message or not update.message.from_user:
+            return
+            
+        if not self._is_authorized(update.message.from_user.id):
+            await update.message.reply_text(messages.UNAUTHORIZED_ACCESS)
+            return
+
+        if is_script_running('steam_find_low_valued_skins.sh'):
+            await update.message.reply_text("Cant start finding low valued skins, the script is already running")
+            return
+
+        try:
+            await self._start_script(update, "steam_find_low_valued_skins.sh", None)
+        except Exception as e:
+            logger.error(f"Failed to start steam_find_low_valued_skins script: {e}")
+            await update.message.reply_text(f"Failed to start steam_find_low_valued_skins: {str(e)}")
 
 
     def run(self):
