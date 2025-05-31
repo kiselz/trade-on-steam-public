@@ -1,10 +1,10 @@
-from concurrent.futures.process import ProcessPoolExecutor
 from ....db.db import Database
 from ...tm_market.tm_market_api import TmMarketApi
 from ...steam.steam_api import SteamApi
 from datetime import datetime, timedelta
 from ....utils import save_json, open_json, get_last_modification_date
 from ..enums import AppIds
+from typing import Optional
 import concurrent.futures
 
 
@@ -190,7 +190,7 @@ def filter_items_roi_history(filter_item_conditions):
     save_json(filtered_good_items, 'api/steam/info/filtered_items_roi_history.json')
  
 
-def find_falling_items():
+def find_good_items(initial_items: Optional[dict] = None):
     """
     Find good items that are worth buying for selling on tm market \n
     I'm assuming all data in db are up-to-date \n
@@ -204,8 +204,9 @@ def find_falling_items():
     tm_market = TmMarketApi(create_cloud_scraper=True)
     steam = SteamApi()
 
-    print('Getting all falling items (it should take some time)')
-    falling_items = db.get_items('falling')
+    if initial_items is None:
+        print('Getting all falling items (it should take some time)')
+        initial_items = db.get_items('falling')
 
     # modif_date = get_last_modification_date('src/api/steam/info/items_roi_history.json')
     # print(f'item roi history last modification date: {modif_date}')
@@ -223,7 +224,7 @@ def find_falling_items():
     # } 
 
     print('calculating price changes on tm market')
-    for hash_name, entry in falling_items.items():
+    for hash_name, entry in initial_items.items():
         # del entry['tm_market_sell_orders']
 
         sale_history = db.get_tm_sell_history(hash_name)
@@ -246,11 +247,11 @@ def find_falling_items():
 
         entry['tm_market_last_week_price_change'] = last_week_price_change
 
-    for hash_name, entry in falling_items.items():
+    for hash_name, entry in initial_items.items():
         date = datetime.fromtimestamp(entry['tm_market_last_updated'])
         entry['tm_market_last_updated']  = str(date)
 
-    save_json(falling_items, 'api/steam/info/all_falling_items.json')
+    save_json(initial_items, 'api/steam/info/all_falling_items.json')
 
     """
     the goal is to make sure that an item is 'not so often' sold on tm market,
@@ -283,14 +284,14 @@ def find_falling_items():
                                             # entry['roi'][-3] < 0 and entry['roi'][-4] < 0) and \
                                             # has_positive_roi(entry['roi'])
     
-    falling_items = {
-                    hash_name: entry for hash_name, entry in falling_items.items() \
+    initial_items = {
+                    hash_name: entry for hash_name, entry in initial_items.items() \
                     if include_item_conditions(entry)
     } 
     # print(f'len of falling items: {len(falling_items)}')
 
     falling_items_list = []
-    for hash_name, entry in falling_items.items():
+    for hash_name, entry in initial_items.items():
        falling_items_list.append(entry)
 
     # print(f'len of falling items list: {len(falling_items_list)}')
@@ -362,12 +363,57 @@ def find_falling_items():
     print('done, saving data to api/steam/info/falling_items.json')
     save_json(falling_items_list, 'api/steam/info/falling_items.json')
 
-def run():
+
+def find_good_items_from_low_valued_skins():
+    low_valued_skins = open_json('api/steam/info/low_valued_skins.json')
+
+    db = Database()
+    # transform into a compatible format...
+    initial_items = {}
+    for skin in low_valued_skins:
+        hash_name = skin['Hash_name']
+        steam_market_info = db.get_steam_market_info(hash_name)
+        tm_market_info = db.get_tm_market_info(hash_name)
+
+        if tm_market_info is None:
+            print(f'no tm market info for {hash_name}')
+            continue
+        if steam_market_info is None:
+            print(f'no steam market info for {hash_name}')
+            continue
+
+        initial_items[hash_name] = {}
+        initial_items[hash_name]['market_hash_name'] = hash_name
+
+        initial_items[hash_name]['steam_market_url'] = steam_market_info[1] 
+        initial_items[hash_name]['steam_market_last_week_avg_price'] = steam_market_info[1]
+        initial_items[hash_name]['steam_market_last_week_sale_amount'] = steam_market_info[2]
+        initial_items[hash_name]['steam_market_last_week_price_change'] = steam_market_info[6]
+        initial_items[hash_name]['steam_market_last_month_avg_price'] = steam_market_info[7]
+        initial_items[hash_name]['steam_market_last_month_sale_amount'] = steam_market_info[8]
+        initial_items[hash_name]['steam_market_last_month_price_change'] = steam_market_info[9]
+
+        initial_items[hash_name]['tm_market_url'] = tm_market_info[5]
+        initial_items[hash_name]['tm_market_daily_sale_rate'] = tm_market_info[3]
+        initial_items[hash_name]['tm_market_supply_24h'] = tm_market_info[7]
+        initial_items[hash_name]['tm_market_supply_72h'] = tm_market_info[8]
+        initial_items[hash_name]['tm_market_supply_7d'] = tm_market_info[9]
+        initial_items[hash_name]['tm_market_dates_24h'] = tm_market_info[10]
+        initial_items[hash_name]['tm_market_dates_72h'] = tm_market_info[11]
+        initial_items[hash_name]['tm_market_dates_7d'] = tm_market_info[12]
+        initial_items[hash_name]['tm_market_supply_count_inaccuracy'] = tm_market_info[13]
+        initial_items[hash_name]['tm_market_last_updated'] = tm_market_info[2]
+
+    find_good_items(initial_items)
+
+def main():
     # get_items_roi_history(730)
-    find_falling_items()
+    # find_good_items()
+    find_good_items_from_low_valued_skins()
+
 
 if __name__ == "__main__":
-    run()
+    main()
 
     """
     week_count = 5
