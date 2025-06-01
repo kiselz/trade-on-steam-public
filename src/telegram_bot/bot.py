@@ -167,7 +167,7 @@ class TelegramBot:
             # while if i run it with self._start_script there are 3 processes: 
             # /bin/bash -c ... + 2 same mentioned above processes
             await self._kill_script(update, "src.api.tm_market_auto_selling")
-            await self._start_script(update, "tm_market_auto_selling.sh", None)
+            await self._start_script(update, "tm_market_auto_selling.sh", None, False)
         except Exception as e:
             logger.error(f"Failed to restart tm auto selling script: {e}")
             await update.message.reply_text(f"Failed to restart tm auto selling script: {str(e)}")
@@ -205,7 +205,11 @@ class TelegramBot:
         await self.bot.set_my_commands(self.commands)
 
 
-    async def _start_script(self, update: Update, script_name: str, post_action: Optional[PostAction]) -> bool:
+    async def _start_script(self, 
+                            update: Update, script_name: str, 
+                            post_action: Optional[PostAction],
+                            monitor_completion: bool = True
+                            ) -> bool:
         """Start the script and monitor its completion."""
         if is_script_running(script_name):
             await update.message.reply_text(f"Script '{script_name}' is already running, no need to start it")
@@ -225,8 +229,9 @@ class TelegramBot:
         if script_name in self.monitoring_tasks[user_id]:
             self.monitoring_tasks[user_id][script_name].cancel()
 
-        task = MonitorTask(self.bot, script_name, post_action).create_task(update.message.chat_id)
-        self.monitoring_tasks[user_id][script_name] = task
+        if monitor_completion:
+            task = MonitorTask(self.bot, script_name, post_action).create_task(update.message.chat_id)
+            self.monitoring_tasks[user_id][script_name] = task
 
         return True
 
