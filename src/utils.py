@@ -109,12 +109,13 @@ def run_script(script_name: str) -> bool:
         return False
 
 def kill_script(script_name: str) -> bool:
+    did_kill = False
     for proc in psutil.process_iter(['pid', 'name', 'cmdline']):
         try:
             if proc.info['cmdline'] and script_name in ' '.join(proc.info['cmdline']):
                 # that's one to kill
                 proc.kill()
-                return True
+                did_kill = True
         except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
             pass
-    return False
+    return did_kill
