@@ -166,7 +166,7 @@ class TelegramBot:
             # as there will be only 2 processes: uv run -m ... and python3 -m ...,
             # while if i run it with self._start_script there are 3 processes: 
             # /bin/bash -c ... + 2 same mentioned above processes
-            await self._kill_script(update, "src.api.tm_market_auto_selling")
+            await self._kill_script(update, "src.api.tm_market.scripts.auto_selling")
             await self._start_script(update, "tm_market_auto_selling.sh", None, False)
         except Exception as e:
             logger.error(f"Failed to restart tm auto selling script: {e}")
