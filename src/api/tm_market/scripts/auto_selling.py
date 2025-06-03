@@ -93,9 +93,9 @@ def check(items_status):
             print(f'{hash_name} not in tm market price list')
             continue
         
-        # sell_orders = tm_market.get_item_sell_orders(platform, hash_name)
-        # lowest_price = sell_orders[0]['price']
-        lowest_price = price_list[hash_name]
+        sell_orders = tm_market.get_item_sell_orders(platform, hash_name)
+        lowest_price = sell_orders[0]['price']
+        lowest_price = min(price_list[hash_name], lowest_price)
         min_sell_price = item['min_sell_price']
 
         # sellable, not on sale
