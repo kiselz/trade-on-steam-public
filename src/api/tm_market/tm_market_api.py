@@ -113,8 +113,8 @@ class TmMarketApi():
                 elif r.status_code == 404:
                     # no item was found on old market design
                     return None
-                elif r.status_code == 500:
-                    print(f'tm market api response has 500 status code')
+                elif r.status_code >= 500 and r.status_code <= 599:
+                    print(f'tm_market_api.make_request({kwargs}) response has 5xx status code, waiting 3 seconds and retrying again')
                     time.sleep(3)
                 else:
                     r.raise_for_status()
