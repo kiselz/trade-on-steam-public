@@ -72,6 +72,7 @@ def refresh_db(start_index: int):
         min_prices[hash_name] = offers[0]['price']
 
     # release the memory
+    tm_offers.clear()
     del tm_offers
     
     print('Saving tm sell history')
