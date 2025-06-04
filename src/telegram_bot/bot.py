@@ -10,6 +10,7 @@ from ..config import get_config
 from ..utils import run_script, is_script_running, kill_script, open_json
 from ..db.db import Database
 from .monitor_script_task import MonitorTask, PostAction
+from pathlib import Path
 
 
 logger = logging.getLogger(__name__)
@@ -186,8 +187,13 @@ class TelegramBot:
             await update.message.reply_text("Cant start finding low valued skins, the script is already running")
             return
 
+        # send back found skins as a document
+        async def send_low_valued_skins(bot: Bot, chat_id: int):
+            low_valued_skins_path = Path('src/api/steam/info/low_valued_skins.json')
+            await bot.send_document(chat_id, low_valued_skins_path)
+
         try:
-            await self._start_script(update, "steam_find_low_valued_skins.sh", None)
+            await self._start_script(update, "steam_find_low_valued_skins.sh", send_low_valued_skins)
         except Exception as e:
             logger.error(f"Failed to start steam_find_low_valued_skins script: {e}")
             await update.message.reply_text(f"Failed to start steam_find_low_valued_skins: {str(e)}")
