@@ -268,15 +268,15 @@ def find_good_items(initial_items: Optional[dict] = None):
                                             entry['steam_market_last_week_avg_price'] <= 1000000 and \
                                             entry['steam_market_last_month_sale_amount'] <= 3000 and \
                                             entry['tm_market_supply_24h'] is not None and \
-                                            entry['tm_market_supply_24h'] >= 0 and \
                                             entry['tm_market_supply_72h'] is not None and \
-                                            entry['tm_market_supply_72h'] >= 0 and \
                                             entry['tm_market_supply_7d'] is not None and \
-                                            entry['tm_market_supply_7d'] >= 0 and \
                                             entry['tm_market_supply_72h'] <= 10 and \
                                             (entry['tm_market_daily_sale_rate'] * 7 > entry['tm_market_supply_7d'] * 2) and \
                                             entry['steam_market_last_month_price_change'] <= 2 and \
                                             not entry['tm_market_supply_count_inaccuracy']
+                                            # entry['tm_market_supply_7d'] >= 0 and \
+                                            # entry['tm_market_supply_72h'] >= 0 and \
+                                            # entry['tm_market_supply_24h'] >= 0 and \
                                             # len(entry['roi']) >= 1 and \
                                             # entry['roi'][-1] < 0
                                             # entry['tm_market_daily_sale_rate'] <= 10  and \

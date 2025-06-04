@@ -150,7 +150,7 @@ def calculate_supply_order_ids(old_sell_orders: list, current_sell_orders: list)
         if order_id not in old_orders_dict:
             new_items_count += 1
     
-    return new_items_count 
+    return new_items_count - lost_items_count
 
 def calculate_supply_sell_orders_count(old_sell_orders: list, sale_history: list, new_sell_orders: list,
                                        max_sell_order_price: int):
