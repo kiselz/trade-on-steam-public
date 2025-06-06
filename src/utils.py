@@ -1,9 +1,10 @@
 import os
 import json
-from datetime import datetime
 import traceback
 import psutil
 import subprocess
+from pympler import asizeof
+from datetime import datetime
 
 def open_json(filename: str):
     dir_ = os.path.abspath(os.path.dirname(__file__))
@@ -119,3 +120,23 @@ def kill_script(script_name: str) -> bool:
         except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
             pass
     return did_kill
+
+def save_memory_dump():
+    vars = globals()
+    vars_sizes = []
+    for name, var in vars.items():
+        size = asizeof.asizeof(var)
+        pretty_size = format_size(size)
+        vars_sizes.append((name, size, pretty_size))
+
+    vars_sizes.sort(key=lambda entry: entry[1], reverse=True)
+    save_json(vars_sizes, "memory_dump.json")
+    print('saved memory dump to memory_dump.json')
+
+def format_size(size_bytes: float) -> str:
+    """Convert bytes to human readable format"""
+    for unit in ['B', 'KB', 'MB', 'GB']:
+        if size_bytes < 1024.0:
+            return f"{size_bytes:.2f} {unit}"
+        size_bytes /= 1024.0
+    return f"{size_bytes:.2f} TB"
