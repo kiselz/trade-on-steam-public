@@ -5,6 +5,7 @@ import psutil
 import subprocess
 from pympler import asizeof
 from datetime import datetime
+from typing import Any
 
 def open_json(filename: str):
     dir_ = os.path.abspath(os.path.dirname(__file__))
@@ -121,11 +122,14 @@ def kill_script(script_name: str) -> bool:
             pass
     return did_kill
 
-def save_memory_dump():
-    vars = globals()
+def save_memory_dump(vars: dict[str, Any]):
     vars_sizes = []
     for name, var in vars.items():
-        size = asizeof.asizeof(var)
+        try:
+            size = asizeof.asizeof(var)
+        except Exception as e:
+            print(f'did not manage to get size of {name}, skipping...')
+            continue
         pretty_size = format_size(size)
         vars_sizes.append((name, size, pretty_size))
 
