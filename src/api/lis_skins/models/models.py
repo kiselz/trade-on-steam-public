@@ -33,7 +33,7 @@ class PurchasedSkin(BaseModel):
 
 class Purchase(BaseModel):
     purchase_id: int
-    steam_id: str
+    steam_id: Optional[str] = None
     created_at: datetime
     custom_id: Optional[str] = None
     skins: list[PurchasedSkin]
@@ -42,8 +42,8 @@ class Purchase(BaseModel):
 class Sticker(BaseModel):
     name: str
     image: str
-    wear: int
-    slot: int
+    wear: Optional[float] = None
+    slot: Optional[int] = None
 
 class Gem(BaseModel):
     identifiers: list[str]
@@ -59,18 +59,18 @@ class Skin(BaseModel):
     unlock_at: Optional[datetime] = None
     item_class_id: str
     created_at: datetime
-    item_float: str
+    item_float: Optional[str] = None
     name_tag: Optional[str] = None
-    item_paint_index: Optional[str] = None
-    item_paint_seed: Optional[str] = None
+    item_paint_index: Optional[int] = None
+    item_paint_seed: Optional[int] = None
     stickers: Optional[list[Sticker]] = None
     gems: Optional[list[Gem]] = None
-    styles: dict[str, bool]
+    styles: Optional[dict[str, bool]] = None
     item_asset_id: Optional[str] = None
     game_id: Optional[int] = None
 
 class Pagination1(BaseModel):
-    next_cursor: str
+    next_cursor: Optional[str] = None
     per_page: int
 
 class Pagination2(BaseModel):
