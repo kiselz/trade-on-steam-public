@@ -149,7 +149,7 @@ def create_tm_market_info(db: Database,
     return tm_market_info
 
 
-def test_strategy(buy_datetime: datetime, strategy: TradingStrategy):
+def test_strategy(buy_datetime: datetime, strategy: TradingStrategy, *hash_names: str):
     """
     Test the given strategy. \n
 
@@ -160,7 +160,8 @@ def test_strategy(buy_datetime: datetime, strategy: TradingStrategy):
     db = Database()
     steam = SteamApi()
     tm = TmMarketApi()
-    hash_names = db.get_hash_names()
+    if len(hash_names) == 0:
+        hash_names = db.get_hash_names()
     items: list[ItemInfo] = []
 
     for hash_name in hash_names:
@@ -209,5 +210,7 @@ if __name__ == '__main__':
                                             # entry['roi'][-3] < 0 and entry['roi'][-4] < 0) and \
                                             # has_positive_roi(entry['roi'])
 
-    buy_datetime = datetime(year=2025, month=3, day=1)
+    buy_datetime = datetime(year=2025, month=6, day=4)
+    all_items = lambda entry: True
+    test_strategy(buy_datetime, all_items, 'StatTrak™ Glock-18 | Gold Toof (Battle-Scarred)')
 
