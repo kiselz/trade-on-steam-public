@@ -64,8 +64,21 @@ def refresh(items_status):
         hash_name = item['market_hash_name']
         if hash_name in items_status['items'].keys():
             items_status['items'][hash_name]['item_ids_on_sale'].append(item['item_id'])
-            items_status['items'][hash_name]['curr_price'] = int(item['price'] * 100)
+
+            price = item['price']
+            if type(price) == int:
+                price *= 100
+            else:
+                # parse the rubles and kopecks separately to avoid float's miscalculations
+                price_str = str(price)
+                rubles_str, kopecks_str = price_str.split('.')
+                # 151.1 - it is 10 kopecks, not 1 kopeck
+                kopecks = int(kopecks_str) if len(kopecks_str) == 2 else int(kopecks_str) * 10
+                price = int(rubles_str) * 100 + kopecks
+
+            items_status['items'][hash_name]['curr_price'] = price
             items_status['items'][hash_name]['status'] = 3
+    print(items_status)
 
 def check(items_status):
     """
