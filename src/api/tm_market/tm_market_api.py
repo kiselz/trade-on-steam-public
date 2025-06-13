@@ -13,7 +13,7 @@ from playwright.sync_api._generated import Route
 from playwright.sync_api._generated import Request
 from playwright.sync_api._generated import Response
 from asyncio.exceptions import CancelledError
-from typing import Literal, Generator
+from typing import Literal, Generator, Optional
 from waiting import wait
 from urllib.parse import quote
 from requests.exceptions import ProxyError
@@ -22,6 +22,7 @@ from ..steam.steam_api import SteamApi
 from ..steam.enums import AppIds, Currency
 from datetime import datetime, timedelta
 from ...utils import save_json, open_json
+from .enums import Phase
 
 
 CSGO_API_URL = 'https://market.csgo.com/api/'
@@ -1420,7 +1421,73 @@ class TmMarketApi():
             return r['token']
         else:
             raise Exception(f'did not manage to get ws token, response: {r}')
+    
+    def get_buy_orders(self, game: str, page: int = 0):
+        """
+        docs: https://market.csgo.com/en/api/content/orders#get-orders
+        """
+        url = self.get_api_url(game) + '/get-orders'
+        query = {
+            'page': page,
+        }
+        r = self.make_request(url=url, method='get', params=query)
+        return r
 
+    def set_buy_order(
+            self, 
+            game: str,
+            hash_name: str, 
+            count: int, 
+            price: int, 
+            phase: Optional[Phase],
+            partner_id : Optional[str],
+            token_id: Optional[str],
+        ):
+        """
+        docs: https://market.csgo.com/en/api/content/orders#set-order
+        """
+        url = self.get_api_url(game) + '/set-order'
+        query = {
+            'market_hash_name': hash_name,
+            'count': count,
+            'price': price,
+        }
+        if phase is not None:
+            query['phase'] = phase.name
+        if partner_id is not None:
+            query['partner'] = partner_id
+        if token_id is not None:
+            query['token'] = token_id
+        r = self.make_request(url=url, method='get', params=query)
+        return r
+
+    def get_buy_orders_log(
+            self,
+            game: str,
+            page: int = 0,
+        ):
+        """
+        docs: https://market.csgo.com/en/api/content/orders#get-orders
+        """
+        url = self.get_api_url(game) + '/get-orders-log'
+        query = {
+            'page': page,
+        }
+
+        r = self.make_request(url=url, method='get', params=query)
+        return r
+
+    def delete_buy_orders(
+            self,
+            game: str,
+        ):
+        """
+        docs: https://market.csgo.com/en/api/content/orders#delete-orders
+        """
+        url = self.get_api_url(game) + '/delete-orders'
+        r = self.make_request(url=url, method='get')
+        return r
+        
     def save_names_dict(self):
         url = self.get_api_url('csgo') + '/dictionary/names.json'
 
