@@ -47,6 +47,7 @@ def auto_buy_for_tm(username: str):
         if steam_last_week_avg_price is None:
             print(f'no steam last week avg price was found in db for "{hash_name}"')
             continue
+        steam_last_week_avg_price *= 10 # convert to 1/10th of a cent
 
         # get the last saved orders
         tm_sell_orders_id = db.get_tm_sell_orders(hash_name, 1)[0]
@@ -75,7 +76,7 @@ def auto_buy_for_tm(username: str):
             if price > balance:
                 print(f'[{hash_name}] not enough balance to buy the skin (price = {price}, balance = {balance})')
                 break
-            price *= 100 * USD_TO_RUB_RATE # convert to cents and then to kopecks
+            price *= 1000 # convert to 1/10th of a cent
 
             # for which price I would like to sell the item on tm market
             tm_sell_target_price = price * 1.2
@@ -109,8 +110,8 @@ def auto_buy_for_tm(username: str):
         if buy_count != 0:
             lis_skins_url = LisSkins.get_market_url(hash_name, AppIds.CSGO)
             tm_market_url = TmMarketApi.get_market_url(AppIds.CSGO.value, hash_name)
-            avg_buy_price = total_buy_price / buy_count
-            tm_sell_price = (avg_buy_price * 1.2)
+            avg_buy_price = int(total_buy_price / buy_count / 10)
+            tm_sell_price = int(avg_buy_price * 1.2)
             skin_info = {
                     'hash_name': hash_name,
                     'avg_buy_price': avg_buy_price,
@@ -120,8 +121,8 @@ def auto_buy_for_tm(username: str):
                     'tm_url': tm_market_url
             }
             purchased_skins_info.append(skin_info)
-            update_trading_item(hash_name, AppIds.CSGO, f'{avg_buy_price:.2f}', lis_skins_url, 
-                                f'{tm_sell_price:2f}', tm_market_url, 'lis_skins-tm_market', username)
+            update_trading_item(hash_name, AppIds.CSGO, f'{avg_buy_price}', lis_skins_url, 
+                                f'{tm_sell_price}', tm_market_url, 'lis_skins-tm_market', username)
             print(f'bought {hash_name}, avg price = {avg_buy_price}, buy count = {buy_count}')
     
     # TODO: what if I buy a locked skin? Obviously a tradeoffer can't be created...

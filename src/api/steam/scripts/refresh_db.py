@@ -110,7 +110,7 @@ def refresh_info_worker(worker_index: int, hash_names: list,
         try_count = 0
         while True:
             try:
-                sale_info = get_item_sale_info_v1(steam, hash_name)
+                sale_info = get_item_sale_info_v2(steam, hash_name)
                 break
             except TooMuchRequestsException as e:
                 traceback.print_exc()

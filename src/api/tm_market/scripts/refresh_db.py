@@ -4,6 +4,7 @@ from ..tm_market_api import TmMarketApi
 from .analyze_tm_market import calculate_supply_order_ids, calculate_supply_asset_ids
 from ....db.db import Database
 from datetime import datetime
+from ....utils import save_memory_dump
 import argparse
 import time
 
@@ -24,7 +25,7 @@ def refresh_db(start_index: int):
     # db_all_sell_orders = db.get_all_tm_sell_orders()
     
     print(f'Getting all offers on tm market')
-    tm_offer_keys_mapping, tm_offers = tm_market.get_all_offers(AppIds.CSGO, Currency.RUB)
+    tm_offer_keys_mapping, tm_offers = tm_market.get_all_offers(AppIds.CSGO, Currency.USD)
     
     print('Calculating item supplies')
     for hash_name, offers in tm_offers.items():
@@ -71,10 +72,15 @@ def refresh_db(start_index: int):
     
         min_prices[hash_name] = offers[0]['price']
 
+    # print('before realing memory')
+    # input('press enter to continue')
     # release the memory
     tm_offers.clear()
     del tm_offers
+    # print('after realing memory')
+    # input('press enter to continue')
     
+    dumped_memory = False
     print('Saving tm sell history')
     hash_names = db.get_hash_names()
     for index, hash_name in enumerate(hash_names):
@@ -111,9 +117,13 @@ def refresh_db(start_index: int):
             print(f'sell price = {sell_price}')
             print(f'ts = {ts}')
 
+
+        if not dumped_memory:
+            save_memory_dump(locals())
+            dumped_memory = True
+
         print(f'[{index + 1}/{len(hash_names)}] Added the information about {hash_name} to db')
 
-    
     end_time = datetime.now()
     work_time_seconds = (end_time - start_time).total_seconds()
     work_time_hours = int(work_time_seconds / 3600) 

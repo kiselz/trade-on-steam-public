@@ -113,12 +113,12 @@ def get_trading_items(tracking_id: str = ''):
         account = row[3]
         
         buy_price = row[4].replace(',', '').split()[0]
-        buy_price = int(float(buy_price) * 100)
+        buy_price = int(buy_price) * 10
         # buy_price_currency = row[4].split()[1]
         buy_place = row[6]
         
         sell_price = row[7].replace(',', '').split()[0]
-        sell_price = int(float(sell_price) * 100)
+        sell_price = int(sell_price) * 10
         # sell_price_currency = row[7].split()[1]
         sell_place = row[9]
 

@@ -59,7 +59,8 @@ class TmMarketApi():
             print(f'[{self.account}] access token: {self.access_token}')
 
         if create_cloud_scraper:
-            self.scraper = cloudscraper.create_scraper(ssl_context=ssl._create_unverified_context())
+            # self.scraper = cloudscraper.create_scraper(ssl_context=ssl._create_unverified_context())
+            self.scraper = cloudscraper.create_scraper()
     
 
     def make_request(self, get_json=True, put_api_key=True, use_cloud_scraper=False,
@@ -243,7 +244,7 @@ class TmMarketApi():
 
         js = self.make_request(url=url, method='get', put_api_key=False)
         if format_response:
-            price_table = {item['market_hash_name']: int(float(item['price']) * 100) for item in js['items']}
+            price_table = {item['market_hash_name']: int(item['price'].replace('.', '')) for item in js['items']}
             return price_table
         else:
             return js

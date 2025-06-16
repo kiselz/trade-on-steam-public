@@ -67,18 +67,21 @@ def refresh(items_status):
 
             price = item['price']
             if type(price) == int:
-                price *= 100
+                price *= 1000
             else:
-                # parse the rubles and kopecks separately to avoid float's miscalculations
+                # parse the whole and fractional parts separately to avoid float's miscalculations
                 price_str = str(price)
-                rubles_str, kopecks_str = price_str.split('.')
-                # 151.1 - it is 10 kopecks, not 1 kopeck
-                kopecks = int(kopecks_str) if len(kopecks_str) == 2 else int(kopecks_str) * 10
-                price = int(rubles_str) * 100 + kopecks
+                whole_str, fractional_str = price_str.split('.')
+                if len(fractional_str) == 1:
+                    fractional = int(fractional_str) * 100
+                elif len(fractional_str) == 2:
+                    fractional = int(fractional_str) * 10
+                else:
+                    fractional = int(fractional_str)
+                price = int(whole_str) * 1000 + fractional
 
             items_status['items'][hash_name]['curr_price'] = price
             items_status['items'][hash_name]['status'] = 3
-    print(items_status)
 
 def check(items_status):
     """
@@ -100,7 +103,7 @@ def check(items_status):
         tm_market: TmMarketApi = items_status['accounts'][account]
 
         if price_list is None:
-            price_list = tm_market.get_item_prices(platform, 'RUB', format_response=True)
+            price_list = tm_market.get_item_prices(platform, 'USD', format_response=True)
 
         if hash_name not in price_list:
             print(f'{hash_name} not in tm market price list')
@@ -108,15 +111,18 @@ def check(items_status):
         
         sell_orders = tm_market.get_item_sell_orders(platform, hash_name)
         lowest_price = sell_orders[0]['price']
+        print('hash name', hash_name, 'sell orders min sell price', sell_orders[0]['price'])
+        print('hash name', hash_name, 'price list min sell price', price_list[hash_name])
         lowest_price = min(price_list[hash_name], lowest_price)
         min_sell_price = item['min_sell_price']
+        print('hash name', hash_name, 'curr sell price', item['curr_price'])
 
         # sellable, not on sale
         if status == 2:
             if lowest_price - 1 >= min_sell_price:
                 # put only 5 items on sale
                 for item_id in item['item_ids_sellable'][:5]:
-                    tm_market.sell_item(platform, item_id, lowest_price-1, 'RUB')
+                    tm_market.sell_item(platform, item_id, lowest_price-1, 'USD')
                     time.sleep(1)
                 print(f'Started selling {hash_name} (5x): price = {lowest_price-1}')
             else:
@@ -126,12 +132,12 @@ def check(items_status):
             if lowest_price < item['curr_price']:
                 if lowest_price - 1 >= min_sell_price:
                     for item_id in item['item_ids_on_sale']:
-                        tm_market.set_price(platform, item_id, lowest_price-1, 'RUB')
+                        tm_market.set_price(platform, item_id, lowest_price-1, 'USD')
                         time.sleep(1)
                     print(f'Relisted {hash_name}: curr price = {lowest_price-1}')
                 else:
                     for item_id in item['item_ids_on_sale']:
-                        tm_market.set_price(platform, item_id, 0, 'RUB')
+                        tm_market.set_price(platform, item_id, 0, 'USD')
                         time.sleep(1)
                     print(f'Removed from the sale {hash_name}: lowest price = {lowest_price}, min sell price = {min_sell_price}')
             else:

@@ -39,7 +39,7 @@ CSFLOAT_INSPECT_PORT = '80'
 
 
 class SteamApi:
-    def __init__(self, nickname: str = 'chatthong', refresh_cookies: bool = True,
+    def __init__(self, nickname: Optional[str] = None, refresh_cookies: bool = True,
                  use_proxy_handler: bool = False, proxy_url: Optional[str] = None, 
                  force_refresh_cookies: bool = False,
                  raise_request_exception: bool = False,
@@ -92,10 +92,11 @@ class SteamApi:
         Returns:
             JSON if `get_json` is true, plain text otherwise
         """
-        curr_date = datetime.now()
-        cookies_exp_date = get_cookies_exp_date(self.cookie_jar)
-        if cookies_exp_date <= curr_date:
-            self.refresh_cookie()
+        if self.nickname is not None:
+            curr_date = datetime.now()
+            cookies_exp_date = get_cookies_exp_date(self.cookie_jar)
+            if cookies_exp_date <= curr_date:
+                self.refresh_cookie()
 
         try_count = 0
         while True:
@@ -169,6 +170,9 @@ class SteamApi:
         self.client = httpx.Client(headers=self.headers, proxy=self.proxy, cookies=self.cookie_jar)
 
     def refresh_cookie(self, force: bool = False):
+        if self.nickname is None:
+            return
+
         self.cookie_jar = get_cookies(self.nickname, force)
         self.client.cookies = self.cookie_jar
 
@@ -274,11 +278,6 @@ class SteamApi:
 
                     print('no listings, trying again...')
                     time.sleep(2)
-                    continue
-
-                if 'руб' not in search_results['results'][0]['sell_price_text']:
-                    print('refreshing cookies')
-                    self.refresh_cookie(force=True)
                     continue
 
                 break
@@ -424,12 +423,6 @@ class SteamApi:
             else:
                 break
 
-        if currency is not None:
-            if rg_wallet_info is None:
-                raise Exception('did not manage to retrieve rg wallet info, cookies are invalid')
-            elif rg_wallet_info['wallet_currency'] != currency.value:
-                raise Exception(f'wrong currency, expected {currency.value} ({currency.name}), got {rg_wallet_info["wallet_currency"]}')
-
         return sale_history, item_nameid 
 
 
@@ -548,6 +541,9 @@ class SteamApi:
         Basically the same as `get_sale_info` but this method uses another api. \n
         Cookies are needed for that method. \n
         """
+        if self.nickname is None:
+            raise Exception('steam.get_price_history method requires cookies!')
+
         url = STEAM_MARKET_BASE_URL + 'pricehistory/'
 
         params = {

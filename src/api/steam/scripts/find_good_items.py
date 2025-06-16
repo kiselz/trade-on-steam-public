@@ -264,8 +264,7 @@ def find_good_items(initial_items: Optional[dict] = None):
     # print(f'len of falling items: {len(falling_items)}')
 
     include_item_conditions = lambda entry: entry['tm_market_daily_sale_rate'] >= 5 and \
-                                            entry['steam_market_last_week_avg_price'] >= 5000 and \
-                                            entry['steam_market_last_week_avg_price'] <= 1000000 and \
+                                            entry['steam_market_last_week_avg_price'] >= 125 and \
                                             entry['steam_market_last_month_sale_amount'] <= 3000 and \
                                             entry['tm_market_supply_24h'] is not None and \
                                             entry['tm_market_supply_72h'] is not None and \
