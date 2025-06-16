@@ -1,5 +1,5 @@
 from pydantic import BaseModel, field_serializer
-from typing import Callable
+from typing import Callable, Optional
 
 
 class TmMarketInfo(BaseModel):
@@ -12,6 +12,7 @@ class TmMarketInfo(BaseModel):
     tm_market_dates_72h: str
     tm_market_dates_7d: str
     tm_market_supply_count_inaccuracy: bool
+    tm_market_sell_orders_on_buy_day: list
 
     def as_dict(self) -> dict:
         return self.model_dump(mode='json')
@@ -30,19 +31,19 @@ class SteamMarketInfo(BaseModel):
 
 class ItemInfo(BaseModel):
     market_hash_name: str
-    tm_market_info: TmMarketInfo
-    steam_market_info: SteamMarketInfo
+    tm_market_info: Optional[TmMarketInfo] = None
+    steam_market_info: Optional[SteamMarketInfo] = None
     # steam_to_tm_roi: list[float]
 
     def as_dict(self) -> dict:
         return self.model_dump(mode='json')
     
     @field_serializer('tm_market_info')
-    def serialize_tm_market_info(self, tm_market_info: TmMarketInfo) -> dict:
-        return tm_market_info.as_dict()
+    def serialize_tm_market_info(self, tm_market_info: TmMarketInfo) -> dict | None:
+        return tm_market_info.as_dict() if tm_market_info is not None else None
     
     @field_serializer('steam_market_info')
-    def serialize_steam_market_info(self, steam_market_info: SteamMarketInfo) -> dict:
-        return steam_market_info.as_dict()
+    def serialize_steam_market_info(self, steam_market_info: SteamMarketInfo) -> dict | None:
+        return steam_market_info.as_dict() if steam_market_info is not None else None
 
 TradingStrategy = Callable[[list[ItemInfo]], bool]

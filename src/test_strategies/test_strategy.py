@@ -144,7 +144,8 @@ def create_tm_market_info(db: Database,
             tm_market_dates_72h=tm_market_dates_72h,
             tm_market_dates_7d=tm_market_dates_7d,
             tm_market_daily_sale_rate=tm_market_daily_sale_rate,
-            tm_market_supply_count_inaccuracy=tm_market_supply_count_inaccuracy
+            tm_market_supply_count_inaccuracy=tm_market_supply_count_inaccuracy,
+            tm_market_sell_orders_on_buy_day=sell_orders_on_buy_day,
     )
     return tm_market_info
 
@@ -168,13 +169,7 @@ def test_strategy(buy_datetime: datetime, strategy: TradingStrategy, *hash_names
         print('hash name:', hash_name)
 
         steam_info = create_steam_market_info(db, steam, hash_name, buy_datetime)
-        if steam_info is None:
-            continue
-
         tm_market_info = create_tm_market_info(db, tm, hash_name, buy_datetime)
-        if tm_market_info is None:
-            continue
-
         item_info = ItemInfo(
             market_hash_name=hash_name,
             tm_market_info=tm_market_info,
@@ -210,7 +205,7 @@ if __name__ == '__main__':
                                             # entry['roi'][-3] < 0 and entry['roi'][-4] < 0) and \
                                             # has_positive_roi(entry['roi'])
 
-    buy_datetime = datetime(year=2025, month=6, day=4)
+    buy_datetime = datetime(year=2025, month=6, day=11)
     all_items = lambda entry: True
     test_strategy(buy_datetime, all_items, 'StatTrak™ Glock-18 | Gold Toof (Battle-Scarred)')
 
