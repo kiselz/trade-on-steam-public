@@ -522,26 +522,34 @@ class Database:
 
             return row[0] if row is not None else []
 
-    def get_items(self, type: Literal['falling', 'raising']) -> dict[str, dict]:
+    def get_items(self, type_: Literal['falling', 'raising', 'all']) -> dict[str, dict]:
         """
         Get items that are falling or raising in price last week on steam
         """
 
-        comparison_str = "<= 0" if type == "falling" else "> 0"
+        if type_ == 'falling':
+            comparison_str = '<= 0'
+        elif type_ == 'raising':
+            comparison_str = '> 0'
+        elif type_ == 'all':
+            comparison_str = ''
+        else:
+            raise ValueError(f'type_ argument can accept only 3 values: "falling", "raising", "all". Got value "{type_}"')
 
-        self.cur.execute(
-            f'SELECT steam_market.market_hash_name, steam_market.url, \
-            steam_market.last_week_avg_price, steam_market.last_week_sale_amount, steam_market.last_week_price_change, \
-            steam_market.last_month_avg_price, steam_market.last_month_sale_amount, steam_market.last_month_price_change, \
-            tm_market.url, tm_market.sell_rate, \
-            tm_market.supply_24h, tm_market.supply_72h, tm_market.supply_7d, \
-            tm_market.dates_24h, tm_market.dates_72h, tm_market.dates_7d, \
-            tm_market.supply_count_inaccuracy, tm_market.last_updated \
-            FROM steam_market \
-            INNER JOIN tm_market ON steam_market.market_hash_name = tm_market.market_hash_name \
-            WHERE steam_market.last_week_price_change {comparison_str} \
-            ORDER BY tm_market.last_updated desc'
-        )   
+        query = f'SELECT steam_market.market_hash_name, steam_market.url, \
+                steam_market.last_week_avg_price, steam_market.last_week_sale_amount, steam_market.last_week_price_change, \
+                steam_market.last_month_avg_price, steam_market.last_month_sale_amount, steam_market.last_month_price_change, \
+                tm_market.url, tm_market.sell_rate, \
+                tm_market.supply_24h, tm_market.supply_72h, tm_market.supply_7d, \
+                tm_market.dates_24h, tm_market.dates_72h, tm_market.dates_7d, \
+                tm_market.supply_count_inaccuracy, tm_market.last_updated \
+                FROM steam_market \
+                INNER JOIN tm_market ON steam_market.market_hash_name = tm_market.market_hash_name'
+        if type_ != 'all':
+            query += f' WHERE steam_market.last_week_price_change {comparison_str}'
+        query += ' ORDER BY tm_market.last_updated desc'
+
+        self.cur.execute(query)   
         
         rows = self.cur.fetchall()
         items = []
