@@ -6,6 +6,7 @@ from ..db.db import Database
 from ..api.tm_market.scripts.analyze_tm_market import calculate_supply_order_ids, calculate_supply_asset_ids
 from ..utils import save_json
 from datetime import datetime, timedelta
+from typing import Optional
 
 
 def calculate_steam_history_chars(steam: SteamApi, 
@@ -20,7 +21,6 @@ def calculate_steam_history_chars(steam: SteamApi,
 
 
 def create_steam_market_info(db: Database, 
-                      steam: SteamApi, 
                       hash_name: str, 
                       buy_datetime: datetime) -> SteamMarketInfo | None:
     """
@@ -44,7 +44,7 @@ def create_steam_market_info(db: Database,
 
     # last month
     last_month_ago = buy_datetime - timedelta(days=30)
-    last_month_steam_history = steam.filter_history(
+    last_month_steam_history = SteamApi.static_filter_history(
             steam_history, 'timestamp', int(last_month_ago.timestamp()), int(buy_datetime.timestamp())
     )
     if len(last_month_steam_history) == 0:
@@ -59,7 +59,7 @@ def create_steam_market_info(db: Database,
 
     # last week
     last_week_ago = buy_datetime - timedelta(days=7)
-    last_week_steam_history = steam.filter_history(
+    last_week_steam_history = SteamApi.static_filter_history(
             steam_history, 'timestamp', int(last_week_ago.timestamp()), int(buy_datetime.timestamp())
     )
     if len(last_week_steam_history) == 0:
@@ -87,7 +87,6 @@ def create_steam_market_info(db: Database,
     return steam_info
 
 def create_tm_market_info(db: Database, 
-                          tm: TmMarketApi,
                           hash_name: str,
                           buy_datetime: datetime) -> TmMarketInfo | None:
     tm_market_info = db.get_tm_market_info(hash_name)
@@ -97,7 +96,7 @@ def create_tm_market_info(db: Database,
 
     # this isnt correct because i dont have the history on the buy day
     tm_sell_history = tm_market_info[1]
-    tm_market_daily_sale_rate = tm.get_sales_per_day(tm_sell_history)
+    tm_market_daily_sale_rate = TmMarketApi.get_sales_per_day(tm_sell_history)
 
     week_ago = buy_datetime - timedelta(days=9)
     week_ago_sell_orders_ids = db.get_tm_sell_orders(
@@ -149,6 +148,20 @@ def create_tm_market_info(db: Database,
     )
     return tm_market_info
 
+def create_item_info(db: Database, 
+                     buy_datetime: datetime, 
+                     hash_name: str,
+                     ) -> ItemInfo:
+    steam_info = create_steam_market_info(db, hash_name, buy_datetime)
+    tm_market_info = create_tm_market_info(db,hash_name, buy_datetime)
+
+    item_info = ItemInfo(
+        market_hash_name=hash_name,
+        tm_market_info=tm_market_info,
+        steam_market_info=steam_info,
+    )
+    return item_info
+
 
 def test_strategy(buy_datetime: datetime, strategy: TradingStrategy, *hash_names: str):
     """
@@ -168,13 +181,7 @@ def test_strategy(buy_datetime: datetime, strategy: TradingStrategy, *hash_names
     for hash_name in hash_names:
         print('hash name:', hash_name)
 
-        steam_info = create_steam_market_info(db, steam, hash_name, buy_datetime)
-        tm_market_info = create_tm_market_info(db, tm, hash_name, buy_datetime)
-        item_info = ItemInfo(
-            market_hash_name=hash_name,
-            tm_market_info=tm_market_info,
-            steam_market_info=steam_info,
-        )
+        item_info = create_item_info(db, buy_datetime, hash_name, steam, tm)
         items.append(item_info)
 
     bought_items: list[ItemInfo] = list(filter(strategy, items))
