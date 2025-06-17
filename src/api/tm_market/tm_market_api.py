@@ -599,6 +599,22 @@ class TmMarketApi():
         days_diff = last_date - first_date
         days = max(days_diff.days, 1)
         return len(history_data) / days
+
+    @classmethod
+    def get_sales_per_day(cls, history_data: list, days_count: int = 0):
+        """
+        Get average amount of sales per day last week \n
+
+        Params:
+            `history_data (list)`: history data (list of objects with at least "time" key)
+            `days_cout (int)`: how many days the history contains 
+
+        """
+        last_date = datetime.fromtimestamp(history_data[0]['time'])
+        first_date = datetime.fromtimestamp(history_data[-1]['time'])
+        days_diff = last_date - first_date
+        days = max(days_diff.days, 1)
+        return len(history_data) / days
     
     def get_avg_price(self, history_data: list) -> int:
         """
@@ -1422,8 +1438,21 @@ class TmMarketApi():
             return r['token']
         else:
             raise Exception(f'did not manage to get ws token, response: {r}')
+
+    def get_all_highest_buy_orders(self, game: str, currency: Currency):
+        """
+        docs: https://market.csgo.com/en/api/content/start#orders
+        response format: 
+            {
+                "success": true, 
+                "items": [{"market_hash_name": "...", "price": 739.56}, ...]
+            }
+        """
+        url = self.get_api_url(game) + f'/prices/orders/{currency.name.upper()}.json'
+        r = self.make_request(url=url, method='get', put_api_key=False)
+        return r
     
-    def get_buy_orders(self, game: str, page: int = 0):
+    def get_my_buy_orders(self, game: str, page: int = 0):
         """
         docs: https://market.csgo.com/en/api/content/orders#get-orders
         """

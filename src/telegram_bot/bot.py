@@ -11,6 +11,9 @@ from ..utils import run_script, is_script_running, kill_script, open_json
 from ..db.db import Database
 from .monitor_script_task import MonitorTask, PostAction
 from pathlib import Path
+from ..test_strategies.test_strategy import create_item_info
+from ..test_strategies.models import ItemInfo
+from datetime import datetime, timedelta
 
 
 logger = logging.getLogger(__name__)
@@ -38,6 +41,7 @@ class TelegramBot:
         self.application.add_handler(CommandHandler("find_steam_good_items", self.find_steam_good_items_command))
         self.application.add_handler(CommandHandler("auto_buy_lis_skins_tm", self.auto_buy_lis_skins_tm_command))
         self.application.add_handler(CommandHandler("restart_tm_auto_selling", self.restart_tm_auto_selling_command))
+        self.application.add_handler(CommandHandler("supplies_overview", self.supplies_overview_command)) 
         self.commands = [
             ('/start', 'Show the welcome message'),
             ('/refresh_steam_db', 'Start refreshing steam market table'),
@@ -45,6 +49,7 @@ class TelegramBot:
             ('/find_steam_good_items', 'Find good steam items'),
             ('/auto_buy_lis_skins_tm', 'Auto buy skins on lis skins for selling on tm'),
             ('/restart_tm_auto_selling', 'Restart tm auto selling'),
+            ('/supplies_overview', 'Get overview of supplies'),
         ]
 
 
@@ -172,6 +177,52 @@ class TelegramBot:
         except Exception as e:
             logger.error(f"Failed to restart tm auto selling script: {e}")
             await update.message.reply_text(f"Failed to restart tm auto selling script: {str(e)}")
+
+    async def supplies_overview_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+        """Handle the /supplies_overview command."""
+        if not update.effective_chat or not update.message or not update.message.from_user:
+            return
+        
+        msg = update.message.text
+        splitted_msg = msg.split()
+        if len(splitted_msg) != 2:
+            await update.message.reply_text("Expected usage: /supplies_overview <market_hash_name>")
+            return
+
+        hash_name = splitted_msg[1]
+        if not self.db.is_hash_name_in_table(hash_name, 'market_hash_names'):
+            await update.message.reply_text(f"{hash_name} is not in the database!")
+            return
+
+        now = datetime.now()
+        now = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        items: list[ItemInfo] = []
+        for day_delta in range(0, 8):
+            curr_dt = now - timedelta(days=day_delta)
+
+            item_info = create_item_info(self.db, curr_dt, hash_name)
+            items.append(item_info)
+
+        return_msg = ''
+        for index, item in enumerate(items):
+            curr_dt = now - timedelta(days=index)
+
+            if item.tm_market_info is None:
+                continue
+
+            return_msg += f'{curr_dt.strftime("%d-%m-%Y")}\n'
+            return_msg += f'Supply 24h: {item.tm_market_info.tm_market_supply_24h}\n'
+            return_msg += f'Supply 24h Dates: {item.tm_market_info.tm_market_dates_24h}\n'
+            return_msg += '\n'
+            return_msg += f'Supply 72h: {item.tm_market_info.tm_market_supply_72h}\n'
+            return_msg += f'Supply 72h Dates: {item.tm_market_info.tm_market_dates_72h}\n'
+            return_msg += '\n'
+            return_msg += f'Supply 7d: {item.tm_market_info.tm_market_supply_7d}\n'
+            return_msg += f'Supply 7d Dates: {item.tm_market_info.tm_market_dates_7d}\n'
+            if index != len(items) - 1:
+                return_msg += '\n'
+        
+        await update.message.reply_text(return_msg)
 
 
     async def find_steam_low_valued_skins_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
