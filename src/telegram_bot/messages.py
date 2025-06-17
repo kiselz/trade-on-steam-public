@@ -7,6 +7,8 @@ Available commands:
 /find_steam_good_items - Find Steam Good Items
 /auto_buy_lis_skins_tm - Buy Skins On Lis-Skins To Sell Them On TM
 /restart_tm_auto_selling - Restart Tm Market Auto Selling Script
+/restart_tm_auto_selling - Restart Tm Market Auto Selling Script
+/supplies_overview - Get overview of supplies
 """
 
 WELCOME = """
@@ -18,6 +20,7 @@ Available commands:
 /find_steam_good_items - Find Steam Good Items
 /auto_buy_lis_skins_tm - Buy Skins On Lis-Skins To Sell Them On TM
 /restart_tm_auto_selling - Restart Tm Market Auto Selling Script
+/supplies_overview - Get overview of supplies
 """
 
 UNAUTHORIZED_ACCESS = """

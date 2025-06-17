@@ -184,12 +184,14 @@ class TelegramBot:
             return
         
         msg = update.message.text
-        splitted_msg = msg.split()
-        if len(splitted_msg) != 2:
+        # get rid of the command /supply_overview
+        splitted_msg = msg.split()[1:]
+        if len(splitted_msg) == 0:
             await update.message.reply_text("Expected usage: /supplies_overview <market_hash_name>")
             return
+        # hash name contains spaces, so construct the string again
+        hash_name = " ".join(splitted_msg)
 
-        hash_name = splitted_msg[1]
         if not self.db.is_hash_name_in_table(hash_name, 'market_hash_names'):
             await update.message.reply_text(f"{hash_name} is not in the database!")
             return

@@ -9,12 +9,11 @@ from datetime import datetime, timedelta
 from typing import Optional
 
 
-def calculate_steam_history_chars(steam: SteamApi, 
-                                  history: list) -> tuple[float, float, int]:
+def calculate_steam_history_chars(history: list) -> tuple[float, float, int]:
     """
     Returns the avg price, price change, sales count for the given steam history
     """
-    avg_price, sale_amount = steam.calculate_avg_price(history)
+    avg_price, sale_amount = SteamApi.static_calculate_avg_price(history)
     last_price = int(float(history[-1][1]) * 100)
     price_change = (last_price - avg_price) / avg_price * 100
     return avg_price, price_change, sale_amount
@@ -53,9 +52,7 @@ def create_steam_market_info(db: Database,
 
     steam_market_last_month_avg_price, \
     steam_market_last_month_price_change, \
-    steam_market_last_month_sale_amount = calculate_steam_history_chars(
-            steam, last_month_steam_history
-    )
+    steam_market_last_month_sale_amount = calculate_steam_history_chars(last_month_steam_history)
 
     # last week
     last_week_ago = buy_datetime - timedelta(days=7)
@@ -68,9 +65,7 @@ def create_steam_market_info(db: Database,
 
     steam_market_last_week_avg_price, \
     steam_market_last_week_price_change, \
-    steam_market_last_week_sale_amount = calculate_steam_history_chars(
-            steam, last_week_steam_history
-    )
+    steam_market_last_week_sale_amount = calculate_steam_history_chars(last_week_steam_history)
 
     # url 
     steam_market_url = SteamApi.get_market_url(AppIds.CSGO.value, hash_name)
