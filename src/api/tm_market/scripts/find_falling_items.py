@@ -21,6 +21,7 @@ def calculate_weekly_prices(tm: TmMarketApi, history: list) -> list[float]:
             avg_weekly_tm_price /= len(filtered_tm_sell_history)
 
         weekly_prices.append(avg_weekly_tm_price)
+        start_date += week_delta
     return weekly_prices
         
 
@@ -51,8 +52,13 @@ def find_falling_items():
            diffs[-3] < 0 and diffs[-4] < 0 and \
            diffs[-5] < 0 and diffs[-6] < 0 and \
            diffs[-7] < 0 and diffs[-8] < 0:
-               print(f'this one is good! {hash_name}')
+               print(f'this one is falling! {hash_name}')
                falling_items.append(item)
+        else:
+           print(f'this item is not falling! {hash_name}')
 
     print('done, saved falling skins under the path "api/tm_market/info/falling_low_supplies_skins.json"')
     save_json(falling_items, 'api/tm_market/info/falling_low_supplies_skins.json')
+
+if __name__ == '__main__':
+    find_falling_items()
