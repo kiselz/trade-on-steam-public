@@ -1,6 +1,7 @@
 from ....utils import open_json, save_json
 from ..tm_market_api import TmMarketApi
 from datetime import datetime, timedelta
+import time
 
 
 def calculate_weekly_prices(tm: TmMarketApi, history: list) -> list[float]:
@@ -56,6 +57,8 @@ def find_falling_items():
                falling_items.append(item)
         else:
            print(f'this item is not falling! {hash_name}')
+
+        time.sleep(1)
 
     print('done, saved falling skins under the path "api/tm_market/info/falling_low_supplies_skins.json"')
     save_json(falling_items, 'api/tm_market/info/falling_low_supplies_skins.json')
