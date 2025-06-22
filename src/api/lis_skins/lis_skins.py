@@ -21,11 +21,10 @@ SupportedAppIds = Literal[
 class LisSkins:
     def __init__(self, username: str) -> None:
         config = get_config()
-        self.user_agent = config['lis_skins']['user_agent']
-        self.cookies = config['lis_skins']['cookies']
         self.api_key = config['lis_skins']['api_keys'][username]
 
         self.client = httpx.Client()
+        # self.client = httpx.Client(proxy='http://127.0.0.1:8080', verify=False)
 
     def make_request(self, get_json=True, put_auth_header=True, **kwargs):
         """
@@ -35,14 +34,6 @@ class LisSkins:
             The same as in the `requests.request` method
         """
 
-        debug_enabled = {
-            'proxies': {
-                "http": "http://127.0.0.1:8080/",
-                "https": "https://127.0.0.1:8080/",
-            },
-            'verify': False,
-        }
-        # kwargs.update(debug_enabled)
         if put_auth_header:
             headers = {
                 'Authorization': f'Bearer {self.api_key}'
@@ -133,40 +124,40 @@ class LisSkins:
             
     def buy_item(self, body: MarketBuyRequestBody) -> MarketBuyResponse:
         url = f'{API_URL}market/buy'
-        r = self.make_request(url=url, method='post', json=body.model_dump_json())
+        r = self.make_request(url=url, method='post', json=body.model_dump())
         return MarketBuyResponse(**r)
 
     def search_skins(self, query: MarketSearchRequestQuery) -> MarketSearchResponse:
         url = f'{API_URL}market/search'
-        r = self.make_request(url=url, method='get', params=query.model_dump_json())
+        r = self.make_request(url=url, method='get', params=query.to_dict())
         return MarketSearchResponse(**r)
 
     def get_purchased_skins_info(self, query: MarketInfoRequestQuery) -> MarketInfoResponse:
         url = f'{API_URL}market/info'
-        r = self.make_request(url=url, method='get', params=query.model_dump_json())
+        r = self.make_request(url=url, method='get', params=query.to_dict())
         return MarketInfoResponse(**r)
 
     def get_skin_purchase_history(self, query: MarketHistoryRequestQuery) -> MarketHistoryResponse:
         url = f'{API_URL}market/history'
-        r = self.make_request(url=url, method='get', params=query.model_dump_json())
+        r = self.make_request(url=url, method='get', params=query.to_dict())
         return MarketHistoryResponse(**r)
 
     def withdraw_all_unlocked_skins(self, body: MarketWithdrawAllRequestBody) -> MarketWithdrawAllResponse:
         url = f'{API_URL}market/withdraw-all'
-        r = self.make_request(url=url, method='post', json=body.model_dump_json())
+        r = self.make_request(url=url, method='post', json=body.to_dict())
         return MarketWithdrawAllResponse(**r)
 
     def withdraw_unlocked_skins(self, body: MarketWithdrawRequestBody) -> MarketWithdrawResponse:
         url = f'{API_URL}market/withdraw'
-        r = self.make_request(url=url, method='post', json=body.model_dump_json())
+        r = self.make_request(url=url, method='post', json=body.to_dict())
         return MarketWithdrawResponse(**r)
 
     def return_locked_skins(self, body: MarketReturnRequestBody) -> MarketReturnResponse:
         url = f'{API_URL}market/return'
-        r = self.make_request(url=url, method='post', json=body.model_dump_json())
+        r = self.make_request(url=url, method='post', json=body.model_dump())
         return MarketReturnResponse(**r)
 
     def check_skin_availability_for_purchase(self, query: MarketCheckAvailabilityRequestQuery) -> MarketCheckAvailabilityResponse:
         url = f'{API_URL}market/check-availability'
-        r = self.make_request(url=url, method='get', params=query.model_dump_json())
+        r = self.make_request(url=url, method='get', params=query.to_dict())
         return MarketReturnResponse(**r)
