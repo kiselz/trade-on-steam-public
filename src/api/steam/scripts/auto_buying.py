@@ -15,6 +15,7 @@ import time
 # items that have constantly nearly positive roi when selling on tm market
 ALWAYS_GOOD_ITEMS = open_json('api/steam/info/always_good_items_for_buying.json')
 
+USD_TO_RUB_RATE = 80
 
 def buy_always_good_items(check_inventory_before_buying: bool = True):
     """
@@ -47,7 +48,8 @@ def buy_always_good_items(check_inventory_before_buying: bool = True):
             continue
 
         daily_sale_rate = max(2, math.trunc(tm_market.get_sales_per_day(last_week_sell_history)))
-        last_week_avg_price = tm_market.get_avg_price(last_week_sell_history)
+        # convert it to rubles and then to kopekcs (1/100th of a ruble)
+        last_week_avg_price = tm_market.get_avg_price(last_week_sell_history) * USD_TO_RUB_RATE * 100
         last_week_avg_price_with_fees = tm_market.get_price_with_fee(last_week_avg_price)
         #steam_listings = steam.search_item_listings(hash_name, '', 0, 100, 'RU', 5)
 
@@ -58,9 +60,11 @@ def buy_always_good_items(check_inventory_before_buying: bool = True):
         my_buy_order_price = highest_buy_order + 1
         if last_week_avg_price >= my_buy_order_price:
             steam.create_buy_order(AppIds(app_id), hash_name, Currency.RUB, my_buy_order_price, daily_sale_rate)
+            table_price = math.ceil(my_buy_order_price // USD_TO_RUB_RATE)
             print(f'Created a buy order for {hash_name} {daily_sale_rate}x,'  
                     f'buy price: {my_buy_order_price}, expected sell price: {last_week_avg_price:.2f}')
-            update_trading_item(hash_name, AppIds(app_id), f'{my_buy_order_price/100:.2f}', steam_url, f'{my_buy_order_price/100:.2f}', tm_url)
+            update_trading_item(hash_name, AppIds(app_id), f'{table_price}', steam_url, f'{table_price}', tm_url,
+                                'steam-tm_market')
         
         # buying from listings
         """

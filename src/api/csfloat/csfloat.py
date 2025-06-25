@@ -1,6 +1,8 @@
 from ...config import get_config
 from httpx import Client
 from .models import *
+from typing import Optional
+import time
 
 
 
@@ -23,8 +25,13 @@ class Csfloat:
             'Authorization': f'{self._api_key}'
         }
         kwargs.setdefault('headers', {}).update(additional_headers)
-        
-        r = self._client.request(**kwargs, timeout=130, follow_redirects=True)
+
+        while True:
+            r = self._client.request(**kwargs, timeout=130, follow_redirects=True)
+            if r.status_code == 200:
+                break
+            elif r.status_code == 429:
+                time.sleep(20)
         if get_json:
             return r.json()
         else:
@@ -62,13 +69,16 @@ class Csfloat:
         orders = [BuyOrder(**entry) for entry in r]
         return orders
 
-    def get_buy_orders_by_hash_name(self, hash_name: str, limit: int = 10) -> GetBuyOrdersResponse:
+    def get_buy_orders_by_hash_name(self, hash_name: str, limit: int = 10, sleep_seconds: Optional[int] = None) -> GetBuyOrdersResponse:
         skin_info = self._hash_name_to_skin_info[hash_name]
         q = GetListingsQuery(**skin_info.model_dump())
         r = self.get_listings(q)
 
         if len(r.data) == 0:
             return []
+
+        if sleep_seconds is not None:
+            time.sleep(sleep_seconds)
 
         listing_id = r.data[0].id
         return self.get_buy_orders(listing_id, limit)
@@ -123,13 +133,13 @@ class Csfloat:
                             )
                             key_hash_name = starred_hash_name if weapon_info['type'] == 'Knives' or weapon_info['type'] == 'Gloves' else hash_name
                             self._hash_name_to_skin_info[key_hash_name] = skin_info
-                            
+
                             if paint_info.get('stattrak'):
                                 stattrak_hash_name = f'StatTrak™ {hash_name}'
                                 starred_hash_name = f'★ {stattrak_hash_name}'
                                 stattrak_skin_info = skin_info.model_copy()
                                 stattrak_skin_info.category = 2
-                                key_hash_name = starred_hash_name if weapon_info['type'] == 'knives' or weapon_info['type'] == 'gloves' else stattrak_hash_name
+                                key_hash_name = starred_hash_name if weapon_info['type'] == 'Knives' or weapon_info['type'] == 'Gloves' else stattrak_hash_name
                                 self._hash_name_to_skin_info[key_hash_name] = stattrak_skin_info
                             if paint_info.get('souvenir'):
                                 souvenir_hash_name = f'Souvenir {hash_name}'

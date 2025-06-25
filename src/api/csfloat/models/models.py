@@ -69,12 +69,12 @@ class Fade(BaseModel):
 
 
 class BlueGem(BaseModel):
-    playside_blue: float
-    playside_purple: float
-    playside_gold: float
-    backside_blue: float
-    backside_purple: float
-    backside_gold: float
+    playside_blue: Optional[float] = None
+    playside_purple: Optional[float] = None
+    playside_gold: Optional[float] = None
+    backside_blue: Optional[float] = None
+    backside_purple: Optional[float] = None
+    backside_gold: Optional[float] = None
 
 
 class Item(BaseModel):
@@ -200,7 +200,7 @@ class SkinCondition(Enum):
     MinimalWear = ("Minimal Wear", 0.07, 0.15)
     FieldTested = ("Field-Tested", 0.15, 0.38)
     WellWorn = ("Well-Worn", 0.38, 0.45)
-    BattleScared = ("Battle-Scared", 0.45, 1.)
+    BattleScarred = ("Battle-Scarred", 0.45, 1.)
 
 # all types of items that have a hash name
 # name -> key in item's schema v2

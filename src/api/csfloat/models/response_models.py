@@ -5,7 +5,7 @@ from .models import *
 
 class GetListingsResponse(BaseModel):
     data: List[Listing]
-    cursor: str
+    cursor: Optional[str] = None
 
 GetSalesGraphResponse = List[SaleGraphEntry]
 
