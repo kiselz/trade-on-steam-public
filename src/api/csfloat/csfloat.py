@@ -13,8 +13,8 @@ class Csfloat:
     def __init__(self, username: str):
         config = get_config()
         self._api_key = config['csfloat']['api_keys'][username]
-        self._client = Client(proxy='http://127.0.0.1:8080', verify=False)
-        # self._client = Client()
+        # self._client = Client(proxy='http://127.0.0.1:8080', verify=False)
+        self._client = Client()
 
         self._schema = self._get_schema()
         self._hash_name_to_skin_info: dict[str, SkinInfo] = {}
