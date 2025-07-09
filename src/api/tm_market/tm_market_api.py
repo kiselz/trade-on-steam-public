@@ -1140,7 +1140,7 @@ class TmMarketApi():
         }
 
         headers = {
-            'app-settings': 'lang=ru; currency=RUB',
+            'app-settings': 'lang=ru; currency=USD',
             'Referer': CSGO_MARKET_URL
         }
 

@@ -41,6 +41,14 @@ class Csfloat:
     def _get_api_url(cls, ending: str) -> str:
         return f'{BASE_API_URL}{ending}'
 
+    def get_skin_info(self, hash_name: str) -> SkinInfo | None:
+        try:
+            return self._hash_name_to_skin_info[hash_name]
+        except KeyError:
+            print(f'no skin info was found for "{hash_name}"')
+            return None
+
+
     def get_listings(self, q: GetListingsQuery) -> GetListingsResponse:
         url = Csfloat._get_api_url('listings')
         r = self._make_request(method='get', url=url, params=q.model_dump(exclude_none=True))
@@ -70,7 +78,10 @@ class Csfloat:
         return orders
 
     def get_buy_orders_by_hash_name(self, hash_name: str, limit: int = 10, sleep_seconds: Optional[int] = None) -> GetBuyOrdersResponse:
-        skin_info = self._hash_name_to_skin_info[hash_name]
+        skin_info = self.get_skin_info(hash_name)
+        if skin_info is None:
+            return []
+
         q = GetListingsQuery(**skin_info.model_dump())
         r = self.get_listings(q)
 
