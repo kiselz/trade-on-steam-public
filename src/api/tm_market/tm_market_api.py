@@ -618,10 +618,10 @@ class TmMarketApi():
     
     def get_avg_price(self, history_data: list) -> int:
         """
-        Get average price of sales last week
+        Get average price of the given sales
 
         Params:
-            `history_data (list)`: last week history data (list of objects with at least "price" and "count" keys)
+            `history_data (list)`: history data (list of objects with at least "price" and "count" keys)
         """
         total_price = total_count = 0
         for entry in history_data:

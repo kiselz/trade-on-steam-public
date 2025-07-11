@@ -264,16 +264,16 @@ def find_good_items(initial_items: Optional[dict] = None):
     # print(f'len of falling items: {len(falling_items)}')
 
     include_item_conditions = lambda entry: entry['tm_market_daily_sale_rate'] >= 5 and \
-                                            entry['steam_market_last_week_avg_price'] >= 125 and \
-                                            entry['steam_market_last_month_sale_amount'] <= 3000 and \
                                             entry['tm_market_supply_24h'] is not None and \
                                             entry['tm_market_supply_72h'] is not None and \
                                             entry['tm_market_supply_7d'] is not None and \
                                             entry['tm_market_supply_24h'] <= 0 and \
                                             entry['tm_market_supply_72h'] <= 0 and \
                                             entry['tm_market_supply_7d'] <= 0 and \
-                                            entry['steam_market_last_month_price_change'] <= 2 and \
                                             not entry['tm_market_supply_count_inaccuracy']
+                                            # entry['steam_market_last_month_price_change'] <= 2 and \
+                                            # entry['steam_market_last_week_avg_price'] >= 125 and \
+                                            # entry['steam_market_last_month_sale_amount'] <= 3000 and \
                                             # (entry['tm_market_daily_sale_rate'] * 7 > entry['tm_market_supply_7d'] * 2) and \
                                             # entry['tm_market_supply_7d'] >= 0 and \
                                             # entry['tm_market_supply_72h'] >= 0 and \
@@ -328,25 +328,23 @@ def find_good_items(initial_items: Optional[dict] = None):
         item_info['tm_last_month_daily_sale_rate'] = item_info_['tm_last_month_daily_sale_rate']
         return True in is_posivitive_roi
 
-    falling_items_list = list(filter(has_positive_roi, falling_items_list))
+    # falling_items_list = list(filter(has_positive_roi, falling_items_list))
     # print(len(falling_items_list))
 
     def has_bad_roi_last_month(entry: dict):
         return len(entry['roi']) >= 4 and \
                (entry['roi'][-1] < 0 and entry['roi'][-2] < 0 and \
                entry['roi'][-3] < 0 and entry['roi'][-4] < 0)
-    falling_items_list = list(filter(has_bad_roi_last_month, falling_items_list))
+    # falling_items_list = list(filter(has_bad_roi_last_month, falling_items_list))
 
     # i dont need items that 'peaked' in last 2 months
     # item_info should contain already avg price for the last 6 months ('tm_weekly_avg_prices' and 'tm_market_avg_price' keys)
     def not_recently_peaked(item_info: dict):
         diffs = [price - item_info['tm_market_avg_price'] for price in item_info['tm_weekly_avg_prices']]
         # print(f'last diffs: {diffs[-1]}, {diffs[-2]}, {diffs[-3]}, {diffs[-4]}')
-        return len(item_info['tm_weekly_avg_prices']) >= 8 and \
+        return len(item_info['tm_weekly_avg_prices']) >= 3 and \
                diffs[-1] < 0 and diffs[-2] < 0 and \
-               diffs[-3] < 0 and diffs[-4] < 0 and \
-               diffs[-5] < 0 and diffs[-6] < 0 and \
-               diffs[-7] < 0 and diffs[-8] < 0
+               diffs[-3] < 0
     falling_items_list = list(filter(not_recently_peaked, falling_items_list))
     # print(len(falling_items_list))
     
@@ -365,13 +363,14 @@ def find_good_items(initial_items: Optional[dict] = None):
     save_json(falling_items_list, 'api/steam/info/falling_items.json')
 
 
-def find_good_items_from_low_valued_skins():
-    low_valued_skins = open_json('api/steam/info/low_valued_skins.json')
+def find_good_items_from_file():
+    # skins = open_json('api/steam/info/low_valued_skins.json')
+    skins = open_json('../../go-analyzer/low_supplies_skins.json')
 
     db = Database()
     # transform into a compatible format...
     initial_items = {}
-    for skin in low_valued_skins:
+    for skin in skins:
         hash_name = skin['Hash_name']
         steam_market_info = db.get_steam_market_info(hash_name)
         tm_market_info = db.get_tm_market_info(hash_name)
@@ -410,7 +409,7 @@ def find_good_items_from_low_valued_skins():
 def main():
     # get_items_roi_history(730)
     # find_good_items()
-    find_good_items_from_low_valued_skins()
+    find_good_items_from_file()
 
 
 if __name__ == "__main__":

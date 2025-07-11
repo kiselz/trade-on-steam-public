@@ -33,7 +33,7 @@ class Csfloat:
         return url
 
 
-    def _make_request(self, get_json: bool = True, **kwargs):
+    def make_request(self, get_json: bool = True, **kwargs):
         additional_headers = {
             'Authorization': f'{self._api_key}'
         }
@@ -64,7 +64,7 @@ class Csfloat:
 
     def get_listings(self, q: GetListingsQuery) -> GetListingsResponse:
         url = Csfloat._get_api_url('listings')
-        r = self._make_request(method='get', url=url, params=q.model_dump(exclude_none=True))
+        r = self.make_request(method='get', url=url, params=q.model_dump(exclude_none=True))
         return GetListingsResponse(**r)
 
     def get_listings_by_hash_name(self, hash_name: str, q: Optional[GetListingsQuery] = None) -> GetListingsResponse | None:
@@ -84,14 +84,14 @@ class Csfloat:
     # TODO: add paint_index query option
     def get_sales_graph(self, hash_name: str) -> GetSalesGraphResponse:
         url = Csfloat._get_api_url(f'history/{hash_name}/graph')
-        r = self._make_request(method='get', url=url)
+        r = self.make_request(method='get', url=url)
         history = [SaleGraphEntry(**entry) for entry in r]
         return history
 
     # TODO: add paint_index query option
     def get_sales(self, hash_name: str) -> GetSalesResponse:
         url = Csfloat._get_api_url(f'history/{hash_name}/sales')
-        r = self._make_request(method='get', url=url)
+        r = self.make_request(method='get', url=url)
         sales = [Sale(**entry) for entry in r]
         return sales
 
@@ -100,7 +100,7 @@ class Csfloat:
         q = {
             'limit': limit
         }
-        r = self._make_request(method='get', url=url, params=q)
+        r = self.make_request(method='get', url=url, params=q)
         orders = [BuyOrder(**entry) for entry in r]
         return orders
 
@@ -117,7 +117,7 @@ class Csfloat:
     
     def _get_schema(self):
         url = Csfloat._get_api_url('schema')
-        r = self._make_request(url=url, method='get')
+        r = self.make_request(url=url, method='get')
         return r
 
     # TODO: omfg refactor that shit

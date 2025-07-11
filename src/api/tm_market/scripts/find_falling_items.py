@@ -27,8 +27,8 @@ def calculate_weekly_prices(tm: TmMarketApi, history: list) -> list[float]:
         
 
 
-def find_falling_items():
-    items = open_json('api/tm_market/info/low_supplies_skins.json')
+def find_falling_items(filename: str):
+    items = open_json(f'api/tm_market/info/{filename}')
     tm = TmMarketApi(create_cloud_scraper=True)
 
     falling_items = []
@@ -60,8 +60,8 @@ def find_falling_items():
 
         time.sleep(1)
 
-    print('done, saved falling skins under the path "api/tm_market/info/falling_low_supplies_skins.json"')
-    save_json(falling_items, 'api/tm_market/info/falling_low_supplies_skins.json')
+    print(f'done, saved falling skins under the path "api/tm_market/info/{filename}"')
+    save_json(falling_items, f'api/tm_market/info/falling_{filename}')
 
 if __name__ == '__main__':
-    find_falling_items()
+    find_falling_items('low_count_skins.json')

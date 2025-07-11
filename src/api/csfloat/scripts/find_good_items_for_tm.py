@@ -1,6 +1,7 @@
 from ....db.db import Database
 from ...tm_market.tm_market_api import TmMarketApi
 from ..csfloat import Csfloat, GetSalesGraphResponse
+from ..csfloat_proxy_request import CsfloatProxyRequest
 from datetime import datetime, timedelta
 from ....utils import save_json
 
@@ -65,7 +66,7 @@ def calculate_weekly_rois(
 
 def find_good_items_for_tm(username: str):
     tm = TmMarketApi(username, create_cloud_scraper=True)
-    csfloat = Csfloat(username)
+    csfloat = CsfloatProxyRequest('httpx', username)
     db = Database()
 
     filtered_hash_names: list[str] = []

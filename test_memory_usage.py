@@ -3,8 +3,11 @@ from typing import Any
 from pympler import asizeof
 import psutil
 import os
+import time
 from src.api.tm_market.tm_market_api import TmMarketApi
 from src.api.tm_market.tm_market_api import AppIds, Currency
+from src.db.db import Database
+from src.utils import save_memory_dump
 
 def get_size_sys(obj: Any) -> int:
     """
@@ -53,11 +56,12 @@ def print_object_size(obj: Any, name: str = "Object") -> None:
     print(f"pympler.asizeof: {format_size(size_pympler)}")
 
 if __name__ == "__main__":
-    tm = TmMarketApi()
-    tm_offer_keys_mapping, all_offers = tm.get_all_offers(AppIds.CSGO, Currency.RUB)
-    print_object_size(all_offers, "Tm Market All Offers")
+    tm = TmMarketApi(create_cloud_scraper=True)
 
-    offers = all_offers['Sticker | Into The Breach (Gold) | Paris 2023']
-    print(offers)
-    offers = list(map(lambda offer: {tm_offer_keys_mapping[index]: value for index, value in enumerate(offer)}, offers))
-    print(offers)
+    mapping, offers = tm.get_all_offers(AppIds.CSGO, Currency.RUB)
+
+    save_memory_dump(globals())
+
+    for hash_name, offers in offers.items():
+        offers = list(map(lambda offer: {mapping[index]: value for index, value in enumerate(offer)}, offers))
+
