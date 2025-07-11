@@ -2,11 +2,14 @@ from ...config import get_config
 from httpx import Client
 from .models import *
 from typing import Optional
+from datetime import datetime
+from urllib.parse import urlencode
 import time
 
 
 
 BASE_API_URL = 'https://csfloat.com/api/v1/'
+BASE_URL = 'https://csfloat.com/'
 
 
 class Csfloat:
@@ -19,6 +22,16 @@ class Csfloat:
         self._schema = self._get_schema()
         self._hash_name_to_skin_info: dict[str, SkinInfo] = {}
         self._format_schema()
+
+    def get_market_url(self, hash_name: str) -> str:
+        skin_info = self.get_skin_info(hash_name)
+        if skin_info is None:
+            return ''
+
+        url_params = urlencode(skin_info.model_dump())
+        url = f'{BASE_URL}search?{url_params}'
+        return url
+
 
     def _make_request(self, get_json: bool = True, **kwargs):
         additional_headers = {
@@ -54,6 +67,20 @@ class Csfloat:
         r = self._make_request(method='get', url=url, params=q.model_dump(exclude_none=True))
         return GetListingsResponse(**r)
 
+    def get_listings_by_hash_name(self, hash_name: str, q: Optional[GetListingsQuery] = None) -> GetListingsResponse | None:
+        skin_info = self.get_skin_info(hash_name)
+        if skin_info is None:
+            return None
+
+        if q is not None:
+            args = {**q.model_dump(), **skin_info.model_dump()}
+        else:
+            args = {**skin_info.model_dump()}
+            
+        req_query = GetListingsQuery(**args)
+        r = self.get_listings(req_query)
+        return r
+
     # TODO: add paint_index query option
     def get_sales_graph(self, hash_name: str) -> GetSalesGraphResponse:
         url = Csfloat._get_api_url(f'history/{hash_name}/graph')
@@ -77,19 +104,13 @@ class Csfloat:
         orders = [BuyOrder(**entry) for entry in r]
         return orders
 
-    def get_buy_orders_by_hash_name(self, hash_name: str, limit: int = 10, sleep_seconds: Optional[int] = None) -> GetBuyOrdersResponse:
-        skin_info = self.get_skin_info(hash_name)
-        if skin_info is None:
+    def get_buy_orders_by_hash_name(self, hash_name: str, limit: int = 10) -> GetBuyOrdersResponse:
+        r = self.get_listings_by_hash_name(hash_name)
+        if r is None:
             return []
-
-        q = GetListingsQuery(**skin_info.model_dump())
-        r = self.get_listings(q)
 
         if len(r.data) == 0:
             return []
-
-        if sleep_seconds is not None:
-            time.sleep(sleep_seconds)
 
         listing_id = r.data[0].id
         return self.get_buy_orders(listing_id, limit)

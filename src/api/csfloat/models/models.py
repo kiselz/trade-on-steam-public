@@ -154,7 +154,7 @@ SaleState = Literal['sold']
 class SaleGraphEntry(BaseModel):
     count: int
     day: datetime
-    avg_price: float
+    avg_price: float # in cents
 
 
 class Sale(BaseModel):
