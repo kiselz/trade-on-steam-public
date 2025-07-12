@@ -58,6 +58,7 @@ class Csfloat:
             #     continue
 
             r.raise_for_status()
+
         if get_json:
             return r.json()
         else:

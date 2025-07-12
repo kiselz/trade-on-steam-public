@@ -66,6 +66,8 @@ def calculate_weekly_rois(
 
 
 def find_good_items_for_tm(username: str):
+    MIN_GOOD_ROI = 25
+
     tm = TmMarketApi(username, create_cloud_scraper=True)
     csfloat = CsfloatProxyRequest('httpx', username)
     # csfloat = Csfloat(username)
@@ -114,7 +116,7 @@ def find_good_items_for_tm(username: str):
             'tm_market_url': tm_url,
             'avg_roi': avg_roi
         }
-        if avg_roi >= 25:
+        if avg_roi >= MIN_GOOD_ROI:
             good_items.append(skin_info)
 
         time.sleep(1)

@@ -1,4 +1,3 @@
 #!/bin/bash
 
-uv run -m src.main
-echo "Script completed"
+uv run -m src.main &
