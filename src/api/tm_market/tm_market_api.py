@@ -49,8 +49,11 @@ class TmMarketApi():
         self.account = account
 
         config = get_config()
-        self.api_key = config['csgo-tm']['api_key'][account]
-        self.pay_pass = config['csgo-tm']['pay_pass'][account]
+        try:
+            self.api_key = config['csgo-tm']['api_key'][account]
+            self.pay_pass = config['csgo-tm']['pay_pass'][account]
+        except KeyError:
+            self.api_key, self.pay_pass = '', ''
 
         self.access_token = None
         if refresh_access_token:
@@ -625,7 +628,7 @@ class TmMarketApi():
         """
         total_price = total_count = 0
         for entry in history_data:
-            total_price += int(entry['price'] * 100) * entry['count']
+            total_price += entry['price'] * 100 * entry['count']
             total_count += entry['count']
         if total_count == 0:
             return 0
@@ -1144,7 +1147,9 @@ class TmMarketApi():
             'Referer': CSGO_MARKET_URL
         }
 
-        r = self.make_request(use_cloud_scraper=True, method='post', url=url, headers=headers, json=json)
+        r = self.make_request(use_cloud_scraper=True, put_api_key=False, 
+                              method='post', url=url, headers=headers, 
+                              json=json)
         return r['data']['history']
 
     @staticmethod

@@ -4,9 +4,11 @@ from ..csfloat import Csfloat, GetSalesGraphResponse
 from ..csfloat_proxy_request import CsfloatProxyRequest
 from datetime import datetime, timedelta
 from ....utils import save_json
+import time
 
 
 def calculate_weekly_rois(
+        hash_name: str, 
         tm: TmMarketApi, 
         tm_history: list, 
         csfloat_history: GetSalesGraphResponse,
@@ -22,12 +24,11 @@ def calculate_weekly_rois(
     window_end_dt = csfloat_history[0].day
     window_start_dt = window_end_dt - WINDOW_SIZE_TIMEDELTA
     windowed_tm_history = tm.filter_history(tm_history, 'timestamp', 
-                                            int(window_start_dt.timestamp()), 
-                                            int(window_end_dt.timestamp()))
+                                            int(window_end_dt.timestamp()), 
+                                            int(window_start_dt.timestamp()))
 
     while len(windowed_tm_history) != 0:
-        tm_avg_price = tm.get_avg_price(windowed_tm_history) # in dollars
-        tm_avg_price *= 100 # convert to cents
+        tm_avg_price = tm.get_avg_price(windowed_tm_history) # in cents
 
         # buying from csloat happens one week earlier
         windowed_csfloat_history = list(filter(
@@ -38,7 +39,7 @@ def calculate_weekly_rois(
             break
 
         csfloat_prices = list(map(
-            lambda entry: entry.avg_price,
+            lambda entry: entry.avg_price * entry.count,
             windowed_csfloat_history
         ))
         csfloat_total_price = sum(csfloat_prices)
@@ -58,8 +59,8 @@ def calculate_weekly_rois(
         window_start_dt -= WINDOW_SIZE_TIMEDELTA
         window_end_dt -= WINDOW_SIZE_TIMEDELTA
         windowed_tm_history = tm.filter_history(tm_history, 'timestamp', 
-                                                int(window_start_dt.timestamp()), 
-                                                int(window_end_dt.timestamp()))
+                                                int(window_end_dt.timestamp()), 
+                                                int(window_start_dt.timestamp()))
 
     return rois
 
@@ -67,6 +68,7 @@ def calculate_weekly_rois(
 def find_good_items_for_tm(username: str):
     tm = TmMarketApi(username, create_cloud_scraper=True)
     csfloat = CsfloatProxyRequest('httpx', username)
+    # csfloat = Csfloat(username)
     db = Database()
 
     filtered_hash_names: list[str] = []
@@ -94,9 +96,9 @@ def find_good_items_for_tm(username: str):
 
         start_dt = now - timedelta(days=180)
         start_ts = int(start_dt.timestamp())
-        tm_history = tm.filter_history(tm_history, 'timestamp', start_ts, end_ts)
+        tm_history = tm.filter_history(tm_history, 'timestamp', end_ts, start_ts)
 
-        rois = calculate_weekly_rois(tm, tm_history, csfloat_history)
+        rois = calculate_weekly_rois(hash_name, tm, tm_history, csfloat_history)
         rois_sum = sum(rois)
         rois_len = len(rois)
         avg_roi = 0 if rois_len == 0 else rois_sum / rois_len
@@ -115,10 +117,12 @@ def find_good_items_for_tm(username: str):
         if avg_roi >= 25:
             good_items.append(skin_info)
 
+        time.sleep(1)
+
     good_items.sort(key=lambda item: item['avg_roi'], reverse=True)
     print('saved good items to api/csfloat/info/tm_good_items.json')
     save_json(good_items, 'api/csfloat/info/tm_good_items.json')
 
 
 if __name__ == '__main__':
-    find_good_items_for_tm('chatthong')
+    find_good_items_for_tm('')

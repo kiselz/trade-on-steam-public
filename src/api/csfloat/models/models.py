@@ -1,6 +1,6 @@
 from pydantic import BaseModel
 from enum import Enum
-from typing import Optional, List, Literal
+from typing import Optional, List, Literal, TypeAlias
 from datetime import datetime
 
 
@@ -193,6 +193,32 @@ class SkinInfo(BaseModel):
     music_kit_index: Optional[int] = None
     keychain_index: Optional[int] = None
     category: Optional[Category] = None
+
+class StickerInfo(BaseModel):
+    sticker_index: str
+
+class WeaponInfo(BaseModel):
+    min_float: Optional[float] = 0  # 0 <= min_float <= max_float <= 1
+    max_float: Optional[float] = 1  # 0 <= min_float <= max_float <= 1
+    paint_index: int 
+    def_index: int 
+    category: Category 
+
+class MusicKitInfo(BaseModel):
+    music_kit_index: int
+    category: Category # normal=1 or stattrak=2
+
+class KeychainInfo(BaseModel):
+    keychain_index: int
+
+class ContainersInfo(BaseModel):
+    def_index: int
+
+class AgentsInfo(BaseModel):
+    def_index: int
+
+InfoModels = StickerInfo | WeaponInfo | MusicKitInfo | KeychainInfo | ContainersInfo | AgentsInfo
+
 
 # skin condition -> tuple(name, min_float, max_float)
 class SkinCondition(Enum):
