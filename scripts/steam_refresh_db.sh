@@ -1,11 +1,6 @@
 #!/bin/bash
 
-echo "Setting up proxies"
-cd ../PhantomProxy && ./setup_proxies.sh 20
-
-cd ../trade-on-steam
-echo "Testing proxies"
-uv run -m src.proxies_handler.test_proxies
+./scripts/setup_and_test_proxies.sh
 
 echo "Refreshing the steam market database"
 uv run -m src.api.steam.scripts.refresh_db $1 $2
