@@ -114,7 +114,8 @@ def find_good_items_for_tm(username: str):
             'hash_name': hash_name,
             'csfloat_url': csfloat_url,
             'tm_market_url': tm_url,
-            'avg_roi': avg_roi
+            'avg_roi': avg_roi,
+            'rois': rois,
         }
         if avg_roi >= MIN_GOOD_ROI:
             good_items.append(skin_info)
