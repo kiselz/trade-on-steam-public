@@ -19,5 +19,5 @@ SHELL=/bin/bash
 ## evrey day at 20:10: refresh steam market database
 10 20 * * * source /home/trader/.local/bin/env && source /home/trader/.bashrc && cd /home/trader/steam-trade/trade-on-steam/ && ./scripts/steam_refresh_db.sh &> logs/steam_refresh_db.txt
 
-## test shit
+## test
 # 55 13 * * * source /home/trader/.local/bin/env && cd /home/trader/steam-trade/trade-on-steam/ && uv run -m src.main &> logs/test_cron.txt
