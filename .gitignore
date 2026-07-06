@@ -2,15 +2,20 @@
 
 data_dirs/
 
+# python virtual environment
 venv/
 .venv/
 
+# python cached files/dirs
 __pycache__/
 .pytest_cache/
+*.pyc
+
+# contains credentials, DO NOT PUBLISH!
+src/config.yaml
 
 .DS_Store
 
-*.pyc
 
 tmp/*
 

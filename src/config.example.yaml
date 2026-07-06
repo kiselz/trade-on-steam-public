@@ -1,0 +1,58 @@
+# path to js script that generates new cookies based on the refresh token
+get_cookies_cli_app_path: "/home/trader/steam-trade/SteamUpvotes/src/cli/cli_cookies.js"
+# path to js script that generates new cookies based on the refresh token
+
+
+# credentials for postgres database
+db:
+  user: USERNAME
+  dbname: DBNAME
+  password: PASSWORD
+  host: HOST
+  port: 1234
+
+# credentials for the telegram in the bot
+telegram:
+  notifier_token: "BOT TOKEN"
+  notifier_chat_id: 123
+  authorized_username: "USERNAME"
+
+# credentials for interacting with steam
+steam-api:
+  api_key: "API KEY"
+  refresh_tokens:
+    USERNAME1: "REFRESH TOKEN"
+    USERNAME2: "REFRESH TOKEN"
+  refresh_tokens_steam_client:
+    USERNAME1: "REFRESH TOKEN"
+    USERNAME2: "REFRESH TOKEN"
+
+# different markets credentials
+csgo-tm:
+  api_key:
+    USERNAME1: "API KEY"
+    USERNAME2: "API KEY"
+  pay_pass:
+    USERNAME1: "PAY PASS"
+    USERNAME2: "PAY PASS"
+
+
+skinport:
+  client_id: "CLIENT ID"
+  client_secret: "CLIENT SECRET"
+
+dmarket:
+  public_key: "KEY"
+  private_key: "KEY"
+
+lis_skins:
+  api_keys:
+    USERNAME1: "API KEY"
+    USERNAME2: "API KEY"
+
+csfloat:
+  api_keys:
+    USERNAME1: "API KEY"
+
+bitskins:
+  api_key: "API KEY"
